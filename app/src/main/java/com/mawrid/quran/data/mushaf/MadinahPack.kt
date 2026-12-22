@@ -210,15 +210,28 @@ class MadinahPack(
 
         if (textLines == 0) return false
 
-        // Every text line must carry at least one word and every word must
-        // have a non-blank glyph; a partially built line is not acceptable.
+        // Every text line must contain words whose glyphs agree with the
+        // page glyph map, and the reconstructed line must match lineText.
         for (line in pack.lines) {
-            if (line.type != "text" || line.lineText.isBlank()) continue
+            if (line.type != "text") continue
 
-            if (line.words.isEmpty()) return false
+            if (line.lineText.isBlank() || line.words.isEmpty()) {
+                return false
+            }
 
-            for (w in line.words) {
-                if (w.glyph.isBlank()) return false
+            if (line.words.any { word ->
+                    word.glyph.isBlank() ||
+                        pack.glyphs[word.location] != word.glyph
+                }
+            ) {
+                return false
+            }
+
+            val reconstructedLine =
+                line.words.joinToString(" ") { it.glyph }
+
+            if (reconstructedLine != line.lineText) {
+                return false
             }
         }
 
@@ -382,54 +395,54 @@ class MadinahPack(
         onProgress(done)
 
         try {
-        for (page in 1..604) {
-            if (cancelFlag.get() || !isActive()) break
+            for (page in 1..604) {
+                if (cancelFlag.get() || !isActive()) break
 
-            while (pauseFlag.get() && !cancelFlag.get() && isActive()) {
-                _bulk.value = _bulk.value.copy(
-                    paused = true,
+                while (pauseFlag.get() && !cancelFlag.get() && isActive()) {
+                    _bulk.value = _bulk.value.copy(
+                        paused = true,
+                        currentPage = page,
+                        done = done
+                    )
+                    delay(400)
+                }
+
+                if (cancelFlag.get() || !isActive()) break
+
+                _bulk.value = BulkProgress(
+                    running = true,
+                    done = done,
+                    total = 604,
                     currentPage = page,
-                    done = done
+                    message = "page $page"
                 )
-                delay(400)
-            }
 
-            if (cancelFlag.get() || !isActive()) break
-
-            _bulk.value = BulkProgress(
-                running = true,
-                done = done,
-                total = 604,
-                currentPage = page,
-                message = "page $page"
-            )
-
-            try {
-                fontMutex(page, wantColored).withLock {
-                    if (fontFile(page, wantColored).length() <= 5_000) {
-                        if (downloadFont(page, wantColored)) {
-                            done++
-                        } else {
-                            failed++
+                try {
+                    fontMutex(page, wantColored).withLock {
+                        if (fontFile(page, wantColored).length() <= 5_000) {
+                            if (downloadFont(page, wantColored)) {
+                                done++
+                            } else {
+                                failed++
+                            }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (t: Exception) {
+                    Log.w(TAG, "bulk page $page: ${t.message}", t)
+                    failed++
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (t: Exception) {
-                Log.w(TAG, "bulk page $page: ${t.message}", t)
-                failed++
+
+                done = readyCount(wantColored)
+
+                _bulk.value = _bulk.value.copy(
+                    done = done,
+                    currentPage = page
+                )
+
+                onProgress(done)
             }
-
-            done = readyCount(wantColored)
-
-            _bulk.value = _bulk.value.copy(
-                done = done,
-                currentPage = page
-            )
-
-            onProgress(done)
-        }
 
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -741,11 +754,25 @@ class MadinahPack(
 
                 "ayah",
                 "text" -> {
-                    val first = line.firstWord ?: continue
-                    val last = line.lastWord ?: continue
+                    // A text line without valid bounds is incomplete.
+                    // Do not silently skip it and accept a partial page.
+                    val first = line.firstWord
+                    val last = line.lastWord
+
+                    if (
+                        first == null ||
+                        last == null ||
+                        first <= 0 ||
+                        last < first
+                    ) {
+                        complete = false
+                        continue
+                    }
 
                     val words = ArrayList<GlyphWord>(
-                        (last - first + 1).coerceAtMost(40)
+                        (last.toLong() - first.toLong() + 1L)
+                            .coerceAtMost(40L)
+                            .toInt()
                     )
 
                     val text = StringBuilder()

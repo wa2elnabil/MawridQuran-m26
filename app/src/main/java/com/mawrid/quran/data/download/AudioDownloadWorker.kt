@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.data.download
 
 import android.content.Context
@@ -16,12 +17,19 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Downloads a set of surahs for one reciter.
- *  - reciter has a continuous recording  -> one mp3 per surah (+ its timings), resumable (HTTP Range)
- *  - otherwise                            -> per-ayah mp3 files
- * Cancelling the work = pause; partial files are kept and resumed next time.
- * Playback always prefers these local files.
+ *
+ * Continuous reciter:
+ *   One MP3 per surah, with resumable HTTP Range downloads.
+ *
+ * Non-continuous reciter:
+ *   Individual MP3 files per ayah.
+ *
+ * Partial files are retained after interruption and resumed on retry.
  */
-class AudioDownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+class AudioDownloadWorker(
+    ctx: Context,
+    params: WorkerParameters
+) : CoroutineWorker(ctx, params) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -30,86 +38,327 @@ class AudioDownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
 
     override suspend fun doWork(): Result {
         val app = applicationContext as MawridQuranApp
-        val reciter = Reciter.byId(inputData.getString(KEY_RECITER) ?: return Result.failure())
-        val surahs = inputData.getIntArray(KEY_SURAHS)?.toList() ?: return Result.failure()
+
+        val reciter = Reciter.byId(
+            inputData.getString(KEY_RECITER) ?: return Result.failure()
+        )
+
+        val surahs = inputData.getIntArray(KEY_SURAHS)?.toList()
+            ?: return Result.failure()
+
         if (surahs.isEmpty()) return Result.failure()
-        val counts = app.quranRepository.getSurahs().associate { it.id to it.ayahCount }
+
+        val counts = app.quranRepository.getSurahs()
+            .associate { it.id to it.ayahCount }
+
         val chapters = app.chapterAudioRepository
 
-        for ((i, s) in surahs.withIndex()) {
+        for ((i, surah) in surahs.withIndex()) {
             if (isStopped) return Result.failure()
-            report(i, surahs.size, 0f, s)
-            val timing = chapters.timing(reciter, s)
+
+            report(i, surahs.size, 0f, surah)
+
+            val timing = chapters.timing(reciter, surah)
+
             val ok = if (timing != null) {
-                if (AudioStorage.localChapter(applicationContext, reciter.id, s) != null) true
-                else downloadFile(
-                    timing.audioUrl,
-                    AudioStorage.chapterFile(applicationContext, reciter.id, s),
-                    AudioStorage.chapterPart(applicationContext, reciter.id, s)
-                ) { f -> report(i, surahs.size, f, s) }
+                if (
+                    AudioStorage.localChapter(
+                        applicationContext,
+                        reciter.id,
+                        surah
+                    ) != null
+                ) {
+                    true
+                } else {
+                    downloadFile(
+                        timing.audioUrl,
+                        AudioStorage.chapterFile(
+                            applicationContext,
+                            reciter.id,
+                            surah
+                        ),
+                        AudioStorage.chapterPart(
+                            applicationContext,
+                            reciter.id,
+                            surah
+                        )
+                    ) { fraction ->
+                        report(i, surahs.size, fraction, surah)
+                    }
+                }
             } else {
-                downloadAyahs(reciter, s, counts[s] ?: 0) { f -> report(i, surahs.size, f, s) }
+                downloadAyahs(
+                    reciter,
+                    surah,
+                    counts[surah] ?: 0
+                ) { fraction ->
+                    report(i, surahs.size, fraction, surah)
+                }
             }
-            if (!ok) return if (isStopped) Result.failure() else Result.retry()
+
+            if (!ok) {
+                return if (isStopped) {
+                    Result.failure()
+                } else {
+                    Result.retry()
+                }
+            }
         }
+
         report(surahs.size, surahs.size, 0f, surahs.last())
+
         return Result.success()
     }
 
-    private suspend fun report(done: Int, total: Int, cur: Float, surah: Int) {
-        val pct = (((done + cur) / total) * 100f).toInt().coerceIn(0, 100)
-        setProgress(workDataOf(KEY_PERCENT to pct, KEY_SURAH to surah, KEY_DONE to done, KEY_TOTAL to total))
+    private suspend fun report(
+        done: Int,
+        total: Int,
+        currentFraction: Float,
+        surah: Int
+    ) {
+        val percent = (
+            ((done + currentFraction) / total) * 100f
+        ).toInt().coerceIn(0, 100)
+
+        setProgress(
+            workDataOf(
+                KEY_PERCENT to percent,
+                KEY_SURAH to surah,
+                KEY_DONE to done,
+                KEY_TOTAL to total
+            )
+        )
     }
 
-    private suspend fun downloadFile(url: String, target: File, part: File, onFraction: suspend (Float) -> Unit): Boolean {
+    /**
+     * Downloads a file, resuming only when the server confirms
+     * the exact requested byte range.
+     *
+     * A 200 response always starts a fresh download.
+     * A 206 response must contain a valid Content-Range.
+     */
+    private suspend fun downloadFile(
+        url: String,
+        target: File,
+        part: File,
+        onFraction: suspend (Float) -> Unit
+    ): Boolean {
         target.parentFile?.mkdirs()
+        part.parentFile?.mkdirs()
+
         return try {
-            val have = if (part.exists()) part.length() else 0L
-            val req = Request.Builder().url(url).apply { if (have > 0) header("Range", "bytes=$have-") }.build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return false
-                val body = resp.body ?: return false
-                val resume = resp.code == 206 && have > 0
-                val start = if (resume) have else 0L
-                val total = (body.contentLength().takeIf { it > 0 } ?: -1L).let { if (it > 0) it + start else -1L }
-                RandomAccessFile(part, "rw").use { raf ->
-                    if (resume) raf.seek(have) else raf.setLength(0)
-                    val buf = ByteArray(32 * 1024)
-                    var written = start
+            val existingBytes = if (part.isFile) {
+                part.length()
+            } else {
+                0L
+            }
+
+            val request = Request.Builder()
+                .url(url)
+                .apply {
+                    if (existingBytes > 0L) {
+                        header("Range", "bytes=$existingBytes-")
+                    }
+                }
+                .build()
+
+            client.newCall(request).execute().use { response ->
+
+                if (!response.isSuccessful) return false
+
+                val body = response.body ?: return false
+
+                val isPartial = response.code == 206
+
+                if (response.code != 200 && !isPartial) {
+                    return false
+                }
+
+                var expectedTotal = -1L
+                var expectedResponseBytes = -1L
+                val startOffset: Long
+
+                if (isPartial) {
+                    if (existingBytes <= 0L) return false
+
+                    val range = response.header("Content-Range")
+                        ?: return false
+
+                    val match = Regex(
+                        "^bytes (\\d+)-(\\d+)/(\\d+|\\*)$"
+                    ).matchEntire(range) ?: return false
+
+                    val rangeStart = match.groupValues[1].toLongOrNull()
+                        ?: return false
+
+                    val rangeEnd = match.groupValues[2].toLongOrNull()
+                        ?: return false
+
+                    if (rangeStart != existingBytes) return false
+                    if (rangeEnd < rangeStart) return false
+
+                    startOffset = rangeStart
+                    expectedResponseBytes = rangeEnd - rangeStart + 1L
+                    expectedTotal = match.groupValues[3].toLongOrNull()
+
+                    val bodyLength = body.contentLength()
+
+                    if (
+                        bodyLength >= 0L &&
+                        bodyLength != expectedResponseBytes
+                    ) {
+                        return false
+                    }
+                } else {
+                    // Server ignored Range or this is a new download.
+                    // Never append a full 200 response to an old partial file.
+                    startOffset = 0L
+
+                    val bodyLength = body.contentLength()
+
+                    if (bodyLength >= 0L) {
+                        expectedResponseBytes = bodyLength
+                        expectedTotal = bodyLength
+                    }
+                }
+
+                RandomAccessFile(part, "rw").use { file ->
+                    if (isPartial) {
+                        file.seek(existingBytes)
+                    } else {
+                        file.setLength(0L)
+                        file.seek(0L)
+                    }
+
+                    val buffer = ByteArray(32 * 1024)
+                    var written = startOffset
+                    var responseWritten = 0L
                     var lastReport = 0L
+
                     body.byteStream().use { input ->
                         while (true) {
                             if (isStopped) return false
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            raf.write(buf, 0, n)
-                            written += n
-                            if (total > 0 && written - lastReport > 256 * 1024) {
+
+                            val count = input.read(buffer)
+
+                            if (count < 0) break
+
+                            file.write(buffer, 0, count)
+
+                            written += count
+                            responseWritten += count
+
+                            if (
+                                expectedTotal > 0L &&
+                                written - lastReport >= 256 * 1024
+                            ) {
                                 lastReport = written
-                                onFraction(written.toFloat() / total)
+
+                                onFraction(
+                                    (written.toFloat() /
+                                        expectedTotal.toFloat())
+                                        .coerceIn(0f, 1f)
+                                )
                             }
                         }
+
+                        file.fd.sync()
+                    }
+
+                    // Reject truncated or oversized HTTP responses.
+                    if (
+                        expectedResponseBytes >= 0L &&
+                        responseWritten != expectedResponseBytes
+                    ) {
+                        return false
+                    }
+
+                    if (
+                        expectedTotal >= 0L &&
+                        written != expectedTotal
+                    ) {
+                        return false
                     }
                 }
             }
-            if (part.length() < 50_000) { part.delete(); return false }
-            part.renameTo(target) || run { part.copyTo(target, overwrite = true); part.delete(); true }
-        } catch (t: Throwable) {
+
+            // Individual ayah recordings can legitimately be smaller
+            // than 50 KB. Use a conservative 1 KB lower bound instead.
+            if (!part.isFile || part.length() <= 1024L) {
+                part.delete()
+                return false
+            }
+
+            // Install through a temporary file so an interrupted copy
+            // cannot leave a seemingly complete target file.
+            val installTemp = File(
+                target.parentFile,
+                target.name + ".installing"
+            )
+
+            try {
+                part.copyTo(installTemp, overwrite = true)
+
+                if (target.exists() && !target.delete()) {
+                    return false
+                }
+
+                if (!installTemp.renameTo(target)) {
+                    return false
+                }
+
+                part.delete()
+                true
+            } finally {
+                installTemp.delete()
+            }
+
+        } catch (t: Exception) {
             false
         }
     }
 
-    private suspend fun downloadAyahs(reciter: Reciter, surah: Int, count: Int, onFraction: suspend (Float) -> Unit): Boolean {
+    private suspend fun downloadAyahs(
+        reciter: Reciter,
+        surah: Int,
+        count: Int,
+        onFraction: suspend (Float) -> Unit
+    ): Boolean {
         if (count < 1) return false
-        for (a in 1..count) {
+
+        for (ayah in 1..count) {
             if (isStopped) return false
-            val target = AudioStorage.ayahFile(applicationContext, reciter.id, surah, a)
-            if (target.exists() && target.length() > 1024) { onFraction(a.toFloat() / count); continue }
-            val part = File(target.parentFile, "$a.mp3.part")
-            part.delete()
-            if (!downloadFile(reciter.audioUrl(surah, a), target, part) {}) return false
-            onFraction(a.toFloat() / count)
+
+            val target = AudioStorage.ayahFile(
+                applicationContext,
+                reciter.id,
+                surah,
+                ayah
+            )
+
+            if (target.exists() && target.length() > 1024L) {
+                onFraction(ayah.toFloat() / count)
+                continue
+            }
+
+            val part = File(
+                target.parentFile,
+                "$ayah.mp3.part"
+            )
+
+            // Do not delete the partial file. downloadFile() will
+            // resume it if the server supports HTTP Range requests.
+            val downloaded = downloadFile(
+                reciter.audioUrl(surah, ayah),
+                target,
+                part
+            ) {}
+
+            if (!downloaded) return false
+
+            onFraction(ayah.toFloat() / count)
         }
+
         return true
     }
 
@@ -121,7 +370,12 @@ class AudioDownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
 
-        fun input(reciterId: String, surahs: List<Int>): Data =
-            workDataOf(KEY_RECITER to reciterId, KEY_SURAHS to surahs.toIntArray())
+        fun input(
+            reciterId: String,
+            surahs: List<Int>
+        ): Data = workDataOf(
+            KEY_RECITER to reciterId,
+            KEY_SURAHS to surahs.toIntArray()
+        )
     }
 }

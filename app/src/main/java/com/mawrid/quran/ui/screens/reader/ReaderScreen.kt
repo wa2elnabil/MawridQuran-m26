@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -784,6 +785,7 @@ Scaffold(topBar = {}) { _ ->
                 }
             }
 
+
             // The Quran content always reserves the same combined height.
             // This value is not affected by player visibility, expansion,
             // or toolbar visibility.
@@ -1209,8 +1211,9 @@ private fun MadinahPager(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val currentPack = pack
                         val usingPageFont =
-                            pack != null && isCompleteQpcPage(pack)
+                            currentPack != null && isCompleteQpcPage(currentPack)
                         Text(
                             if (usingPageFont)
                                 tr("Page font", "خط الصفحات")
