@@ -199,7 +199,7 @@ class AudioDownloadWorker(
 
                     startOffset = rangeStart
                     expectedResponseBytes = rangeEnd - rangeStart + 1L
-                    expectedTotal = match.groupValues[3].toLongOrNull()
+                    expectedTotal = match.groupValues[3].toLongOrNull() ?: -1L
 
                     val bodyLength = body.contentLength()
 
