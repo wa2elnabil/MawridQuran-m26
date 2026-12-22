@@ -59,7 +59,7 @@ import com.mawrid.quran.ui.components.toArabicIndic
 /**
  * Reject incomplete QPC pages before rendering.
  */
-private fun isCompleteQpcPage(pack: PagePack): Boolean {
+internal fun isCompleteQpcPage(pack: PagePack): Boolean {
     if (pack.page !in 1..604) return false
     if (pack.lines.isEmpty() || pack.lines.size > 15) return false
 
