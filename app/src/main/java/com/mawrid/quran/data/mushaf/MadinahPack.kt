@@ -145,8 +145,7 @@ class MadinahPack(
 
     fun markFontsInstalled(colored: Boolean) {
         try {
-            installMarker(colored).writeText("ok
-")
+            installMarker(colored).writeText("ok\n")
         } catch (_: Throwable) {
         }
     }
