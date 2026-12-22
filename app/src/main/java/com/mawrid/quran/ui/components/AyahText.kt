@@ -1,0 +1,128 @@
+package com.mawrid.quran.ui.components
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+import com.mawrid.quran.data.tajweed.TajweedSpan
+import com.mawrid.quran.data.tajweed.colorForRule
+import com.mawrid.quran.data.words.WordMap
+
+/**
+ * Arabic text is NEVER altered: the verified Uthmani string is appended as is; tajweed and the
+ * recitation highlight are only style spans on top of it.
+ */
+fun buildAyahText(
+    text: String,
+    words: WordMap.AyahWords,
+    spans: List<TajweedSpan>,
+    tajweed: Boolean,
+    activeWord: Int,
+    highlight: Color,
+    ayahNumber: Int?,
+    markerColor: Color,
+    fontSizeSp: Float,
+    colorOf: (String) -> Color = ::colorForRule
+): AnnotatedString = buildAnnotatedString {
+    append(text)
+    if (tajweed) {
+        for (sp in spans) {
+            if (sp.start < 0 || sp.end > text.length || sp.start >= sp.end) continue
+            val c = colorOf(sp.rule)
+            if (c != Color.Unspecified) addStyle(SpanStyle(color = c), sp.start, sp.end)
+        }
+    }
+    if (activeWord >= 0) {
+        for (t in words.tokenRanges.indices) {
+            if (words.tokenToWord[t] == activeWord) {
+                val r = words.tokenRanges[t]
+                addStyle(SpanStyle(background = highlight), r.first, r.last + 1)
+            }
+        }
+    }
+    if (ayahNumber != null) {
+        append("\u00A0")
+        withStyle(SpanStyle(color = markerColor, fontSize = (fontSizeSp * 0.85f).sp, fontWeight = FontWeight.SemiBold)) {
+            append("۝")
+            append(toArabicIndic(ayahNumber))
+        }
+    }
+}
+
+/** Substring of one word (merged tokens included) with tajweed colours re-based to the substring. */
+fun buildWordText(
+    ayahText: String,
+    words: WordMap.AyahWords,
+    word0: Int,
+    spans: List<TajweedSpan>,
+    tajweed: Boolean,
+    colorOf: (String) -> Color = ::colorForRule
+): AnnotatedString {
+    val toks = words.tokensOfWord(word0)
+    if (toks.isEmpty()) return AnnotatedString("")
+    val from = words.tokenRanges[toks.first].first
+    val to = words.tokenRanges[toks.last].last + 1
+    return buildAnnotatedString {
+        append(ayahText.substring(from, to))
+        if (tajweed) {
+            for (sp in spans) {
+                val s = maxOf(sp.start, from)
+                val e = minOf(sp.end, to)
+                if (s >= e) continue
+                val c = colorOf(sp.rule)
+                if (c != Color.Unspecified) addStyle(SpanStyle(color = c), s - from, e - from)
+            }
+        }
+    }
+}
+
+/** Ayah paragraph with tap-on-word and long-press; used by the ayah-list reader. */
+@Composable
+fun AyahArabicText(
+    annotated: AnnotatedString,
+    words: WordMap.AyahWords,
+    fontSize: TextUnit,
+    onWordTap: (tokenIndex: Int) -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        text = annotated,
+        fontSize = fontSize,
+        lineHeight = (fontSize.value * 2.05f).sp,
+        fontFamily = QuranTextFont,
+        textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onBackground,
+        onTextLayout = { layout = it },
+        modifier = modifier.pointerInput(words) {
+            detectTapGestures(
+                onTap = { pos ->
+                    val l = layout
+                    if (l != null) {
+                        val off = l.getOffsetForPosition(pos)
+                        onWordTap(words.tokenAtOffset(off))
+                    } else onWordTap(-1)
+                },
+                onLongPress = { onLongPress() }
+            )
+        }
+    )
+}

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مَوْرِد القرآن</string>
+    <string name="app_name_ar">مَوْرِد القرآن</string>
+    <string name="continue_reading">متابعة القراءة</string>
+    <string name="surah_ayah_format">سورة %1$d · آية %2$d</string>
+    <string name="surah_number">سورة %1$d</string>
+    <string name="ayah_count">%1$d آية</string>
+    <string name="search_surahs">بحث في السور…</string>
+    <string name="bookmarks">العلامات</string>
+    <string name="downloads">التنزيلات</string>
+    <string name="settings">الإعدادات</string>
+    <string name="player">المشغّل</string>
+    <string name="reciter">القارئ</string>
+    <string name="speed">السرعة: %1$.2fx</string>
+    <string name="from_ayah">من</string>
+    <string name="to_ayah">إلى</string>
+    <string name="repeat_count">التكرار: %1$d×</string>
+    <string name="repeat_remaining">المتبقي %1$d من %2$d</string>
+    <string name="download">تنزيل</string>
+    <string name="downloading_for_reciter">صوت بلا اتصال لـ: %1$s</string>
+    <string name="no_bookmarks">لا توجد علامات بعد</string>
+    <string name="language">اللغة</string>
+    <string name="reader_mode">وضع القراءة</string>
+    <string name="mode_mushaf">مصحف ١٥ سطرًا</string>
+    <string name="mode_scroll">تمرير آية بآية</string>
+    <string name="theme">السمة</string>
+    <string name="theme_madinah">كريمي المدينة</string>
+    <string name="theme_white">أبيض كلاسيكي</string>
+    <string name="theme_sepia">بني داكن</string>
+    <string name="theme_emerald">ليل زمردي</string>
+    <string name="theme_slate">أردوازي داكن</string>
+    <string name="theme_amoled">أسود AMOLED</string>
+    <string name="toggle_reader_mode">تبديل وضع القراءة</string>
+    <string name="font_size">حجم الخط</string>
+    <string name="page_number">صفحة %1$d</string>
+    <string name="playback_channel_name">تشغيل القرآن</string>
+    <string name="playback_channel_desc">تشغيل التلاوة في الخلفية</string>
+    <string name="about_db_note">نص القرآن: حفص عن عاصم من محرك تجويد القرآن. النص العثماني وبيانات التجويد المطابقة مضمّنان؛ لا يلزم تنزيل قاعدة قرآن خارجية.</string>
+    <string name="tajweed">ألوان التجويد</string>
+</resources>

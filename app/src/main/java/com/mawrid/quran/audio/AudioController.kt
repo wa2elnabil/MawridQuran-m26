@@ -1,0 +1,877 @@
+
+package com.mawrid.quran.audio
+
+/**
+ * Media3 session client: play a surah range, skip ayahs, speed, and repeats.
+ * Local chapter files are preferred when present; otherwise streams.
+ */
+
+import android.content.ComponentName
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
+import com.mawrid.quran.data.audio.AudioStorage
+import com.mawrid.quran.data.audio.ChapterAudioRepository
+import com.mawrid.quran.data.audio.ChapterTiming
+import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.domain.model.Reciter
+import com.mawrid.quran.domain.model.RepeatScope
+import com.mawrid.quran.domain.model.RepeatSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
+/** Everything needed to start (or restart) playback. */
+data class PlayRequest(
+    val surah: Int,
+    val surahTitle: String,
+    val ayahCount: Int,
+    val reciterId: String,
+    val tappedAyah: Int,
+    val repeat: RepeatSettings = RepeatSettings(),
+    val speed: Float = 1f,
+    /** Resolved by [AudioController]; callers leave the defaults. */
+    val startAyah: Int = tappedAyah,
+    val endAyah: Int = ayahCount
+) {
+    /** Range actually played for the chosen repeat scope. */
+    fun resolved(): PlayRequest {
+        val safeAyahCount = ayahCount.coerceAtLeast(1)
+        val safeTappedAyah = tappedAyah.coerceIn(1, safeAyahCount)
+
+        val (start, end) = when (repeat.scope) {
+            RepeatScope.OFF -> safeTappedAyah to safeAyahCount
+            RepeatScope.AYAH -> safeTappedAyah to safeTappedAyah
+            RepeatScope.RANGE -> {
+                val a = repeat.rangeStart.coerceIn(1, safeAyahCount)
+                val b = repeat.rangeEnd.coerceIn(a, safeAyahCount)
+                a to b
+            }
+            RepeatScope.SURAH -> 1 to safeAyahCount
+        }
+
+        return copy(
+            tappedAyah = safeTappedAyah,
+            ayahCount = safeAyahCount,
+            startAyah = start,
+            endAyah = end,
+            speed = speed.coerceIn(0.5f, 2f)
+        )
+    }
+
+    /** Number of times the range is played. */
+    val plays: Int
+        get() = if (repeat.scope == RepeatScope.OFF) 1 else repeat.count
+}
+
+/**
+ * Connects to [QuranPlaybackService].
+ *
+ * Chapter mode (preferred): one continuous recording per Surah, with real
+ * Ayah and word timings and range clipping.
+ *
+ * Ayah mode (fallback): playlist of individual Ayah recordings. Word
+ * highlighting is unavailable in this mode because there are no timings.
+ *
+ * This controller is application-scoped. Do not release it from Activity
+ * onDestroy(), because Activity recreation must not terminate playback.
+ */
+class AudioController(
+    private val context: Context,
+    private val chapters: ChapterAudioRepository
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val handler = Handler(Looper.getMainLooper())
+
+    private var controller: MediaController? = null
+    private var connecting = false
+    private var released = false
+
+    private val waiters =
+        ArrayList<kotlinx.coroutines.CancellableContinuation<MediaController>>()
+
+    private val _state = MutableStateFlow(PlaybackState())
+    val state: StateFlow<PlaybackState> = _state.asStateFlow()
+
+    private var req: PlayRequest? = null
+    private var timing: ChapterTiming? = null
+    private var chapterMode = false
+    private var clipStart = 0L
+    private var playlistAyahs: List<Int> = emptyList()
+
+    private var loadJob: Job? = null
+    private var pauseJob: Job? = null
+
+    private var remaining = 1
+    private var infinite = false
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            tick()
+
+            if (controller != null && _state.value.isPlaying) {
+                handler.postDelayed(this, 80L)
+            }
+        }
+    }
+
+    // ---- connection ---------------------------------------------------------------------------
+
+    private val listener = object : Player.Listener {
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _state.value = _state.value.copy(
+                isPlaying = isPlaying,
+                isLoading = false
+            )
+
+            handler.removeCallbacks(ticker)
+
+            if (isPlaying) {
+                handler.post(ticker)
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY) {
+                _state.value = _state.value.copy(isLoading = false)
+            }
+
+            if (playbackState == Player.STATE_ENDED) {
+                onEnded()
+            }
+        }
+
+        override fun onMediaItemTransition(
+            mediaItem: MediaItem?,
+            reason: Int
+        ) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                // Gapless repeat of the same clip.
+                if (!infinite) {
+                    remaining--
+
+                    if (remaining <= 1) {
+                        controller?.repeatMode = Player.REPEAT_MODE_OFF
+                    }
+
+                    _state.value = _state.value.copy(
+                        repeatRemaining = remaining.coerceAtLeast(0)
+                    )
+                }
+
+                resetToRangeStart()
+                return
+            }
+
+            if (!chapterMode) {
+                val id = mediaItem?.mediaId ?: return
+                val ayah = id.substringAfter(':', "").toIntOrNull() ?: return
+
+                _state.value = _state.value.copy(
+                    ayahNumber = ayah,
+                    activeWord = -1
+                )
+
+                publishNowPlaying()
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _state.value = _state.value.copy(
+                isLoading = false,
+                isPlaying = false,
+                error = error.message ?: "Playback error"
+            )
+        }
+    }
+
+    /**
+     * Fails every coroutine waiting for the MediaController connection.
+     * Called on the main thread.
+     */
+    private fun failPendingConnections(error: Throwable) {
+        connecting = false
+
+        val cause = error.cause ?: error
+        val pending = waiters.toList()
+        waiters.clear()
+
+        pending.forEach { continuation ->
+            if (continuation.isActive) {
+                continuation.resumeWith(Result.failure(cause))
+            }
+        }
+
+        if (!released) {
+            android.util.Log.e(
+                "AudioController",
+                "MediaController connection failed",
+                cause
+            )
+
+            _state.value = _state.value.copy(
+                isLoading = false,
+                isPlaying = false,
+                inPause = false,
+                error = "Could not connect to the audio service: " +
+                    (cause.message ?: cause.javaClass.simpleName)
+            )
+        }
+    }
+
+    /**
+     * Connects to the playback service or waits for an existing connection.
+     *
+     * Every waiting coroutine is either resumed with the connected controller
+     * or completed exceptionally. Cancellation removes that coroutine from
+     * the pending list.
+     */
+    private suspend fun awaitController(): MediaController =
+        suspendCancellableCoroutine { continuation ->
+
+            if (released) {
+                continuation.cancel(
+                    CancellationException("Audio controller has been released")
+                )
+                return@suspendCancellableCoroutine
+            }
+
+            controller?.let {
+                continuation.resume(it)
+                return@suspendCancellableCoroutine
+            }
+
+            waiters.add(continuation)
+
+            continuation.invokeOnCancellation {
+                handler.post {
+                    waiters.remove(continuation)
+                }
+            }
+
+            if (connecting) {
+                return@suspendCancellableCoroutine
+            }
+
+            connecting = true
+
+            try {
+                val token = SessionToken(
+                    context,
+                    ComponentName(context, QuranPlaybackService::class.java)
+                )
+
+                val future = MediaController.Builder(context, token).buildAsync()
+
+                future.addListener(
+                    {
+                        // MediaController state and pending continuations are
+                        // managed on the main thread.
+                        handler.post {
+                            try {
+                                val connectedController = future.get()
+
+                                if (released) {
+                                    connectedController.release()
+                                    connecting = false
+
+                                    val pending = waiters.toList()
+                                    waiters.clear()
+
+                                    pending.forEach {
+                                        it.cancel(
+                                            CancellationException(
+                                                "Audio controller has been released"
+                                            )
+                                        )
+                                    }
+
+                                    return@post
+                                }
+
+                                controller = connectedController
+                                connectedController.addListener(listener)
+                                connecting = false
+
+                                val pending = waiters.toList()
+                                waiters.clear()
+
+                                pending.forEach { pendingContinuation ->
+                                    if (pendingContinuation.isActive) {
+                                        pendingContinuation.resume(connectedController)
+                                    }
+                                }
+
+                            } catch (error: Throwable) {
+                                failPendingConnections(error)
+                            }
+                        }
+                    },
+                    MoreExecutors.directExecutor()
+                )
+
+            } catch (error: Throwable) {
+                failPendingConnections(error)
+            }
+        }
+
+    /**
+     * Terminal cleanup.
+     *
+     * This is not an Activity lifecycle callback. It should only be called
+     * when the application is intentionally disposing this controller.
+     */
+    fun release() {
+        if (released) return
+
+        released = true
+
+        handler.removeCallbacks(ticker)
+
+        loadJob?.cancel()
+        loadJob = null
+
+        pauseJob?.cancel()
+        pauseJob = null
+
+        val pending = waiters.toList()
+        waiters.clear()
+
+        pending.forEach {
+            it.cancel(
+                CancellationException("Audio controller has been released")
+            )
+        }
+
+        controller?.removeListener(listener)
+        controller?.release()
+        controller = null
+
+        connecting = false
+
+        req = null
+        timing = null
+        chapterMode = false
+        clipStart = 0L
+        playlistAyahs = emptyList()
+        remaining = 1
+        infinite = false
+
+        PlaybackBridge.onSkip = null
+        PlaybackBridge.update(null)
+
+        _state.value = PlaybackState()
+
+        scope.cancel()
+    }
+
+    // ---- public API ----------------------------------------------------------------------------
+
+    fun play(request: PlayRequest) {
+        if (released) {
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Audio controller has been released"
+            )
+            return
+        }
+
+        val resolvedRequest = request.resolved()
+
+        loadJob?.cancel()
+        pauseJob?.cancel()
+
+        req = resolvedRequest
+
+        infinite = resolvedRequest.plays == RepeatSettings.INFINITE
+
+        remaining = if (infinite) {
+            1
+        } else {
+            resolvedRequest.plays.coerceAtLeast(1)
+        }
+
+        PlaybackBridge.onSkip = { delta ->
+            skipAyah(delta)
+        }
+
+        _state.value = _state.value.copy(
+            hasSession = true,
+            isLoading = true,
+            inPause = false,
+            error = null,
+            surahId = resolvedRequest.surah,
+            ayahNumber = resolvedRequest.startAyah,
+            activeWord = -1,
+            rangeStartAyah = resolvedRequest.startAyah,
+            rangeEndAyah = resolvedRequest.endAyah,
+            repeatCount = if (infinite) {
+                RepeatSettings.INFINITE
+            } else {
+                resolvedRequest.plays
+            },
+            repeatRemaining = if (infinite) {
+                RepeatSettings.INFINITE
+            } else {
+                remaining
+            },
+            reciterId = resolvedRequest.reciterId,
+            speed = resolvedRequest.speed,
+            wordSync = false,
+            gapless = false
+        )
+
+        loadJob = scope.launch {
+            try {
+                val reciter = Reciter.byId(resolvedRequest.reciterId)
+
+                val chapterTiming = chapters.timing(
+                    reciter,
+                    resolvedRequest.surah
+                )
+
+                // A newer play request may have superseded this one.
+                if (!isActive) return@launch
+
+                timing = chapterTiming
+                chapterMode = chapterTiming != null
+
+                val connectedController = awaitController()
+
+                // Do not start an obsolete request after a newer request.
+                if (!isActive || req != resolvedRequest) return@launch
+
+                if (chapterTiming != null) {
+                    startChapter(
+                        connectedController,
+                        resolvedRequest,
+                        reciter,
+                        chapterTiming
+                    )
+                } else {
+                    startAyahs(
+                        connectedController,
+                        resolvedRequest,
+                        reciter
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                android.util.Log.e(
+                    "AudioController",
+                    "play request failed",
+                    error
+                )
+
+                if (req == resolvedRequest) {
+                    _state.value = _state.value.copy(
+                        isPlaying = false,
+                        isLoading = false,
+                        inPause = false,
+                        hasSession = false,
+                        activeWord = -1,
+                        error = error.message ?: "Could not start playback"
+                    )
+
+                    PlaybackBridge.onSkip = null
+                    PlaybackBridge.update(null)
+                }
+            }
+        }
+    }
+
+    fun playPause() {
+        val currentController = controller ?: return
+
+        if (_state.value.inPause) {
+            pauseJob?.cancel()
+
+            _state.value = _state.value.copy(inPause = false)
+
+            currentController.seekTo(0L)
+            currentController.play()
+            return
+        }
+
+        if (currentController.playbackState == Player.STATE_ENDED) {
+            currentController.seekTo(0L)
+            currentController.play()
+            return
+        }
+
+        if (currentController.isPlaying) {
+            currentController.pause()
+        } else {
+            currentController.play()
+        }
+    }
+
+    fun pause() {
+        controller?.pause()
+    }
+
+    /**
+     * Stop is different from pause:
+     * - cancel pending loading and repeat-delay jobs;
+     * - stop and clear the Media3 playlist;
+     * - remove the notification/headset skip callback;
+     * - clear the current request so a stale callback cannot restart it.
+     */
+    fun stop() {
+        loadJob?.cancel()
+        loadJob = null
+
+        pauseJob?.cancel()
+        pauseJob = null
+
+        req = null
+        timing = null
+        chapterMode = false
+        clipStart = 0L
+        playlistAyahs = emptyList()
+        remaining = 1
+        infinite = false
+
+        PlaybackBridge.onSkip = null
+        PlaybackBridge.update(null)
+
+        controller?.stop()
+        controller?.clearMediaItems()
+
+        handler.removeCallbacks(ticker)
+
+        _state.value = PlaybackState()
+    }
+
+    fun setSpeed(speed: Float) {
+        val safeSpeed = speed.coerceIn(0.5f, 2f)
+
+        controller?.setPlaybackSpeed(safeSpeed)
+
+        req = req?.copy(speed = safeSpeed)
+
+        _state.value = _state.value.copy(speed = safeSpeed)
+    }
+
+    /** Move one Ayah forward/backward (notification, headset and on-screen buttons). */
+    fun skipAyah(delta: Int) {
+        val currentRequest = req ?: return
+
+        if (delta == 0) return
+
+        val nextAyah = (
+            _state.value.ayahNumber + delta
+        ).coerceIn(1, currentRequest.ayahCount)
+
+        val nextRepeat = if (currentRequest.repeat.scope == RepeatScope.AYAH) {
+            currentRequest.repeat.copy(scope = RepeatScope.AYAH)
+        } else {
+            currentRequest.repeat.copy(scope = RepeatScope.OFF)
+        }
+
+        val nextEnd = if (nextRepeat.scope == RepeatScope.AYAH) {
+            nextAyah
+        } else {
+            currentRequest.ayahCount
+        }
+
+        play(
+            currentRequest.copy(
+                tappedAyah = nextAyah,
+                startAyah = nextAyah,
+                endAyah = nextEnd,
+                repeat = nextRepeat
+            )
+        )
+    }
+
+    // ---- chapter mode --------------------------------------------------------------------------
+
+    private fun startChapter(
+        mediaController: MediaController,
+        request: PlayRequest,
+        reciter: Reciter,
+        chapterTiming: ChapterTiming
+    ) {
+        val first = chapterTiming.ayahs.firstOrNull()?.ayah ?: return
+        val last = chapterTiming.ayahs.lastOrNull()?.ayah ?: return
+
+        val startAyah = request.startAyah.coerceIn(first, last)
+        val endAyah = request.endAyah.coerceIn(startAyah, last)
+
+        val startPosition = chapterTiming.startOf(startAyah)
+        val endPosition = chapterTiming.endOf(endAyah)
+
+        clipStart = startPosition
+
+        val localFile = AudioStorage.localChapter(
+            context,
+            reciter.id,
+            request.surah
+        )
+
+        val uri = if (localFile != null) {
+            Uri.fromFile(localFile)
+        } else {
+            Uri.parse(chapterTiming.audioUrl)
+        }
+
+        val mediaItemBuilder = MediaItem.Builder()
+            .setUri(uri)
+            .setMediaId("${request.surah}:chapter")
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(request.surahTitle)
+                    .setArtist(reciter.nameEn)
+                    .build()
+            )
+
+        if (startPosition > 0L || endPosition != null) {
+            val clippingBuilder =
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(startPosition)
+
+            if (endPosition != null) {
+                clippingBuilder.setEndPositionMs(endPosition)
+            }
+
+            mediaItemBuilder.setClippingConfiguration(
+                clippingBuilder.build()
+            )
+        }
+
+        val gaplessRepeat =
+            (infinite || remaining > 1) && request.repeat.pauseMs <= 0
+
+        mediaController.repeatMode = if (gaplessRepeat) {
+            Player.REPEAT_MODE_ONE
+        } else {
+            Player.REPEAT_MODE_OFF
+        }
+
+        mediaController.setMediaItem(mediaItemBuilder.build())
+        mediaController.setPlaybackSpeed(request.speed)
+        mediaController.prepare()
+        mediaController.play()
+
+        _state.value = _state.value.copy(
+            ayahNumber = startAyah,
+            wordSync = chapterTiming.hasWordSegments,
+            gapless = true
+        )
+
+        publishNowPlaying()
+    }
+
+    private fun tick() {
+        val mediaController = controller ?: return
+        val chapterTiming = timing ?: return
+
+        if (!chapterMode) return
+
+        val absolutePosition =
+            clipStart + mediaController.currentPosition.coerceAtLeast(0L)
+
+        val currentRequest = req ?: return
+
+        val location = chapterTiming.ayahAt(absolutePosition)
+
+        val ayah = location.ayah.coerceIn(
+            currentRequest.startAyah,
+            currentRequest.endAyah
+        )
+
+        val word = if (ayah == location.ayah) {
+            chapterTiming.wordAt(location, absolutePosition)
+        } else {
+            -1
+        }
+
+        val oldState = _state.value
+
+        if (
+            oldState.ayahNumber != ayah ||
+            oldState.activeWord != word
+        ) {
+            _state.value = oldState.copy(
+                ayahNumber = ayah,
+                activeWord = word
+            )
+
+            if (oldState.ayahNumber != ayah) {
+                publishNowPlaying()
+            }
+        }
+    }
+
+    // ---- Ayah (fallback) mode ------------------------------------------------------------------
+
+    private fun startAyahs(
+        mediaController: MediaController,
+        request: PlayRequest,
+        reciter: Reciter
+    ) {
+        playlistAyahs = (request.startAyah..request.endAyah).toList()
+
+        val items = playlistAyahs.map { ayah ->
+            val localFile = AudioStorage.localAyah(
+                context,
+                reciter.id,
+                request.surah,
+                ayah
+            )
+
+            val uri = if (localFile != null) {
+                Uri.fromFile(localFile)
+            } else {
+                Uri.parse(reciter.audioUrl(request.surah, ayah))
+            }
+
+            MediaItem.Builder()
+                .setUri(uri)
+                .setMediaId("${request.surah}:$ayah")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(request.surahTitle)
+                        .setArtist(reciter.nameEn)
+                        .build()
+                )
+                .build()
+        }
+
+        val singleItem = items.size == 1
+
+        val gaplessRepeat =
+            singleItem &&
+                (infinite || remaining > 1) &&
+                request.repeat.pauseMs <= 0
+
+        mediaController.repeatMode = if (gaplessRepeat) {
+            Player.REPEAT_MODE_ONE
+        } else {
+            Player.REPEAT_MODE_OFF
+        }
+
+        mediaController.setMediaItems(items, 0, 0L)
+        mediaController.setPlaybackSpeed(request.speed)
+        mediaController.prepare()
+        mediaController.play()
+
+        _state.value = _state.value.copy(
+            ayahNumber = request.startAyah,
+            wordSync = false,
+            gapless = false
+        )
+
+        publishNowPlaying()
+    }
+
+    // ---- repeat handling -----------------------------------------------------------------------
+
+    private fun resetToRangeStart() {
+        val currentRequest = req ?: return
+
+        _state.value = _state.value.copy(
+            ayahNumber = currentRequest.startAyah,
+            activeWord = -1
+        )
+
+        publishNowPlaying()
+    }
+
+    private fun onEnded() {
+        val currentRequest = req ?: return
+        val mediaController = controller ?: return
+
+        if (infinite || remaining > 1) {
+            if (!infinite) {
+                remaining--
+
+                _state.value = _state.value.copy(
+                    repeatRemaining = remaining
+                )
+            }
+
+            val pauseDuration = currentRequest.repeat.pauseMs.toLong()
+
+            pauseJob?.cancel()
+
+            pauseJob = scope.launch {
+                if (pauseDuration > 0L) {
+                    _state.value = _state.value.copy(inPause = true)
+
+                    delay(pauseDuration)
+
+                    _state.value = _state.value.copy(inPause = false)
+                }
+
+                // Stop or a newer play request may have replaced this one.
+                if (req != currentRequest) return@launch
+
+                mediaController.seekTo(0, 0L)
+                resetToRangeStart()
+                mediaController.play()
+            }
+        } else {
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                isLoading = false,
+                inPause = false
+            )
+        }
+    }
+
+    private fun publishNowPlaying() {
+        val currentRequest = req ?: return
+        val reciter = Reciter.byId(currentRequest.reciterId)
+        val ayah = _state.value.ayahNumber
+
+        PlaybackBridge.update(
+            PlaybackBridge.NowPlaying(
+                title = currentRequest.surahTitle,
+                subtitle = "Ayah $ayah · ${reciter.nameEn}"
+            )
+        )
+    }
+
+    companion object {
+        /** True when the continuous file + timings for this Surah are fully on disk. */
+        fun hasLocalChapter(
+            context: Context,
+            reciterId: String,
+            surah: Int
+        ): Boolean {
+            return AudioStorage.localChapter(
+                context,
+                reciterId,
+                surah
+            ) != null && AudioStorage.timingFile(
+                context,
+                reciterId,
+                surah
+            ).exists()
+        }
+    }
+}

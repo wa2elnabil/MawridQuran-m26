@@ -1,0 +1,187 @@
+package com.mawrid.quran.ui
+
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mawrid.quran.MawridQuranApp
+import com.mawrid.quran.domain.model.AppTheme
+import com.mawrid.quran.ui.navigation.MawridNavGraph
+import com.mawrid.quran.ui.theme.MawridQuranTheme
+
+val LocalAppLanguage = staticCompositionLocalOf { "ar" }
+
+class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val app = application as MawridQuranApp
+
+        if (
+            android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                1001
+            )
+        }
+
+        setContent {
+            if (!app.isReady) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Startup error:\n${app.initError ?: "Unknown"}\n\n" +
+                                "Check that quran_hafs.db is packaged in the APK " +
+                                "and that its Room schema matches the app version.",
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            } else {
+                var crash by remember {
+                    mutableStateOf(
+                        java.io.File(filesDir, "last_crash.txt")
+                            .takeIf { it.exists() }
+                            ?.readText()
+                    )
+                }
+
+                val theme by app.prefsStore.theme.collectAsState(
+                    initial = AppTheme.MADINAH_CREAM
+                )
+
+                val language by app.prefsStore.language.collectAsState(
+                    initial = "ar"
+                )
+
+                // Arabic is RTL; other languages use LTR.
+                val appLayoutDirection = remember(language) {
+                    if (language.lowercase().startsWith("ar")) {
+                        LayoutDirection.Rtl
+                    } else {
+                        LayoutDirection.Ltr
+                    }
+                }
+
+                val localizedContext = LocaleHelper.wrap(
+                    LocalContext.current,
+                    language
+                )
+
+                CompositionLocalProvider(
+                    LocalAppLanguage provides language,
+                    LocalContext provides localizedContext,
+                    LocalLayoutDirection provides appLayoutDirection
+                ) {
+                    MawridQuranTheme(appTheme = theme) {
+                        crash?.let { crashText ->
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { },
+                                title = {
+                                    Text("The app crashed last time")
+                                },
+                                text = {
+                                    Text(
+                                        crashText.take(3500),
+                                        fontSize = 10.sp,
+                                        modifier = Modifier.verticalScroll(
+                                            androidx.compose.foundation.rememberScrollState()
+                                        )
+                                    )
+                                },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(
+                                        onClick = {
+                                            val clipboard =
+                                                getSystemService(
+                                                    Context.CLIPBOARD_SERVICE
+                                                ) as android.content.ClipboardManager
+
+                                            clipboard.setPrimaryClip(
+                                                android.content.ClipData.newPlainText(
+                                                    "crash",
+                                                    crashText
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        Text("Copy")
+                                    }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(
+                                        onClick = {
+                                            java.io.File(
+                                                filesDir,
+                                                "last_crash.txt"
+                                            ).delete()
+                                            crash = null
+                                        }
+                                    ) {
+                                        Text("Close")
+                                    }
+                                }
+                            )
+                        }
+
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            MawridNavGraph(
+                                repository = app.quranRepository,
+                                prefsStore = app.prefsStore,
+                                audioController = app.audioController,
+                                tajweedRepository = app.tajweedRepository,
+                                madinahPack = app.madinahPack,
+                                ornamentFonts = app.ornamentFonts
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /*
+     * Deliberately do not release app.audioController from Activity.onDestroy().
+     *
+     * MainActivity can be destroyed during rotation, locale changes, or other
+     * configuration changes while the application and MediaSession continue
+     * running. AudioController is application-scoped and must outlive this
+     * Activity. Its process lifetime is managed by Android.
+     */
+}

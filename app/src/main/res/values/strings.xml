@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mawrid Quran</string>
+    <string name="app_name_ar">مَوْرِد القرآن</string>
+    <string name="continue_reading">Continue reading</string>
+    <string name="surah_ayah_format">Surah %1$d · Ayah %2$d</string>
+    <string name="surah_number">Surah %1$d</string>
+    <string name="ayah_count">%1$d ayahs</string>
+    <string name="search_surahs">Search surahs…</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="downloads">Downloads</string>
+    <string name="settings">Settings</string>
+    <string name="player">Player</string>
+    <string name="reciter">Reciter</string>
+    <string name="speed">Speed: %1$.2fx</string>
+    <string name="from_ayah">From</string>
+    <string name="to_ayah">To</string>
+    <string name="repeat_count">Repeat: %1$d×</string>
+    <string name="repeat_remaining">Remaining %1$d of %2$d</string>
+    <string name="download">Download</string>
+    <string name="downloading_for_reciter">Offline audio for: %1$s</string>
+    <string name="no_bookmarks">No bookmarks yet</string>
+    <string name="language">Language</string>
+    <string name="reader_mode">Reader mode</string>
+    <string name="mode_mushaf">Classic 15-line Mushaf pages</string>
+    <string name="mode_scroll">Scrollable ayah-by-ayah</string>
+    <string name="theme">Theme</string>
+    <string name="theme_madinah">Madinah Cream</string>
+    <string name="theme_white">Classic White</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_emerald">Emerald Night</string>
+    <string name="theme_slate">Slate Dark</string>
+    <string name="theme_amoled">AMOLED Black</string>
+    <string name="toggle_reader_mode">Toggle reader mode</string>
+    <string name="font_size">Font size</string>
+    <string name="page_number">Page %1$d</string>
+    <string name="playback_channel_name">Quran Playback</string>
+    <string name="playback_channel_desc">Background recitation playback</string>
+    <string name="about_db_note">Quran text: Hafs \'an \'Asim from Quran Tajweed Engine. Matching Uthmani text and Tajweed assets are bundled; no external Quran database is required.</string>
+    <string name="tajweed">Tajweed colors</string>
+</resources>
