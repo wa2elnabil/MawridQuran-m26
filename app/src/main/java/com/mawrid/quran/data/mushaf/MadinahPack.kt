@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.data.mushaf
 
 import android.content.Context
@@ -236,11 +235,42 @@ class MadinahPack(
             fontFile(page, colored).length() > MIN_FONT_SIZE
     }
 
-    fun peek(page: Int, colored: Boolean): PagePack? {
+    fun peek(
+        page: Int,
+        colored: Boolean,
+        foregroundArgb: Int = android.graphics.Color.BLACK
+    ): PagePack? {
         if (page !in 1..TOTAL_PAGES) return null
 
-        return cache.get(page)?.copy(
-            colored = colored
+        val cached = cache.get(page) ?: return null
+        return presentPack(cached, colored, foregroundArgb)
+    }
+
+    /**
+     * Apply the requested rendering palette without changing the bundled
+     * QPC V4 font or its glyph data. Colored mode uses the original font;
+     * monochrome mode uses a cached CPAL-rewritten copy.
+     */
+    private fun presentPack(
+        pack: PagePack,
+        colored: Boolean,
+        foregroundArgb: Int
+    ): PagePack? {
+        if (colored) {
+            return pack.copy(colored = true)
+        }
+
+        val sourceFont = pack.fontFile ?: fontFile(pack.page, true)
+
+        val monochromeTypeface = QpcFontPalette.monochromeTypeface(
+            page = pack.page,
+            fontFile = sourceFont,
+            foregroundArgb = foregroundArgb
+        ) ?: return null
+
+        return pack.copy(
+            colored = false,
+            typeface = monochromeTypeface
         )
     }
 
@@ -402,12 +432,13 @@ class MadinahPack(
 
     suspend fun ensure(
         page: Int,
-        wantColored: Boolean
+        wantColored: Boolean,
+        foregroundArgb: Int = android.graphics.Color.BLACK
     ): PagePack? {
         if (page !in 1..TOTAL_PAGES) return null
 
         cache.get(page)?.let {
-            return it.copy(colored = wantColored)
+            return presentPack(it, wantColored, foregroundArgb)
         }
 
         val job = pageJobs.computeIfAbsent(page) {
@@ -421,9 +452,9 @@ class MadinahPack(
         }
 
         return try {
-            job.await()?.copy(
-                colored = wantColored
-            )
+            job.await()?.let {
+                presentPack(it, wantColored, foregroundArgb)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (t: Throwable) {
@@ -471,12 +502,13 @@ class MadinahPack(
 
     fun loadFromDisk(
         page: Int,
-        wantColored: Boolean
+        wantColored: Boolean,
+        foregroundArgb: Int = android.graphics.Color.BLACK
     ): PagePack? {
         if (page !in 1..TOTAL_PAGES) return null
 
         cache.get(page)?.let {
-            return it.copy(colored = wantColored)
+            return presentPack(it, wantColored, foregroundArgb)
         }
 
         if (fontFile(page, true).length() <= MIN_FONT_SIZE) {
@@ -502,9 +534,9 @@ class MadinahPack(
                 data = metadata
             )?.also {
                 cache.put(page, it)
-            }?.copy(
-                colored = wantColored
-            )
+            }?.let {
+                presentPack(it, wantColored, foregroundArgb)
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "Disk page load failed: $page", t)
             null
@@ -535,7 +567,8 @@ class MadinahPack(
     suspend fun prefetchAround(
         page: Int,
         wantColored: Boolean,
-        radius: Int = 2
+        radius: Int = 2,
+        foregroundArgb: Int = android.graphics.Color.BLACK
     ) {
         if (page !in 1..TOTAL_PAGES) return
 
@@ -558,7 +591,7 @@ class MadinahPack(
 
         for (nearbyPage in nearbyPages) {
             try {
-                ensure(nearbyPage, wantColored)
+                ensure(nearbyPage, wantColored, foregroundArgb)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (t: Exception) {
@@ -576,7 +609,6 @@ class MadinahPack(
         cancelFlag.set(true)
         pauseFlag.set(false)
     }
-
 
     suspend fun downloadAll(
         wantColored: Boolean,

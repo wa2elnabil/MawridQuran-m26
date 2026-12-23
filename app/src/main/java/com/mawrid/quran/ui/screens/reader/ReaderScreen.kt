@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -648,20 +649,28 @@ fun ReaderScreen(
                                     prefsStore.setReciterId(id)
                                 }
 
-                                if (playback.hasSession && playback.isPlaying) {
-                                    val sur = surahs[playback.surahId]
-                                    if (sur != null) {
-                                        audioController.play(
-                                            PlayRequest(
-                                                playback.surahId,
-                                                surahTitle(playback.surahId),
-                                                sur.ayahCount,
-                                                id,
-                                                playback.ayahNumber,
-                                                repeat,
-                                                speed
+                                if (playback.hasSession) {
+                                    if (playback.isPlaying) {
+                                        val sur = surahs[playback.surahId]
+                                        if (sur != null) {
+                                            audioController.play(
+                                                PlayRequest(
+                                                    playback.surahId,
+                                                    surahTitle(playback.surahId),
+                                                    sur.ayahCount,
+                                                    id,
+                                                    playback.ayahNumber,
+                                                    repeat,
+                                                    speed
+                                                )
                                             )
-                                        )
+                                        }
+                                    } else {
+                                        // A paused session retains its original
+                                        // reciter. Clear it so the next Play
+                                        // starts a fresh session with the newly
+                                        // selected reciter.
+                                        audioController.stop()
                                     }
                                 }
                             },

@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.data.download
 
 import android.content.Context
@@ -25,6 +24,8 @@ import java.util.concurrent.TimeUnit
  *   Individual MP3 files per ayah.
  *
  * Partial files are retained after interruption and resumed on retry.
+ * If a server rejects or invalidates a resume request, the worker retries
+ * once from the beginning instead of repeatedly using a broken partial file.
  */
 class AudioDownloadWorker(
     ctx: Context,
@@ -35,6 +36,8 @@ class AudioDownloadWorker(
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
+
+    private class InvalidRangeResponse : Exception()
 
     override suspend fun doWork(): Result {
         val app = applicationContext as MawridQuranApp
@@ -136,18 +139,22 @@ class AudioDownloadWorker(
      *
      * A 200 response always starts a fresh download.
      * A 206 response must contain a valid Content-Range.
+     *
+     * If a resume request receives an invalid range response or HTTP 416,
+     * the partial file is discarded and one fresh request is attempted.
      */
     private suspend fun downloadFile(
         url: String,
         target: File,
         part: File,
-        onFraction: suspend (Float) -> Unit
+        onFraction: suspend (Float) -> Unit,
+        allowResume: Boolean = true
     ): Boolean {
         target.parentFile?.mkdirs()
         part.parentFile?.mkdirs()
 
         return try {
-            val existingBytes = if (part.isFile) {
+            val existingBytes = if (allowResume && part.isFile) {
                 part.length()
             } else {
                 0L
@@ -164,6 +171,10 @@ class AudioDownloadWorker(
 
             client.newCall(request).execute().use { response ->
 
+                if (existingBytes > 0L && response.code == 416) {
+                    throw InvalidRangeResponse()
+                }
+
                 if (!response.isSuccessful) return false
 
                 val body = response.body ?: return false
@@ -179,27 +190,43 @@ class AudioDownloadWorker(
                 val startOffset: Long
 
                 if (isPartial) {
-                    if (existingBytes <= 0L) return false
+                    if (existingBytes <= 0L) {
+                        if (allowResume) throw InvalidRangeResponse()
+                        return false
+                    }
 
                     val range = response.header("Content-Range")
-                        ?: return false
+                        ?: throw InvalidRangeResponse()
 
                     val match = Regex(
                         "^bytes (\\d+)-(\\d+)/(\\d+|\\*)$"
-                    ).matchEntire(range) ?: return false
+                    ).matchEntire(range)
+                        ?: throw InvalidRangeResponse()
 
                     val rangeStart = match.groupValues[1].toLongOrNull()
-                        ?: return false
+                        ?: throw InvalidRangeResponse()
 
                     val rangeEnd = match.groupValues[2].toLongOrNull()
-                        ?: return false
+                        ?: throw InvalidRangeResponse()
 
-                    if (rangeStart != existingBytes) return false
-                    if (rangeEnd < rangeStart) return false
+                    if (rangeStart != existingBytes || rangeEnd < rangeStart) {
+                        throw InvalidRangeResponse()
+                    }
 
                     startOffset = rangeStart
                     expectedResponseBytes = rangeEnd - rangeStart + 1L
                     expectedTotal = match.groupValues[3].toLongOrNull() ?: -1L
+
+                    // Validate the range against the advertised file size.
+                    if (
+                        expectedTotal >= 0L &&
+                        (
+                            rangeEnd >= expectedTotal ||
+                            existingBytes >= expectedTotal
+                        )
+                    ) {
+                        throw InvalidRangeResponse()
+                    }
 
                     val bodyLength = body.contentLength()
 
@@ -207,7 +234,7 @@ class AudioDownloadWorker(
                         bodyLength >= 0L &&
                         bodyLength != expectedResponseBytes
                     ) {
-                        return false
+                        throw InvalidRangeResponse()
                     }
                 } else {
                     // Server ignored Range or this is a new download.
@@ -221,11 +248,12 @@ class AudioDownloadWorker(
                         expectedTotal = bodyLength
                     }
                 }
-
                 RandomAccessFile(part, "rw").use { file ->
                     if (isPartial) {
                         file.seek(existingBytes)
                     } else {
+                        // Start from zero; never append a full response to
+                        // an existing partial download.
                         file.setLength(0L)
                         file.seek(0L)
                     }
@@ -240,11 +268,9 @@ class AudioDownloadWorker(
                             if (isStopped) return false
 
                             val count = input.read(buffer)
-
                             if (count < 0) break
 
                             file.write(buffer, 0, count)
-
                             written += count
                             responseWritten += count
 
@@ -253,10 +279,8 @@ class AudioDownloadWorker(
                                 written - lastReport >= 256 * 1024
                             ) {
                                 lastReport = written
-
                                 onFraction(
-                                    (written.toFloat() /
-                                        expectedTotal.toFloat())
+                                    (written.toFloat() / expectedTotal.toFloat())
                                         .coerceIn(0f, 1f)
                                 )
                             }
@@ -265,7 +289,6 @@ class AudioDownloadWorker(
                         file.fd.sync()
                     }
 
-                    // Reject truncated or oversized HTTP responses.
                     if (
                         expectedResponseBytes >= 0L &&
                         responseWritten != expectedResponseBytes
@@ -282,15 +305,11 @@ class AudioDownloadWorker(
                 }
             }
 
-            // Individual ayah recordings can legitimately be smaller
-            // than 50 KB. Use a conservative 1 KB lower bound instead.
             if (!part.isFile || part.length() <= 1024L) {
                 part.delete()
                 return false
             }
 
-            // Install through a temporary file so an interrupted copy
-            // cannot leave a seemingly complete target file.
             val installTemp = File(
                 target.parentFile,
                 target.name + ".installing"
@@ -312,8 +331,21 @@ class AudioDownloadWorker(
             } finally {
                 installTemp.delete()
             }
+        } catch (invalidRange: InvalidRangeResponse) {
+            if (!allowResume || isStopped) return false
 
+            // Discard the unusable partial file and retry once from byte zero.
+            part.delete()
+
+            return downloadFile(
+                url = url,
+                target = target,
+                part = part,
+                onFraction = onFraction,
+                allowResume = false
+            )
         } catch (t: Exception) {
+            // Preserve a valid partial file for a later retry.
             false
         }
     }
@@ -341,13 +373,8 @@ class AudioDownloadWorker(
                 continue
             }
 
-            val part = File(
-                target.parentFile,
-                "$ayah.mp3.part"
-            )
+            val part = File(target.parentFile, "$ayah.mp3.part")
 
-            // Do not delete the partial file. downloadFile() will
-            // resume it if the server supports HTTP Range requests.
             val downloaded = downloadFile(
                 reciter.audioUrl(surah, ayah),
                 target,
@@ -378,4 +405,4 @@ class AudioDownloadWorker(
             KEY_SURAHS to surahs.toIntArray()
         )
     }
-}
+}               	 

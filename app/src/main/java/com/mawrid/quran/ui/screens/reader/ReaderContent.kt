@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.background
@@ -32,6 +31,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -83,6 +83,10 @@ internal fun MadinahPager(
 ) {
     val total = layout.pageCount
 
+    // Use the active reading theme's foreground for monochrome QPC glyphs.
+    val monochromeForegroundArgb =
+        MaterialTheme.colorScheme.onBackground.toArgb()
+
     val pagerState = rememberPagerState(
         initialPage = (startPage - 1).coerceIn(0, total - 1)
     ) { total }
@@ -131,14 +135,20 @@ internal fun MadinahPager(
     }
 
     // Prefetch nearby pages only. Page loads are coalesced by MadinahPack.
-    LaunchedEffect(pagerState, tajweed, pageFontOn) {
+    LaunchedEffect(
+        pagerState,
+        tajweed,
+        pageFontOn,
+        monochromeForegroundArgb
+    ) {
         if (pageFontOn) {
             snapshotFlow { pagerState.currentPage }
                 .collectLatest { pageIndex ->
                     madinahPack.prefetchAround(
                         page = pageIndex + 1,
                         wantColored = tajweed,
-                        radius = 2
+                        radius = 2,
+                        foregroundArgb = monochromeForegroundArgb
                     )
                 }
         }
@@ -158,7 +168,11 @@ internal fun MadinahPager(
             var pack by remember(page) {
                 mutableStateOf(
                     if (pageFontOn) {
-                        madinahPack.peek(page, tajweed)
+                        madinahPack.peek(
+                            page,
+                            tajweed,
+                            monochromeForegroundArgb
+                        )
                     } else {
                         null
                     }
@@ -181,6 +195,7 @@ internal fun MadinahPager(
                 page,
                 tajweed,
                 pageFontOn,
+                monochromeForegroundArgb,
                 retryCount
             ) {
                 if (!pageFontOn) {
@@ -193,11 +208,16 @@ internal fun MadinahPager(
                 loadingPack = true
                 pageLoadFailed = false
 
-                val cached = madinahPack.peek(page, tajweed)
+                val cached = madinahPack.peek(
+                    page,
+                    tajweed,
+                    monochromeForegroundArgb
+                )
 
                 val candidate = cached ?: madinahPack.ensure(
                     page,
-                    tajweed
+                    tajweed,
+                    monochromeForegroundArgb
                 )
 
                 val valid = candidate != null &&
