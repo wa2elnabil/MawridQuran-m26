@@ -54,7 +54,6 @@ import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.SurahBanner
 import com.mawrid.quran.ui.components.buildWordText
-import com.mawrid.quran.ui.components.toArabicIndic
 
 /**
  * Reject incomplete QPC pages before rendering.
@@ -118,35 +117,6 @@ internal fun isCompleteQpcPage(pack: PagePack): Boolean {
     }
 
     return textLineCount > 0
-}
-
-/**
- * Build a readable fallback if the stored layout is empty.
- * This deliberately prioritizes displaying Quran text over preserving
- * the original printed line breaks.
- */
-private fun buildFallbackPageLines(
-    page: Int,
-    index: QuranIndex
-): List<MushafLine> {
-    val result = ArrayList<MushafLine>()
-
-    for (indexed in index.ayahsOnPage(page)) {
-        val count = indexed.words.wordCount
-        if (count <= 0) continue
-
-        val words = (1..count).map { word ->
-            WordRef(
-                surah = indexed.ayah.surahId,
-                ayah = indexed.ayah.ayahNumber,
-                word = word
-            )
-        }
-
-        result.add(MushafLine.Words(words))
-    }
-
-    return result
 }
 
 @Composable
@@ -639,12 +609,11 @@ private fun UnicodeFallbackPage(
         layout.lines(page, index)
     }
 
-    val lines = remember(page, storedLines, index) {
-        if (storedLines.isNotEmpty()) {
-            storedLines
-        } else {
-            buildFallbackPageLines(page, index)
+    val lines = remember(page, storedLines) {
+        check(storedLines.isNotEmpty()) {
+            "Missing exact QPC V4 layout for page $page"
         }
+        storedLines
     }
 
     val measurer = rememberTextMeasurer()
@@ -694,14 +663,14 @@ private fun UnicodeFallbackPage(
                 if (line !is MushafLine.Words) {
                     null
                 } else {
-                    line.words.mapNotNull { ref ->
+                    line.words.map { ref ->
                         val ia = index.get(ref.surah, ref.ayah)
-                            ?: return@mapNotNull null
+                            ?: error(
+                                "Missing Unicode ayah at ${ref.location}"
+                            )
 
-                        if (
-                            ref.word !in 1..ia.words.wordCount
-                        ) {
-                            return@mapNotNull null
+                        require(ref.word in 1..ia.words.wordCount) {
+                            "Invalid Unicode word reference at ${ref.location}"
                         }
 
                         val base = buildWordText(
@@ -713,10 +682,7 @@ private fun UnicodeFallbackPage(
                             colorOf
                         )
 
-                        val isLastWord =
-                            ref.word == ia.words.wordCount
-
-                        val text = if (isLastWord) {
+                        val text = if (ref.markerAfter != null) {
                             buildAnnotatedString {
                                 append(base)
                                 append("\u00A0")
@@ -725,7 +691,7 @@ private fun UnicodeFallbackPage(
                                     SpanStyle(color = markerColor)
                                 ) {
                                     append("۝")
-                                    append(toArabicIndic(ref.ayah))
+                                    append(ref.markerAfter)
                                 }
                             }
                         } else {
@@ -852,17 +818,14 @@ private fun UnicodeFallbackPage(
                                     Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 2.dp),
-                                    horizontalArrangement = if (isOpening) {
-                                        Arrangement.spacedBy(
-                                            openingWordGap,
+                                    horizontalArrangement = Arrangement.spacedBy(
+                                        if (isOpening) openingWordGap else wordGap,
+                                        if (line.centered) {
                                             Alignment.CenterHorizontally
-                                        )
-                                    } else {
-                                        Arrangement.spacedBy(
-                                            wordGap,
+                                        } else {
                                             Alignment.Start
-                                        )
-                                    },
+                                        }
+                                    ),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     m.forEach { wm ->

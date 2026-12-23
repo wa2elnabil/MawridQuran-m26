@@ -10,7 +10,8 @@ import kotlinx.coroutines.withContext
 data class WordRef(
     val surah: Int,
     val ayah: Int,
-    val word: Int
+    val word: Int,
+    val markerAfter: String? = null
 ) {
     val location: String
         get() = "$surah:$ayah:$word"
@@ -19,7 +20,10 @@ data class WordRef(
 sealed class MushafLine {
     data class SurahHeader(val surah: Int) : MushafLine()
     object Basmala : MushafLine()
-    data class Words(val words: List<WordRef>) : MushafLine()
+    data class Words(
+        val words: List<WordRef>,
+        val centered: Boolean
+    ) : MushafLine()
 }
 
 /**
@@ -93,17 +97,23 @@ class MushafLayout private constructor(
         }
 
         /**
-         * Read the Unicode word locations from the same QPC V4
-         * words.csv file used by QpcText.
-         *
-         * Printed ayah-number tokens are deliberately excluded.
-         * The Unicode renderer adds the ayah marker after the
-         * final actual word of each ayah.
+         * Preserve every QPC token, including ayah markers. The line
+         * table's global ID ranges include both words and markers.
          */
+        private sealed class QpcToken {
+            data class Word(val ref: WordRef) : QpcToken()
+            data class Marker(
+                val surah: Int,
+                val ayah: Int,
+                val word: Int,
+                val text: String
+            ) : QpcToken()
+        }
+
         private fun loadWordReferences(
             context: Context
-        ): Map<Int, WordRef> {
-            val result = HashMap<Int, WordRef>(84000)
+        ): Map<Int, QpcToken> {
+            val result = HashMap<Int, QpcToken>(84000)
 
             context.assets.open("qpc/words.csv").bufferedReader(
                 Charsets.UTF_8
@@ -115,7 +125,12 @@ class MushafLayout private constructor(
                     "QPC words.csv is empty"
                 }
 
-                iterator.next()
+                val header = iterator.next()
+                require(header.startsWith("id,location,surah,ayah,word,text")) {
+                    "Unexpected QPC words.csv header"
+                }
+
+                var markerCount = 0
 
                 while (iterator.hasNext()) {
                     val row = iterator.next()
@@ -139,30 +154,38 @@ class MushafLayout private constructor(
                     val word = fields[4].toIntOrNull()
                         ?: error("Invalid QPC word number")
 
+                    require(surah in 1..114 && ayah > 0 && word > 0) {
+                        "Invalid QPC location at token ID $id"
+                    }
+
                     val sourceText = fields[5]
                         .trim()
                         .removeSurrounding("\"")
                         .replace("\"\"", "\"")
 
-                    if (isAyahMarker(sourceText)) {
-                        continue
+                    require(sourceText.isNotBlank()) {
+                        "Empty QPC token at ID $id"
                     }
 
-                    require(
-                        result.put(
-                            id,
-                            WordRef(surah, ayah, word)
-                        ) == null
-                    ) {
-                        "Duplicate QPC word ID: $id"
+                    val token = if (isAyahMarker(sourceText)) {
+                        markerCount++
+                        QpcToken.Marker(surah, ayah, word, sourceText)
+                    } else {
+                        QpcToken.Word(WordRef(surah, ayah, word))
+                    }
+
+                    require(result.put(id, token) == null) {
+                        "Duplicate QPC token ID: $id"
                     }
                 }
             }
 
-            require(result.size > 77000) {
-                "Incomplete QPC Unicode word references: ${result.size}"
+            require(result.size == 83668) {
+                "Expected 83,668 QPC tokens; found ${result.size}"
             }
-
+            require(markerCount == 6236) {
+                "Expected 6,236 ayah markers; found $markerCount"
+            }
             return result
         }
 
@@ -174,7 +197,7 @@ class MushafLayout private constructor(
          */
         private fun loadPageLines(
             context: Context,
-            wordRefs: Map<Int, WordRef>
+            wordRefs: Map<Int, QpcToken>
         ): List<List<MushafLine>> {
 
             val pages = Array(605) {
@@ -182,6 +205,7 @@ class MushafLayout private constructor(
             }
 
             val seenWordIds = HashSet<Int>(wordRefs.size)
+            var previousTokenId = 0
 
             context.assets.open(
                 "qpc/page_lines.csv"
@@ -220,6 +244,11 @@ class MushafLayout private constructor(
                         ?: error("Invalid QPC line number")
 
                     val type = fields[2].trim()
+                    val centered = when (fields[3].trim()) {
+                        "1" -> true
+                        "0" -> false
+                        else -> error("Invalid alignment at $page:$lineNumber")
+                    }
 
                     require(page in 1..604) {
                         "Invalid QPC page: $page"
@@ -263,25 +292,44 @@ class MushafLayout private constructor(
                                 "Invalid word range at page $page"
                             }
 
-                            val words = ArrayList<WordRef>(
-                                last - first + 1
-                            )
+                            val words = ArrayList<WordRef>(last - first + 1)
 
                             for (id in first..last) {
-                                val ref = wordRefs[id] ?: continue
-
+                                val token = wordRefs[id] ?: error(
+                                    "Missing QPC token $id at $page:$lineNumber"
+                                )
+                                require(id == previousTokenId + 1) {
+                                    "QPC token order gap: expected ${previousTokenId + 1}, found $id"
+                                }
+                                previousTokenId = id
                                 require(seenWordIds.add(id)) {
-                                    "Duplicate QPC word in page layout: $id"
+                                    "Duplicate QPC token in page layout: $id"
                                 }
 
-                                words.add(ref)
+                                when (token) {
+                                    is QpcToken.Word -> words.add(token.ref)
+                                    is QpcToken.Marker -> {
+                                        val previous = words.lastOrNull()
+                                            ?: error("Ayah marker without preceding word at ID $id")
+                                        require(
+                                            previous.surah == token.surah &&
+                                                previous.ayah == token.ayah &&
+                                                previous.word + 1 == token.word &&
+                                                previous.markerAfter == null &&
+                                                markerNumber(token.text) == token.ayah
+                                        ) {
+                                            "Invalid ayah marker placement at QPC token $id"
+                                        }
+                                        words[words.lastIndex] =
+                                            previous.copy(markerAfter = token.text)
+                                    }
+                                }
                             }
 
                             require(words.isNotEmpty()) {
                                 "Empty Unicode line at page $page"
                             }
-
-                            MushafLine.Words(words)
+                            MushafLine.Words(words, centered)
                         }
 
                         else -> {
@@ -299,9 +347,11 @@ class MushafLayout private constructor(
             val result = ArrayList<List<MushafLine>>(604)
 
             for (page in 1..604) {
-                val pageLines = pages[page]
-                    .sortedBy { it.first }
-                    .map { it.second }
+                val orderedRows = pages[page].sortedBy { it.first }
+                require(orderedRows.map { it.first } == (1..orderedRows.size).toList()) {
+                    "Missing or duplicate line number on page $page"
+                }
+                val pageLines = orderedRows.map { it.second }
 
                 require(pageLines.isNotEmpty()) {
                     "Missing QPC layout for page $page"
@@ -320,7 +370,21 @@ class MushafLayout private constructor(
                     "available=${wordRefs.size}"
             }
 
+            require(previousTokenId == wordRefs.size) {
+                "QPC layout ends at token $previousTokenId; expected ${wordRefs.size}"
+            }
             return result
+        }
+
+        private fun markerNumber(text: String): Int? {
+            val digits = text.filterNot { it == '۝' }.map { char ->
+                if (char in '٠'..'٩') {
+                    ('0'.code + char.code - '٠'.code).toChar()
+                } else {
+                    char
+                }
+            }.joinToString("")
+            return digits.toIntOrNull()
         }
 
         private fun isAyahMarker(text: String): Boolean {
