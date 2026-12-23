@@ -53,7 +53,8 @@ data class PagePack(
     val typeface: Typeface,
     val lines: List<GlyphLine>,
     val glyphs: Map<String, String>,
-    val basmala: List<String>
+    val basmala: List<String>,
+    val fontFile: File? = null
 )
 
 data class BulkProgress(
@@ -125,7 +126,6 @@ class MadinahPack(
     private fun databaseFile() =
         File(metadataDir, "layout.sqlite")
 
-    // Both Tajweed modes use the same physical page font.
     private fun fontFile(
         page: Int,
         @Suppress("UNUSED_PARAMETER") colored: Boolean
@@ -134,21 +134,8 @@ class MadinahPack(
     private fun installMarker() =
         File(root, "installed_qpc_v4.ok")
 
-    /*
-     * One canonical cache entry per page.
-     *
-     * The cached PagePack is always stored with colored=true.
-     * peek() and ensure() return a lightweight copy carrying the
-     * requested display mode. The Typeface and page data are shared.
-     */
     private val cache = LruCache<Int, PagePack>(PAGE_CACHE_SIZE)
 
-    /*
-     * Page loads belong to this repository, not to a pager composition.
-     *
-     * Cancelling a caller waiting in ensure() does not cancel the shared
-     * Deferred. A later caller for the same page joins the same job.
-     */
     private val loaderScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -262,38 +249,37 @@ class MadinahPack(
         pageJobs.clear()
 
         cache.evictAll()
+        QpcFontPalette.clearCache()
+
         fontsDir.deleteRecursively()
         metadataDir.deleteRecursively()
         installMarker().delete()
+
         metadataCache = null
         _bulk.value = BulkProgress()
     }
-    
+
     fun invalidatePage(page: Int) {
         if (page !in 1..TOTAL_PAGES) return
 
         cache.remove(page)
 
-        // Do not cancel a shared load that may still have active callers.
         val job = pageJobs[page]
+
         if (job?.isCompleted == true) {
             pageJobs.remove(page, job)
         }
-    }    
-    
+    }
+
     fun invalidateCache() {
         pageJobs.values.forEach { it.cancel() }
         pageJobs.clear()
 
         cache.evictAll()
+        QpcFontPalette.clearCache()
         metadataCache = null
     }
 
-    /**
-     * Validate the loaded QPC page against the independent Mushaf layout
-     * and Quran index. This prevents a structurally valid but incorrectly
-     * mapped page from being accepted.
-     */
     fun integrityOk(
         pack: PagePack,
         page: Int,
@@ -414,12 +400,6 @@ class MadinahPack(
         return true
     }
 
-    /**
-     * Load one page through a shared repository-owned job.
-     *
-     * Multiple callers requesting the same page share one load.
-     * Caller cancellation only cancels that caller's await operation.
-     */
     suspend fun ensure(
         page: Int,
         wantColored: Boolean
@@ -478,8 +458,6 @@ class MadinahPack(
                 data = metadata
             ) ?: return null
 
-            // Store before completing the shared job. A caller arriving
-            // immediately after completion can use the cache directly.
             cache.put(page, loaded)
 
             loaded
@@ -554,12 +532,6 @@ class MadinahPack(
             }
         }
 
-    /**
-     * Prefetch nearest pages first.
-     *
-     * The current page is deliberately excluded because its visible
-     * composition requests it through ensure().
-     */
     suspend fun prefetchAround(
         page: Int,
         wantColored: Boolean,
@@ -588,7 +560,6 @@ class MadinahPack(
             try {
                 ensure(nearbyPage, wantColored)
             } catch (cancelled: CancellationException) {
-                // The shared page job continues independently.
                 throw cancelled
             } catch (t: Exception) {
                 Log.w(TAG, "Prefetch page $nearbyPage failed", t)
@@ -605,6 +576,7 @@ class MadinahPack(
         cancelFlag.set(true)
         pauseFlag.set(false)
     }
+
 
     suspend fun downloadAll(
         wantColored: Boolean,
@@ -718,7 +690,11 @@ class MadinahPack(
                         return@withLock false
                     }
 
-                    while (pauseFlag.get() && !cancelFlag.get() && isActive()) {
+                    while (
+                        pauseFlag.get() &&
+                        !cancelFlag.get() &&
+                        isActive()
+                    ) {
                         delay(300)
                     }
 
@@ -795,7 +771,11 @@ class MadinahPack(
                     } catch (t: Throwable) {
                         failedEntries++
                         temp.delete()
-                        Log.w(TAG, "Font extraction failed: ${entry.name}", t)
+                        Log.w(
+                            TAG,
+                            "Font extraction failed: ${entry.name}",
+                            t
+                        )
                     } finally {
                         zip.closeEntry()
                     }
@@ -830,7 +810,9 @@ class MadinahPack(
                 seedMetadataFromAssets()
 
                 if (!metadataFilesReady()) {
-                    throw IOException("QPC V4 metadata files are missing")
+                    throw IOException(
+                        "QPC V4 metadata files are missing"
+                    )
                 }
 
                 parseMetadata().also {
@@ -901,7 +883,7 @@ class MadinahPack(
         }
 
         // The final glyph record of each ayah is its printed ayah marker.
-        for ((ayahKey, markerId) in maxIdByAyah) {
+        for ((_, markerId) in maxIdByAyah) {
             val old = records[markerId] ?: continue
             records[markerId] = old.copy(marker = true)
         }
@@ -1164,7 +1146,8 @@ class MadinahPack(
             typeface = typeface,
             lines = result,
             glyphs = glyphMap,
-            basmala = emptyList()
+            basmala = emptyList(),
+            fontFile = font
         )
     }
 }

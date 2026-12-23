@@ -72,15 +72,18 @@ class OrnamentFonts(
     }
 
     /**
-     * Calligraphic basmala as four QBSML opening-matter glyphs:
-     * بسم + الله + الرحمن + الرحيم
+     * Calligraphic basmala as four QBSML opening-matter glyphs.
+     *
+     * The glyphs are appended in reverse order because these
+     * private-use characters are not handled like ordinary
+     * Arabic letters by the bidirectional text algorithm.
      */
     fun basmalaGlyphs(): String {
         return buildString {
-            appendCodePoint(0xFAD0)
-            appendCodePoint(0xFAD1)
-            appendCodePoint(0xFAD2)
-            appendCodePoint(0xFAD3)
+            appendCodePoint(0xFAD3) // الرحيم
+            appendCodePoint(0xFAD2) // الرحمن
+            appendCodePoint(0xFAD1) // الله
+            appendCodePoint(0xFAD0) // بسم
         }
     }
 
