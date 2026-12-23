@@ -464,9 +464,12 @@ private fun GlyphPage(
                                                 line.lineText
                                             )
 
+                                        // The line text is words joined by one
+                                        // space. Include that separator in every
+                                        // following word's start offset.
                                         var pos = 0
 
-                                        for (word in line.words) {
+                                        line.words.forEachIndexed { wordIndex, word ->
                                             val end = (
                                                 pos + word.glyph.length
                                             ).coerceAtMost(spanned.length)
@@ -494,7 +497,13 @@ private fun GlyphPage(
                                                 )
                                             }
 
-                                            pos += word.glyph.length
+                                            pos = end
+
+                                            if (wordIndex < line.words.lastIndex) {
+                                                pos = (pos + 1).coerceAtMost(
+                                                    spanned.length
+                                                )
+                                            }
                                         }
 
                                         tv.text = spanned
@@ -529,7 +538,9 @@ private fun GlyphPage(
                                                     var cursor = 0
                                                     var selected: GlyphWord? = null
 
-                                                    for (word in line.words) {
+                                                    for ((wordIndex, word) in
+                                                        line.words.withIndex()
+                                                    ) {
                                                         val glyphEnd = (
                                                             cursor + word.glyph.length
                                                         ).coerceAtMost(
@@ -545,6 +556,17 @@ private fun GlyphPage(
                                                         }
 
                                                         cursor = glyphEnd
+
+                                                        if (
+                                                            wordIndex <
+                                                            line.words.lastIndex
+                                                        ) {
+                                                            cursor = (
+                                                                cursor + 1
+                                                            ).coerceAtMost(
+                                                                spanned.length
+                                                            )
+                                                        }
                                                     }
 
                                                     val chosen =

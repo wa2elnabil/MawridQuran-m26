@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.data.mushaf
 
 import android.content.Context
@@ -239,50 +240,135 @@ class MadinahPack(
         metadataCache = null
         _bulk.value = BulkProgress()
     }
-    
+
     fun invalidateCache() {
         cache.evictAll()
         metadataCache = null
     }
 
+    /**
+     * Validate the loaded QPC page against the independent Mushaf layout
+     * and Quran index. This prevents a structurally valid but incorrectly
+     * mapped page from being accepted.
+     */
     fun integrityOk(
         pack: PagePack,
         page: Int,
-        @Suppress("UNUSED_PARAMETER") layout: MushafLayout,
-        @Suppress("UNUSED_PARAMETER") index: QuranIndex
+        layout: MushafLayout,
+        index: QuranIndex
     ): Boolean {
+        if (page !in 1..TOTAL_PAGES) return false
         if (pack.page != page) return false
         if (pack.lines.isEmpty() || pack.lines.size > 15) return false
+        if (layout.pageCount != TOTAL_PAGES) return false
 
-        var textLineCount = 0
+        val expectedLines = try {
+            layout.lines(page, index)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Expected layout invalid for page $page", t)
+            return false
+        }
 
-        for (line in pack.lines) {
-            if (line.type != "text") continue
+        if (expectedLines.size != pack.lines.size) return false
 
-            textLineCount++
+        val seenLocations = HashSet<String>()
 
-            if (line.lineText.isBlank() || line.words.isEmpty()) {
-                return false
-            }
+        for (lineIndex in expectedLines.indices) {
+            val expected = expectedLines[lineIndex]
+            val actual = pack.lines[lineIndex]
 
-            if (line.words.any { word ->
-                    word.glyph.isBlank() ||
-                        pack.glyphs[word.location] != word.glyph
+            when (expected) {
+                is MushafLine.SurahHeader -> {
+                    if (actual.type != "surah-header") return false
+                    if (actual.surahId != expected.surah) return false
+                    if (actual.words.isNotEmpty()) return false
                 }
-            ) {
-                return false
-            }
 
-            val reconstructed = line.words.joinToString(" ") {
-                it.glyph
-            }
+                is MushafLine.Basmala -> {
+                    if (actual.type != "basmala") return false
+                    if (actual.words.isNotEmpty()) return false
+                }
 
-            if (reconstructed != line.lineText) {
-                return false
+                is MushafLine.Words -> {
+                    if (actual.type != "text") return false
+                    if (actual.lineText.isBlank()) return false
+                    if (actual.words.isEmpty()) return false
+
+                    val actualWords = actual.words.filterNot {
+                        it.isMarker
+                    }
+
+                    if (
+                        actualWords.map { it.location } !=
+                        expected.words.map { it.location }
+                    ) {
+                        return false
+                    }
+
+                    if (
+                        actual.lineText !=
+                        actual.words.joinToString(" ") { it.glyph }
+                    ) {
+                        return false
+                    }
+
+                    for (word in actual.words) {
+                        if (word.glyph.isBlank()) return false
+
+                        if (
+                            word.glyph.any {
+                                it.isWhitespace() || it.isISOControl()
+                            }
+                        ) {
+                            return false
+                        }
+
+                        if (
+                            word.surah !in 1..114 ||
+                            word.ayah <= 0 ||
+                            word.word <= 0
+                        ) {
+                            return false
+                        }
+
+                        if (
+                            word.location !=
+                            "${word.surah}:${word.ayah}:${word.word}"
+                        ) {
+                            return false
+                        }
+
+                        if (!seenLocations.add(word.location)) {
+                            return false
+                        }
+
+                        if (pack.glyphs[word.location] != word.glyph) {
+                            return false
+                        }
+
+                        val indexedAyah = index.get(
+                            word.surah,
+                            word.ayah
+                        ) ?: return false
+
+                        val expectedLastWord =
+                            indexedAyah.words.wordCount
+
+                        if (word.isMarker) {
+                            if (word.word != expectedLastWord + 1) {
+                                return false
+                            }
+                        } else {
+                            if (word.word !in 1..expectedLastWord) {
+                                return false
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        return textLineCount > 0
+        return true
     }
 
     suspend fun ensure(
@@ -506,6 +592,7 @@ class MadinahPack(
             pauseFlag.set(false)
         }
     }
+
     private suspend fun installFontsFromAssets(
         onPage: (Int, Int) -> Unit = { _, _ -> },
         isActive: () -> Boolean = { true }
@@ -829,6 +916,7 @@ class MadinahPack(
             lines = linesByPage
         )
     }
+
     private fun load(
         page: Int,
         colored: Boolean,
@@ -977,4 +1065,4 @@ class MadinahPack(
             basmala = emptyList()
         )
     }
-}    
+}
