@@ -1,648 +1,571 @@
 
 package com.mawrid.quran.ui.screens.reader
 
-import android.graphics.Typeface
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.TextView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.unit.sp
+import com.mawrid.quran.data.entity.AyahEntity
 import com.mawrid.quran.data.entity.SurahEntity
-import com.mawrid.quran.data.mushaf.GlyphWord
+import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
-import com.mawrid.quran.data.mushaf.PagePack
+import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
-import com.mawrid.quran.ui.components.SurahBanner
+import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.ui.components.AyahArabicText
+import com.mawrid.quran.ui.components.SurahHeaderDecoration
+import com.mawrid.quran.ui.components.buildAyahText
+import com.mawrid.quran.ui.components.num
+import com.mawrid.quran.ui.components.QuranTextFont
+import com.mawrid.quran.ui.components.tr
+import kotlinx.coroutines.flow.collectLatest
 
-/**
- * Reject incomplete QPC pages before rendering.
- */
-internal fun isCompleteQpcPage(pack: PagePack): Boolean {
-    if (pack.page !in 1..604) return false
-    if (pack.lines.isEmpty() || pack.lines.size > 15) return false
-
-    var textLineCount = 0
-    val displayedWords = HashSet<String>()
-
-    for (line in pack.lines) {
-        when (line.type) {
-            "text" -> {
-                textLineCount++
-
-                if (line.lineText.isBlank() || line.words.isEmpty()) {
-                    return false
-                }
-
-                if (
-                    line.words.any {
-                        it.glyph.isBlank() ||
-                            it.glyph.any { c ->
-                                c.isWhitespace() || c.isISOControl()
-                            } ||
-                            it.surah !in 1..114 ||
-                            it.ayah <= 0 ||
-                            it.word <= 0 ||
-                            it.location != "${it.surah}:${it.ayah}:${it.word}"
-                    }
-                ) {
-                    return false
-                }
-
-                if (
-                    line.words.joinToString(" ") { it.glyph } !=
-                    line.lineText
-                ) {
-                    return false
-                }
-
-                for (word in line.words) {
-                    if (!displayedWords.add(word.location)) {
-                        return false
-                    }
-
-                    if (pack.glyphs[word.location] != word.glyph) {
-                        return false
-                    }
-                }
-            }
-
-            "basmala", "surah-header" -> Unit
-
-            else -> return false
-        }
-    }
-
-    return textLineCount > 0
+internal fun interface AnchorCallback {
+    fun onAnchor(surah: Int, ayah: Int)
 }
 
 @Composable
-fun MadinahPageView(
-    page: Int,
+internal fun MadinahPager(
     index: QuranIndex,
     layout: MushafLayout,
     surahs: Map<Int, SurahEntity>,
     language: String,
-    pack: PagePack?,
-    ornamentFonts: OrnamentFonts,
+    startPage: Int,
+    jumpTick: Int,
+    anchorSurah: Int,
+    anchorAyah: Int,
     tajweed: Boolean,
     tajweedRepo: TajweedRepository,
-    playingAyahKey: Int,
-    activeWord0: Int,
-    activeColor: Color,
-    ayahTints: Map<Int, Color>,
-    foregroundColor: Color,
-    onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
-    loading: Boolean,
-    loadFailed: Boolean,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    madinahPack: MadinahPack,
+    ornamentFonts: OrnamentFonts,
+    pageFontOn: Boolean,
+    playback: PlaybackState,
+    playingKey: Int,
+    follow: Boolean,
+    highlight: Color,
+    tints: Map<Int, Color>,
+    onAnchor: (Int, Int) -> Unit,
+    onWordTap: (Int, Int, Int) -> Unit
 ) {
-    var ornamentTf by remember {
-        mutableStateOf<Typeface?>(ornamentFonts.typefaceOrNull())
+    val total = layout.pageCount
+
+    val pagerState = rememberPagerState(
+        initialPage = (startPage - 1).coerceIn(0, total - 1)
+    ) { total }
+
+    LaunchedEffect(jumpTick) {
+        val target = (index.pageOf(anchorSurah, anchorAyah) - 1)
+            .coerceIn(0, total - 1)
+
+        if (pagerState.currentPage != target) {
+            pagerState.scrollToPage(target)
+        }
     }
 
-    LaunchedEffect(Unit) {
-        ornamentTf = ornamentFonts.ensure()
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { pageIndex ->
+            if (index.pageOf(anchorSurah, anchorAyah) != pageIndex + 1) {
+                index.firstOnPage(pageIndex + 1)?.let {
+                    onAnchor(it.surahId, it.ayahNumber)
+                }
+            }
+        }
     }
 
-    val validPack = pack?.takeIf {
-        it.page == page && isCompleteQpcPage(it)
-    }
+    LaunchedEffect(
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        follow,
+        anchorSurah
+    ) {
+        if (follow && playback.isPlaying && playback.surahId == anchorSurah) {
+            val targetPage =
+                index.pageOf(playback.surahId, playback.ayahNumber) - 1
 
-    when {
-        validPack != null -> {
-            key(validPack.page, validPack.colored) {
-                GlyphPage(
-                    pack = validPack,
-                    ornamentTf = ornamentTf,
-                    ornamentFonts = ornamentFonts,
-                    surahs = surahs,
-                    playingAyahKey = playingAyahKey,
-                    activeWord0 = activeWord0,
-                    activeColor = activeColor,
-                    foregroundColor = foregroundColor,
-                    onWordTap = onWordTap,
-                    modifier = modifier
+            if (
+                targetPage != pagerState.currentPage &&
+                !pagerState.isScrollInProgress
+            ) {
+                pagerState.animateScrollToPage(
+                    targetPage.coerceIn(0, total - 1)
                 )
             }
-        }
 
-        loadFailed -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+            onAnchor(playback.surahId, playback.ayahNumber)
+        }
+    }
+
+    // Prefetch nearby pages only. Page loads are coalesced by MadinahPack.
+    LaunchedEffect(pagerState, tajweed, pageFontOn) {
+        if (pageFontOn) {
+            snapshotFlow { pagerState.currentPage }
+                .collectLatest { pageIndex ->
+                    madinahPack.prefetchAround(
+                        page = pageIndex + 1,
+                        wantColored = tajweed,
+                        radius = 2
+                    )
+                }
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Ltr
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            reverseLayout = true,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxSize()
+        ) { pageIndex ->
+            val page = pageIndex + 1
+
+            var pack by remember(page) {
+                mutableStateOf(
+                    if (pageFontOn) {
+                        madinahPack.peek(page, tajweed)
+                    } else {
+                        null
+                    }
+                )
+            }
+
+            var loadingPack by remember(page, pageFontOn) {
+                mutableStateOf(pageFontOn && pack == null)
+            }
+
+            var pageLoadFailed by remember(page) {
+                mutableStateOf(false)
+            }
+
+            var retryCount by remember(page) {
+                mutableIntStateOf(0)
+            }
+
+            LaunchedEffect(
+                page,
+                tajweed,
+                pageFontOn,
+                retryCount
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Unable to load this Quran page.",
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center
+                if (!pageFontOn) {
+                    pack = null
+                    loadingPack = false
+                    pageLoadFailed = false
+                    return@LaunchedEffect
+                }
+
+                loadingPack = true
+                pageLoadFailed = false
+
+                val cached = madinahPack.peek(page, tajweed)
+
+                val candidate = cached ?: madinahPack.ensure(
+                    page,
+                    tajweed
+                )
+
+                val valid = candidate != null &&
+                    candidate.page == page &&
+                    madinahPack.integrityOk(
+                        candidate,
+                        page,
+                        layout,
+                        index
                     )
 
-                    OutlinedButton(onClick = onRetry) {
-                        Text("Retry")
+                if (valid) {
+                    pack = candidate
+                } else {
+                    pack = null
+                    pageLoadFailed = true
+                    madinahPack.invalidatePage(page)
+                }
+
+                loadingPack = false
+            }
+
+            val first = index.firstOnPage(page)
+
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides
+                        if (language == "ar") {
+                            LayoutDirection.Rtl
+                        } else {
+                            LayoutDirection.Ltr
+                        }
+                ) {
+                    val surahName = first?.let {
+                        surahs[it.surahId]?.let { surah ->
+                            if (language == "ar") {
+                                surah.nameAr
+                            } else {
+                                surah.nameEn
+                            }
+                        }
+                    }.orEmpty()
+
+                    val juz = first?.juz ?: 0
+
+                    val hizb = first?.let {
+                        index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
+                    } ?: 0
+
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(Modifier.weight(1f))
+
+                        Text(
+                            if (language == "ar") {
+                                "$surahName  ·  صفحة ${num(page)}  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}"
+                            } else {
+                                "$surahName · ${tr("Page", "صفحة")} ${num(page)} · " +
+                                    "${tr("Juz", "جزء")} ${num(juz)} · " +
+                                    "${tr("Hizb", "حزب")} ${num(hizb)}"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
-            }
-        }
 
-        loading || pack == null -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CircularProgressIndicator()
-
-                    Text(
-                        text = "Loading Quran page…",
-                        color = MaterialTheme.colorScheme.onBackground
+                Box(Modifier.weight(1f)) {
+                    MadinahPageView(
+                        page = page,
+                        index = index,
+                        layout = layout,
+                        surahs = surahs,
+                        language = language,
+                        pack = pack,
+                        ornamentFonts = ornamentFonts,
+                        tajweed = tajweed,
+                        tajweedRepo = tajweedRepo,
+                        playingAyahKey = playingKey,
+                        activeWord0 = if (playback.wordSync) {
+                            playback.activeWord
+                        } else {
+                            -1
+                        },
+                        activeColor = highlight,
+                        ayahTints = tints,
+                        loading = loadingPack,
+                        loadFailed = pageLoadFailed,
+                        onRetry = {
+                            retryCount++
+                        },
+                        onWordTap = onWordTap
                     )
                 }
-            }
-        }
 
-        else -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
                 Text(
-                    text = "Quran page data is invalid.",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
+                    num(page),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    fontFamily = QuranTextFont,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
         }
     }
 }
 
+// ===============================================================================================
+// Simple ayah list mushaf
+// ===============================================================================================
+
 @Composable
-private fun GlyphPage(
-    pack: PagePack,
-    ornamentTf: Typeface?,
-    ornamentFonts: OrnamentFonts,
+internal fun AyahListReader(
+    repository: QuranRepository,
+    index: QuranIndex,
     surahs: Map<Int, SurahEntity>,
-    playingAyahKey: Int,
-    activeWord0: Int,
-    activeColor: Color,
-    foregroundColor: Color,
-    onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
-    modifier: Modifier = Modifier
+    language: String,
+    anchorSurah: Int,
+    anchorAyah: Int,
+    jumpTick: Int,
+    fontSizeSp: Float,
+    tajweed: Boolean,
+    tajweedRepo: TajweedRepository,
+    playback: PlaybackState,
+    follow: Boolean,
+    highlight: Color,
+    tints: Map<Int, Color>,
+    translations: Map<Int, String>,
+    translationOn: Boolean,
+    onAnchor: (Int, Int) -> Unit,
+    onGoSurah: (Int) -> Unit,
+    onTap: (surah: Int, ayah: Int, token: Int) -> Unit
 ) {
-    val density = LocalDensity.current
-    val onBg = foregroundColor
+    var ayahs by remember {
+        mutableStateOf<List<AyahEntity>>(emptyList())
+    }
 
-    val highlightArgb = android.graphics.Color.argb(
-        45,
-        (activeColor.red * 255).toInt().coerceIn(0, 255),
-        (activeColor.green * 255).toInt().coerceIn(0, 255),
-        (activeColor.blue * 255).toInt().coerceIn(0, 255)
-    )
+    var loadedSurah by remember {
+        mutableIntStateOf(-1)
+    }
 
-    val wordArgb = android.graphics.Color.argb(
-        140,
-        (activeColor.red * 255).toInt().coerceIn(0, 255),
-        (activeColor.green * 255).toInt().coerceIn(0, 255),
-        (activeColor.blue * 255).toInt().coerceIn(0, 255)
-    )
+    LaunchedEffect(anchorSurah) {
+        if (anchorSurah != loadedSurah) {
+            ayahs = repository.getAyahsBySurah(anchorSurah)
+            loadedSurah = anchorSurah
+        }
+    }
 
-    val lineCount = pack.lines.size.coerceIn(1, 15)
-    val slotCount = if (pack.page <= 2) lineCount else 15
-    val isOpening = pack.page <= 2
+    val listState = rememberLazyListState()
+    val listBackground = MaterialTheme.colorScheme.background
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(vertical = 3.dp)
-    ) {
-        val hPx = with(density) { maxHeight.toPx() }
-        val wPx = with(density) { maxWidth.toPx() }
+    val colorOf = remember(listBackground) {
+        { rule: String ->
+            com.mawrid.quran.data.tajweed.readableTajweed(
+                rule,
+                listBackground
+            )
+        }
+    }
 
-        val slotPx = hPx / slotCount.toFloat()
-
-        val availableTextWidthPx =
-            (wPx - with(density) { 8.dp.toPx() }).coerceAtLeast(1f)
-
-        val unitPaint = android.graphics.Paint(
-            android.graphics.Paint.ANTI_ALIAS_FLAG
-        ).apply {
-            typeface = pack.typeface
-            textSize = 1f
+    LaunchedEffect(loadedSurah, ayahs, jumpTick) {
+        if (ayahs.isEmpty() || loadedSurah != anchorSurah) {
+            return@LaunchedEffect
         }
 
-        val unitHeight = (
-            unitPaint.fontMetrics.descent -
-                unitPaint.fontMetrics.ascent
-            ).coerceAtLeast(0.001f)
+        val targetIndex = ayahs.indexOfFirst {
+            it.ayahNumber == anchorAyah
+        }
 
-        val widest = pack.lines
-            .filter { it.type == "text" && it.lineText.isNotEmpty() }
-            .maxOfOrNull {
-                unitPaint.measureText(it.lineText)
-            }?.coerceAtLeast(0.001f) ?: 1f
+        if (targetIndex >= 0) {
+            listState.scrollToItem(targetIndex + 1)
+        }
+    }
 
-        val widthLimit = availableTextWidthPx / widest
-        val heightLimit = slotPx * 0.92f / unitHeight
+    LaunchedEffect(ayahs) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex
+        }.collect { visibleIndex ->
+            val ayah = ayahs.getOrNull(
+                (visibleIndex - 1).coerceAtLeast(0)
+            ) ?: return@collect
 
-        val fittedTextPx = minOf(
-            widthLimit,
-            heightLimit
-        ).coerceAtLeast(1f)
-
-        // Keep the same sizing calculation in both Tajweed modes.
-        // The QPC V4 page font and the 15-line layout remain unchanged.
-        val pageTextPx =
-            (availableTextWidthPx * 0.985f / widest).coerceAtLeast(1f)
-
-        CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = if (isOpening) {
-                    Arrangement.Center
-                } else {
-                    Arrangement.Top
-                },
-                horizontalAlignment = Alignment.CenterHorizontally
+            if (
+                ayah.surahId == anchorSurah &&
+                ayah.ayahNumber != anchorAyah
             ) {
-                pack.lines.forEach { line ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(with(density) { slotPx.toDp() }),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when (line.type) {
-                            "surah-header" -> {
-                                val name = surahs[line.surahId]?.nameAr
-                                    .orEmpty()
-                                    .ifBlank { line.lineText }
-                                    .ifBlank { "سورة" }
+                onAnchor(ayah.surahId, ayah.ayahNumber)
+            }
+        }
+    }
 
-                                val glyph = if (line.surahId in 1..114) {
-                                    ornamentFonts.surahHeaderGlyph(line.surahId)
-                                } else {
-                                    ""
-                                }
+    LaunchedEffect(
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        follow,
+        ayahs
+    ) {
+        if (!follow || !playback.isPlaying) return@LaunchedEffect
+        if (playback.surahId != anchorSurah) return@LaunchedEffect
 
-                                SurahBanner(
-                                    surahNameAr = name,
-                                    headerGlyph = glyph,
-                                    ornamentTypeface = ornamentTf,
-                                    modifier = Modifier
-                                        .fillMaxWidth(
-                                            if (isOpening) 0.92f else 1f
-                                        )
-                                        .height(
-                                            with(density) {
-                                                (slotPx * 0.88f).toDp()
-                                            }
-                                        )
-                                )
-                            }
+        val targetIndex = ayahs.indexOfFirst {
+            it.ayahNumber == playback.ayahNumber
+        }
 
-                            "basmala" -> {
-                                val qbsmlBas = ornamentFonts.basmalaGlyphs()
+        if (targetIndex >= 0 && !listState.isScrollInProgress) {
+            listState.animateScrollToItem(targetIndex + 1)
+        }
+    }
 
-                                val pageBas = line.lineText.ifBlank {
-                                    pack.basmala.firstOrNull().orEmpty()
-                                }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        item {
+            SurahHeaderDecoration(
+                name = surahs[anchorSurah]?.let {
+                    if (language == "ar") it.nameAr else it.nameEn
+                } ?: "$anchorSurah",
+                arName = surahs[anchorSurah]?.nameAr.orEmpty(),
+                surahNumber = anchorSurah,
+                language = language,
+                basmala = if (anchorSurah != 1 && anchorSurah != 9) {
+                    index.get(1, 1)?.text
+                } else {
+                    null
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+            )
+        }
 
-                                val useQbsml =
-                                    ornamentTf != null &&
-                                        qbsmlBas.isNotEmpty()
+        itemsIndexed(
+            ayahs,
+            key = { _, ayah -> ayah.id }
+        ) { _, ayah ->
+            val indexedAyah = index.get(
+                ayah.surahId,
+                ayah.ayahNumber
+            ) ?: return@itemsIndexed
 
-                                val usePage =
-                                    !useQbsml && pageBas.isNotEmpty()
+            val key = ayah.surahId * 1000 + ayah.ayahNumber
 
-                                if (useQbsml || usePage) {
-                                    val basmalaTypeface = if (useQbsml) {
-                                        ornamentTf
-                                    } else {
-                                        pack.typeface
-                                    }
+            val isPlaying =
+                playback.hasSession &&
+                    playback.surahId == ayah.surahId &&
+                    playback.ayahNumber == ayah.ayahNumber
 
-                                    val basmalaText =
-                                        if (useQbsml) qbsmlBas else pageBas
+            val activeWord = if (isPlaying && playback.wordSync) {
+                playback.activeWord
+            } else {
+                -1
+            }
 
-                                    val paint = android.graphics.Paint(
-                                        android.graphics.Paint.ANTI_ALIAS_FLAG
-                                    ).apply {
-                                        typeface = basmalaTypeface
-                                        textSize = 1f
-                                    }
+            val marker = MaterialTheme.colorScheme.primary
 
-                                    val unitWidth =
-                                        paint.measureText(basmalaText)
+            val annotated = remember(
+                key,
+                tajweed,
+                activeWord,
+                highlight,
+                fontSizeSp,
+                marker,
+                colorOf
+            ) {
+                buildAyahText(
+                    indexedAyah.text,
+                    indexedAyah.words,
+                    tajweedRepo.spansFor(indexedAyah),
+                    tajweed,
+                    activeWord,
+                    highlight,
+                    ayah.ayahNumber,
+                    marker,
+                    fontSizeSp,
+                    colorOf
+                )
+            }
 
-                                    val metrics = paint.fontMetrics
-                                    val unitBasmalaHeight =
-                                        metrics.descent - metrics.ascent
+            val background = when {
+                isPlaying -> highlight.copy(
+                    alpha = highlight.alpha * 0.35f
+                )
+                else -> tints[key] ?: Color.Transparent
+            }
 
-                                    val basmalaWidthLimit =
-                                        if (unitWidth > 0f) {
-                                            availableTextWidthPx / unitWidth
-                                        } else {
-                                            pageTextPx
-                                        }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(background)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                AyahArabicText(
+                    annotated = annotated,
+                    words = indexedAyah.words,
+                    fontSize = fontSizeSp.sp,
+                    onWordTap = { token ->
+                        onTap(
+                            ayah.surahId,
+                            ayah.ayahNumber,
+                            token
+                        )
+                    },
+                    onLongPress = {
+                        onTap(
+                            ayah.surahId,
+                            ayah.ayahNumber,
+                            -1
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                                    val basmalaHeightLimit =
-                                        if (unitBasmalaHeight > 0f) {
-                                            slotPx * 0.86f /
-                                                unitBasmalaHeight
-                                        } else {
-                                            pageTextPx
-                                        }
-
-                                    val basmalaTextPx = minOf(
-                                        basmalaWidthLimit,
-                                        basmalaHeightLimit,
-                                        pageTextPx * 0.78f
-                                    ).coerceAtLeast(1f)
-
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            TextView(ctx).apply {
-                                                textDirection =
-                                                    TextView.TEXT_DIRECTION_RTL
-                                                textAlignment =
-                                                    TextView.TEXT_ALIGNMENT_CENTER
-                                                gravity = Gravity.CENTER
-
-                                                // Preserve the font's full
-                                                // ascender/descender extents.
-                                                includeFontPadding = true
-
-                                                maxLines = 1
-                                                isSingleLine = true
-                                                ellipsize = null
-                                                setPadding(0, 0, 0, 0)
-                                            }
-                                        },
-                                        update = { tv ->
-                                            tv.typeface = basmalaTypeface
-                                            tv.text = basmalaText
-                                            tv.setTextSize(
-                                                TypedValue.COMPLEX_UNIT_PX,
-                                                basmalaTextPx
-                                            )
-                                            tv.gravity = Gravity.CENTER
-                                            tv.textAlignment =
-                                                TextView.TEXT_ALIGNMENT_CENTER
-                                            tv.includeFontPadding = true
-                                            tv.maxLines = 1
-                                            tv.isSingleLine = true
-                                            tv.ellipsize = null
-                                            tv.setPadding(0, 0, 0, 0)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(
-                                                with(density) {
-                                                    (slotPx * 0.94f).toDp()
-                                                }
-                                            )
-                                    )
-                                } else {
-                                    Text(
-                                        text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                        fontSize = with(density) {
-                                            (pageTextPx * 0.78f).toSp()
-                                        },
-                                        color = onBg,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-
-                            "text" -> {
-                                AndroidView(
-                                    factory = { ctx ->
-                                        TextView(ctx).apply {
-                                            textDirection =
-                                                TextView.TEXT_DIRECTION_RTL
-                                            textAlignment =
-                                                TextView.TEXT_ALIGNMENT_CENTER
-                                            gravity = Gravity.CENTER
-                                            includeFontPadding = false
-                                            maxLines = 1
-                                            isSingleLine = true
-                                            ellipsize = null
-                                            setPadding(0, 0, 0, 0)
-                                        }
-                                    },
-                                    update = { tv ->
-                                        tv.typeface = pack.typeface
-
-                                        tv.gravity = Gravity.CENTER
-                                        tv.textAlignment =
-                                            TextView.TEXT_ALIGNMENT_CENTER
-
-                                        tv.layoutParams =
-                                            android.widget.FrameLayout.LayoutParams(
-                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                                            )
-
-                                        tv.setTextSize(
-                                            TypedValue.COMPLEX_UNIT_PX,
-                                            pageTextPx
-                                        )
-
-                                        tv.setLineSpacing(0f, 1f)
-                                        tv.includeFontPadding = false
-
-                                        val foregroundArgb =
-                                            android.graphics.Color.argb(
-                                                255,
-                                                (onBg.red * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255),
-                                                (onBg.green * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255),
-                                                (onBg.blue * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255)
-                                            )
-
-                                        tv.setTextColor(foregroundArgb)
-                                        tv.paint.colorFilter = null
-                                        tv.setLayerType(
-                                            android.view.View.LAYER_TYPE_HARDWARE,
-                                            null
-                                        )
-
-                                        val spanned =
-                                            android.text.SpannableString(
-                                                line.lineText
-                                            )
-
-                                        var pos = 0
-
-                                        line.words.forEachIndexed { wordIndex, word ->
-                                            val end = (
-                                                pos + word.glyph.length
-                                            ).coerceAtMost(spanned.length)
-
-                                            if (
-                                                !word.isMarker &&
-                                                pos < end &&
-                                                word.surah * 1000 + word.ayah ==
-                                                playingAyahKey
-                                            ) {
-                                                spanned.setSpan(
-                                                    android.text.style.BackgroundColorSpan(
-                                                        if (
-                                                            activeWord0 ==
-                                                            word.word - 1
-                                                        ) {
-                                                            wordArgb
-                                                        } else {
-                                                            highlightArgb
-                                                        }
-                                                    ),
-                                                    pos,
-                                                    end,
-                                                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                                )
-                                            }
-
-                                            pos = end
-
-                                            if (wordIndex < line.words.lastIndex) {
-                                                pos = (pos + 1).coerceAtMost(
-                                                    spanned.length
-                                                )
-                                            }
-                                        }
-
-                                        tv.text = spanned
-
-                                        tv.setOnTouchListener { v, event ->
-                                            if (
-                                                event.action ==
-                                                android.view.MotionEvent.ACTION_UP
-                                            ) {
-                                                val textView = v as TextView
-                                                val textLayout = textView.layout
-
-                                                val words =
-                                                    line.words.filterNot {
-                                                        it.isMarker
-                                                    }
-
-                                                if (
-                                                    textLayout != null &&
-                                                    words.isNotEmpty() &&
-                                                    spanned.isNotEmpty()
-                                                ) {
-                                                    val offset =
-                                                        textLayout.getOffsetForHorizontal(
-                                                            0,
-                                                            event.x
-                                                        ).coerceIn(
-                                                            0,
-                                                            spanned.length
-                                                        )
-
-                                                    var cursor = 0
-                                                    var selected: GlyphWord? = null
-
-                                                    for ((wordIndex, word) in
-                                                        line.words.withIndex()
-                                                    ) {
-                                                        val glyphEnd = (
-                                                            cursor + word.glyph.length
-                                                        ).coerceAtMost(
-                                                            spanned.length
-                                                        )
-
-                                                        if (
-                                                            offset in
-                                                            cursor until glyphEnd
-                                                        ) {
-                                                            selected = word
-                                                            break
-                                                        }
-
-                                                        cursor = glyphEnd
-
-                                                        if (
-                                                            wordIndex <
-                                                            line.words.lastIndex
-                                                        ) {
-                                                            cursor = (
-                                                                cursor + 1
-                                                            ).coerceAtMost(
-                                                                spanned.length
-                                                            )
-                                                        }
-                                                    }
-
-                                                    val chosen =
-                                                        selected?.takeUnless {
-                                                            it.isMarker
-                                                        } ?: words.first()
-
-                                                    onWordTap(
-                                                        chosen.surah,
-                                                        chosen.ayah,
-                                                        chosen.word - 1
-                                                    )
-                                                }
-                                            }
-
-                                            false
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp)
-                                )
-                            }
-                        }
+                if (translationOn) {
+                    translations[ayah.ayahNumber]?.let { translation ->
+                        Text(
+                            translation,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                        )
                     }
+                }
+            }
+        }
+
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (anchorSurah < 114) {
+                            onGoSurah(anchorSurah + 1)
+                        }
+                    },
+                    enabled = anchorSurah < 114
+                ) {
+                    Text(tr("Next surah", "السورة التالية"))
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        if (anchorSurah > 1) {
+                            onGoSurah(anchorSurah - 1)
+                        }
+                    },
+                    enabled = anchorSurah > 1
+                ) {
+                    Text(tr("Previous surah", "السورة السابقة"))
                 }
             }
         }

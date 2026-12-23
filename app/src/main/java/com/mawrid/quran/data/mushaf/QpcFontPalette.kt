@@ -6,8 +6,6 @@ import android.graphics.Typeface
 import android.util.LruCache
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * Creates theme-matched monochrome versions of QPC V4 page fonts.
@@ -18,8 +16,7 @@ import java.nio.ByteOrder
  * This class changes every CPAL color record to the requested foreground
  * color, preserving the original glyph outlines, mappings and metrics.
  *
- * The modified font is loaded directly from a ByteBuffer. No additional
- * font files are written to disk or bundled in the APK.
+ * Generated fonts are stored in the app's private font directory.
  */
 internal object QpcFontPalette {
 
@@ -48,6 +45,7 @@ internal object QpcFontPalette {
         foregroundArgb: Int
     ): Typeface? {
         if (page !in 1..604) return null
+
         if (!fontFile.isFile || fontFile.length() < 5_000L) {
             return null
         }
@@ -68,17 +66,49 @@ internal object QpcFontPalette {
                 foregroundArgb = foregroundArgb
             )
 
-            val buffer = ByteBuffer.allocateDirect(
-                monochrome.size
-            ).order(ByteOrder.BIG_ENDIAN)
+            val directory = fontFile.parentFile
+                ?: throw IOException("QPC font directory is unavailable")
 
-            buffer.put(monochrome)
-            buffer.flip()
+            val outputFile = File(
+                directory,
+                "${fontFile.nameWithoutExtension}.mono-" +
+                    "${Integer.toHexString(foregroundArgb)}.ttf"
+            )
 
-            val typeface = Typeface.Builder(buffer)
-                .setWeight(Typeface.NORMAL)
-                .setItalic(false)
-                .build()
+            if (
+                !outputFile.isFile ||
+                outputFile.length() != monochrome.size.toLong()
+            ) {
+                val temporaryFile = File(
+                    directory,
+                    "${outputFile.name}.tmp"
+                )
+
+                try {
+                    temporaryFile.writeBytes(monochrome)
+
+                    if (
+                        outputFile.exists() &&
+                        !outputFile.delete()
+                    ) {
+                        throw IOException(
+                            "Unable to replace monochrome QPC font"
+                        )
+                    }
+
+                    if (!temporaryFile.renameTo(outputFile)) {
+                        throw IOException(
+                            "Unable to install monochrome QPC font"
+                        )
+                    }
+                } finally {
+                    if (temporaryFile.exists()) {
+                        temporaryFile.delete()
+                    }
+                }
+            }
+
+            val typeface = Typeface.createFromFile(outputFile)
 
             typefaceCache.put(key, typeface)
 
@@ -90,6 +120,9 @@ internal object QpcFontPalette {
 
     /**
      * Clears cached monochrome typefaces.
+     *
+     * Generated font files are retained so existing Typeface instances
+     * are not affected by cache invalidation.
      */
     @Synchronized
     fun clearCache() {
