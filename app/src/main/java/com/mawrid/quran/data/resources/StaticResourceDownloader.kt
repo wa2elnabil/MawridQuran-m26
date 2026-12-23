@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.data.resources
 
 import com.mawrid.quran.data.entity.TafsirEntity
@@ -120,9 +119,9 @@ object StaticResourceDownloader {
         val translationId = resource.translationId
             ?: return false
 
-        val slug = resource.sourceUrl
-            ?.substringAfterLast("/")
-            ?.takeIf { it.isNotBlank() }
+        // ContentResource.id is the catalogue edition slug.
+        val slug = resource.id
+            .takeIf { it.isNotBlank() }
             ?: return false
 
         return withContext(Dispatchers.IO) {

@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.settings
 
 import androidx.compose.foundation.clickable
@@ -167,7 +166,13 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(wordsWork, transWork, tafsirWork, translationId, selectedTafsirId) {
+    LaunchedEffect(
+        wordsWork,
+        transWork,
+        tafsirWork,
+        translationId,
+        selectedTafsirId
+    ) {
         wordSurahs = repository.wordSurahCount()
         transSurahs = repository.translationSurahCount(translationId)
 
@@ -543,17 +548,19 @@ fun SettingsScreen(
                         )
                     }
 
-                    if (resource.attribution.isNotBlank()) {
-                        Text(
-                            resource.attribution,
-                            modifier = Modifier.padding(
-                                start = 56.dp,
-                                bottom = 6.dp
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    resource.attribution
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { attribution ->
+                            Text(
+                                attribution,
+                                modifier = Modifier.padding(
+                                    start = 56.dp,
+                                    bottom = 6.dp
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
                     HorizontalDivider()
                 }
@@ -597,7 +604,7 @@ fun SettingsScreen(
                     Text(
                         tr(
                             "Download for offline",
-                            "تنزيل للاستخدام دون إنترنت"
+                            "تنزيل للاستخدام دون اتصال"
                         )
                     )
                 }
@@ -716,17 +723,19 @@ fun SettingsScreen(
                         )
                     }
 
-                    if (resource.attribution.isNotBlank()) {
-                        Text(
-                            resource.attribution,
-                            modifier = Modifier.padding(
-                                start = 56.dp,
-                                bottom = 6.dp
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    resource.attribution
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { attribution ->
+                            Text(
+                                attribution,
+                                modifier = Modifier.padding(
+                                    start = 56.dp,
+                                    bottom = 6.dp
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
                     HorizontalDivider()
                 }
@@ -757,7 +766,7 @@ fun SettingsScreen(
                         Text(
                             tr(
                                 "Download for offline",
-                                "تنزيل للاستخدام دون إنترنت"
+                                "تنزيل للاستخدام دون اتصال"
                             )
                         )
                     }
@@ -827,7 +836,7 @@ fun SettingsScreen(
                     Text(
                         tr(
                             "Download for offline",
-                            "تنزيل للاستخدام دون إنترنت"
+                            "تنزيل للاستخدام دون اتصال"
                         )
                     )
                 }

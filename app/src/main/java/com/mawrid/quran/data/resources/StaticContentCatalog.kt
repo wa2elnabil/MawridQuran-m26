@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.data.resources
 
 import com.mawrid.quran.domain.model.ContentResource
@@ -149,15 +148,16 @@ object StaticContentCatalog {
             .distinctBy { it.slug }
             .sortedBy { it.slug }
             .map { edition ->
-                val id = stableTranslationId(
+                val localId = stableTranslationId(
                     edition.slug,
                     usedIds
                 )
 
-                usedIds.add(id)
+                usedIds.add(localId)
 
                 ContentResource(
-                    id = id.toString(),
+                    id = edition.slug,
+                    localId = localId,
                     type = ContentResourceType.TRANSLATION,
                     name = edition.name,
                     language = edition.language,
@@ -225,6 +225,7 @@ object StaticContentCatalog {
             result.add(
                 ContentResource(
                     id = slug,
+                    localId = stableTafsirLocalId(slug),
                     type = ContentResourceType.TAFSIR,
                     name = name,
                     language = language,
@@ -300,6 +301,16 @@ object StaticContentCatalog {
             }
         }
 
+        return candidate
+    }
+
+    /**
+     * Tafsir local IDs are required by ContentResource but tafsir database
+     * lookups continue to use the original string slug.
+     */
+    private fun stableTafsirLocalId(slug: String): Int {
+        var candidate = slug.hashCode() and 0x7fffffff
+        if (candidate == 0) candidate = 1
         return candidate
     }
 
