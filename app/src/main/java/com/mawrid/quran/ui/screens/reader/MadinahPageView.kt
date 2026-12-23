@@ -558,12 +558,7 @@ private fun GlyphPage(
                                     if (word.isMarker && pos < end) {
                                         spanned.setSpan(
                                             AyahNumberMarkerSpan(
-												label = if (language.equals("English", ignoreCase = true) ||
-												            language.equals("en", ignoreCase = true)) {
-												    word.ayah.toString()
-												} else {
-												    num(word.ayah)
-												},
+                                                label = num(word.ayah),
                                                 markerColor = foregroundArgb
                                             ),
                                             pos,
