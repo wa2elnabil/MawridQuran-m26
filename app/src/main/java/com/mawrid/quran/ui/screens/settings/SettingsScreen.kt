@@ -984,7 +984,6 @@ private fun isRunning(info: WorkInfo?): Boolean {
             info.state == WorkInfo.State.ENQUEUED ||
             info.state == WorkInfo.State.BLOCKED
         )
-    )
 }
 
 @Composable
