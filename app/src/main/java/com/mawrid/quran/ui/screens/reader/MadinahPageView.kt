@@ -3,7 +3,6 @@ package com.mawrid.quran.ui.screens.reader
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.text.TextPaint
 import android.text.style.ReplacementSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +57,7 @@ private class AyahNumberMarkerSpan(
 ) : ReplacementSpan() {
 
     private fun markerWidth(
-        paint: TextPaint,
+        paint: Paint,
         text: CharSequence,
         start: Int,
         end: Int
@@ -68,7 +67,7 @@ private class AyahNumberMarkerSpan(
     }
 
     override fun getSize(
-        paint: TextPaint,
+        paint: Paint,
         text: CharSequence,
         start: Int,
         end: Int,
@@ -90,7 +89,7 @@ private class AyahNumberMarkerSpan(
         top: Int,
         y: Int,
         bottom: Int,
-        paint: TextPaint
+        paint: Paint
     ) {
         val width = markerWidth(paint, text, start, end)
         val centerX = x + width / 2f
