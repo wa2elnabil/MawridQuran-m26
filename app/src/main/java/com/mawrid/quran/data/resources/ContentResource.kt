@@ -9,20 +9,15 @@ enum class ContentResourceType {
 }
 
 /**
- * Describes one translation or tafsir available for download.
+ * One edition in a static Quran content catalogue.
  *
- * [id] is:
- * - A numeric translation ID represented as a String for translations.
- * - The stable edition slug for tafsirs.
- *
- * The source and licensing fields are retained so the app can display
- * attribution and avoid presenting unknown licensing as unrestricted.
- *
- * This class describes catalogue metadata only. It does not assume that
- * every resource uses the same download URL or JSON structure.
+ * [id] is the stable edition slug used in the static download URL.
+ * [localId] is a deterministic integer used to preserve compatibility
+ * with the existing translation database and preferences.
  */
 data class ContentResource(
     val id: String,
+    val localId: Int,
     val type: ContentResourceType,
     val name: String,
     val language: String,
@@ -30,30 +25,18 @@ data class ContentResource(
     val sourceName: String? = null,
     val sourceUrl: String? = null,
     val license: String? = null,
+    val licenseStatus: String? = null,
     val attribution: String? = null
 ) {
-
-    /**
-     * Numeric ID for legacy translation download/database compatibility.
-     * Tafsir IDs are edition slugs and therefore return null.
-     */
     val translationId: Int?
-        get() = if (type == ContentResourceType.TRANSLATION) {
-            id.toIntOrNull()
-        } else {
-            null
-        }
+        get() = if (type == ContentResourceType.TRANSLATION) localId else null
 
-    /**
-     * Stable edition slug for tafsir resources.
-     */
     val tafsirId: String?
         get() = if (type == ContentResourceType.TAFSIR) id else null
 
-    /**
-     * True only when the resource has enough information to identify
-     * its source. This does not imply that its licence permits redistribution.
-     */
     val hasSource: Boolean
-        get() = !sourceUrl.isNullOrBlank() || !sourceName.isNullOrBlank()
+        get() = !sourceUrl.isNullOrBlank()
+
+    val licenseAllowsRedistribution: Boolean
+        get() = licenseStatus.equals("granted", ignoreCase = true)
 }

@@ -1,0 +1,273 @@
+
+package com.mawrid.quran.data.resources
+
+import com.mawrid.quran.data.entity.TafsirEntity
+import com.mawrid.quran.data.entity.TranslationEntity
+import com.mawrid.quran.data.repository.QuranRepository
+import com.mawrid.quran.domain.model.ContentResource
+import com.mawrid.quran.domain.model.ContentResourceType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.io.IOException
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Downloads translations and tafsirs from static JSON resources.
+ *
+ * No Quran.com API endpoints, API keys, or account authentication are used.
+ *
+ * Arabic Quran text is never modified by this class.
+ */
+object StaticResourceDownloader {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build()
+
+    private const val TOTAL_SURAHS = 114
+
+    private fun encodePathSegment(value: String): String =
+        URLEncoder.encode(value, Charsets.UTF_8.name())
+            .replace("+", "%20")
+
+    private fun translationUrl(
+        slug: String,
+        surah: Int
+    ): String =
+        "https://quran-json.risanb.com/translations/" +
+            "${encodePathSegment(slug)}/chapters/$surah.json"
+
+    private fun tafsirUrl(
+        slug: String,
+        surah: Int
+    ): String =
+        "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/" +
+            "tafsir/${encodePathSegment(slug)}/$surah.json"
+
+    private suspend fun downloadJson(url: String): JSONObject =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(url)
+                .header("Accept", "application/json")
+                .build()
+
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException(
+                        "Download failed: HTTP ${response.code}"
+                    )
+                }
+
+                val body = response.body?.string()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: throw IOException("Empty response")
+
+                JSONObject(body)
+            }
+        }
+
+    private val htmlTags = Regex("<[^>]*>")
+
+    private val scriptAndStyle = Regex(
+        "<(script|style)[^>]*>.*?</\\1>",
+        setOf(
+            RegexOption.IGNORE_CASE,
+            RegexOption.DOT_MATCHES_ALL
+        )
+    )
+
+    private fun cleanText(value: String): String {
+        return scriptAndStyle
+            .replace(value, "")
+            .let { htmlTags.replace(it, "") }
+            .replace("&nbsp;", " ")
+            .replace("&#160;", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&apos;", "'")
+            .replace(Regex("[\\t\\r\\n ]+"), " ")
+            .trim()
+    }
+
+    /**
+     * Downloads all 114 chapters of a translation.
+     *
+     * Each chapter is saved only after its JSON has been parsed
+     * successfully and contains usable verse text.
+     */
+    suspend fun downloadTranslation(
+        repo: QuranRepository,
+        resource: ContentResource,
+        isActive: () -> Boolean,
+        onProgress: (Int) -> Unit
+    ): Boolean {
+        if (resource.type != ContentResourceType.TRANSLATION) {
+            return false
+        }
+
+        val translationId = resource.translationId
+            ?: return false
+
+        val slug = resource.sourceUrl
+            ?.substringAfterLast("/")
+            ?.takeIf { it.isNotBlank() }
+            ?: return false
+
+        return withContext(Dispatchers.IO) {
+            try {
+                for (surah in 1..TOTAL_SURAHS) {
+                    coroutineContext.ensureActive()
+
+                    if (!isActive()) {
+                        return@withContext false
+                    }
+
+                    val json = downloadJson(
+                        translationUrl(slug, surah)
+                    )
+
+                    val verses = json.optJSONArray("verses")
+                        ?: return@withContext false
+
+                    val items = ArrayList<TranslationEntity>(
+                        verses.length()
+                    )
+
+                    for (index in 0 until verses.length()) {
+                        val verse = verses.optJSONObject(index)
+                            ?: continue
+
+                        val ayah = verse.optInt("id", -1)
+                        if (ayah <= 0) continue
+
+                        val text = cleanText(
+                            verse.optString("translation")
+                        )
+
+                        if (text.isBlank()) continue
+
+                        items.add(
+                            TranslationEntity(
+                                translationId = translationId,
+                                surahId = surah,
+                                ayahNumber = ayah,
+                                text = text
+                            )
+                        )
+                    }
+
+                    if (items.isEmpty()) {
+                        return@withContext false
+                    }
+
+                    repo.saveTranslations(items)
+                    onProgress(surah)
+                }
+
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    /**
+     * Downloads all 114 chapters of a tafsir edition.
+     *
+     * Tafsir IDs are edition slugs, not numeric Quran.com IDs.
+     */
+    suspend fun downloadTafsir(
+        repo: QuranRepository,
+        resource: ContentResource,
+        isActive: () -> Boolean,
+        onProgress: (Int) -> Unit
+    ): Boolean {
+        if (resource.type != ContentResourceType.TAFSIR) {
+            return false
+        }
+
+        val slug = resource.id
+            .takeIf { it.isNotBlank() }
+            ?: return false
+
+        return withContext(Dispatchers.IO) {
+            try {
+                for (surah in 1..TOTAL_SURAHS) {
+                    coroutineContext.ensureActive()
+
+                    if (!isActive()) {
+                        return@withContext false
+                    }
+
+                    val json = downloadJson(
+                        tafsirUrl(slug, surah)
+                    )
+
+                    val ayahs = json.optJSONArray("ayahs")
+                        ?: return@withContext false
+
+                    val items = ArrayList<TafsirEntity>(
+                        ayahs.length()
+                    )
+
+                    for (index in 0 until ayahs.length()) {
+                        val ayahObject = ayahs.optJSONObject(index)
+                            ?: continue
+
+                        val ayah = ayahObject.optInt("ayah", -1)
+                        val chapter = ayahObject.optInt(
+                            "surah",
+                            surah
+                        )
+
+                        if (chapter != surah || ayah <= 0) {
+                            continue
+                        }
+
+                        val text = cleanText(
+                            ayahObject.optString("text")
+                        )
+
+                        if (text.isBlank()) continue
+
+                        items.add(
+                            TafsirEntity(
+                                tafsirId = slug,
+                                surahId = surah,
+                                ayahNumber = ayah,
+                                text = text
+                            )
+                        )
+                    }
+
+                    if (items.isEmpty()) {
+                        return@withContext false
+                    }
+
+                    repo.saveTafsirs(items)
+                    onProgress(surah)
+                }
+
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+}

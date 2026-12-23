@@ -42,18 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.Constraints
-import androidx.work.NetworkType
 import com.mawrid.quran.R
 import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
+import com.mawrid.quran.data.resources.StaticContentCatalog
 import com.mawrid.quran.domain.model.AppTheme
+import com.mawrid.quran.domain.model.ContentResource
+import com.mawrid.quran.domain.model.ContentResourceType
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.screens.reader.TajweedLegendDialog
@@ -62,6 +65,8 @@ import kotlinx.coroutines.launch
 private const val WORK_WORDS = "res_words"
 
 private fun workTrans(id: Int) = "res_trans_$id"
+
+private fun workTafsir(id: String) = "res_tafsir_$id"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,23 +77,48 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val wm = remember { WorkManager.getInstance(ctx) }
 
     val language by prefsStore.language.collectAsState(initial = "ar")
-    val theme by prefsStore.theme.collectAsState(initial = AppTheme.MADINAH_CREAM)
-    val mode by prefsStore.readerMode.collectAsState(initial = ReaderMode.MUSHAF_PAGE)
+    val theme by prefsStore.theme.collectAsState(
+        initial = AppTheme.MADINAH_CREAM
+    )
+    val mode by prefsStore.readerMode.collectAsState(
+        initial = ReaderMode.MUSHAF_PAGE
+    )
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
     val keepOn by prefsStore.keepScreenOn.collectAsState(initial = false)
-    val translationOn by prefsStore.translationOn.collectAsState(initial = false)
+
+    val translationOn by prefsStore.translationOn.collectAsState(
+        initial = false
+    )
     val translationId by prefsStore.translationId.collectAsState(
         initial = UserPrefsStore.DEFAULT_TRANSLATION
     )
+    val favoriteTranslationIds by
+        prefsStore.favoriteTranslationIds.collectAsState(initial = emptySet())
 
-    val scope = rememberCoroutineScope()
-    val wm = remember { WorkManager.getInstance(ctx) }
+    val selectedTafsirId by prefsStore.selectedTafsirId.collectAsState(
+        initial = null
+    )
+    val favoriteTafsirIds by prefsStore.favoriteTafsirIds.collectAsState(
+        initial = emptySet()
+    )
 
     var legend by remember { mutableStateOf(false) }
     var wordSurahs by remember { mutableIntStateOf(0) }
     var transSurahs by remember { mutableIntStateOf(0) }
+    var tafsirSurahs by remember { mutableIntStateOf(0) }
+
+    var translations by remember {
+        mutableStateOf<List<ContentResource>>(emptyList())
+    }
+    var tafsirs by remember {
+        mutableStateOf<List<ContentResource>>(emptyList())
+    }
+    var catalogueLoading by remember { mutableStateOf(true) }
+    var catalogueError by remember { mutableStateOf<String?>(null) }
 
     val wordsWork by wm.getWorkInfosForUniqueWorkFlow(WORK_WORDS)
         .collectAsState(initial = emptyList())
@@ -96,9 +126,55 @@ fun SettingsScreen(
     val transWork by wm.getWorkInfosForUniqueWorkFlow(workTrans(translationId))
         .collectAsState(initial = emptyList())
 
-    LaunchedEffect(wordsWork, transWork, translationId) {
+    val tafsirWork by (
+        if (selectedTafsirId.isNullOrBlank()) {
+            wm.getWorkInfosForUniqueWorkFlow("res_tafsir_none")
+        } else {
+            wm.getWorkInfosForUniqueWorkFlow(
+                workTafsir(selectedTafsirId!!)
+            )
+        }
+    ).collectAsState(initial = emptyList())
+
+    LaunchedEffect(Unit) {
+        catalogueLoading = true
+        catalogueError = null
+
+        try {
+            translations = StaticContentCatalog.translations()
+                .filter {
+                    it.type == ContentResourceType.TRANSLATION &&
+                        it.translationId != null
+                }
+                .distinctBy { it.translationId }
+                .sortedWith(
+                    compareBy<ContentResource> { it.language }
+                        .thenBy { it.name }
+                )
+
+            tafsirs = StaticContentCatalog.tafsirs()
+                .filter { it.type == ContentResourceType.TAFSIR }
+                .distinctBy { it.id }
+                .sortedWith(
+                    compareBy<ContentResource> { it.language }
+                        .thenBy { it.name }
+                )
+        } catch (error: Exception) {
+            catalogueError = error.message
+                ?: "Unable to load the resource catalogue."
+        } finally {
+            catalogueLoading = false
+        }
+    }
+
+    LaunchedEffect(wordsWork, transWork, tafsirWork, translationId, selectedTafsirId) {
         wordSurahs = repository.wordSurahCount()
         transSurahs = repository.translationSurahCount(translationId)
+
+        tafsirSurahs = selectedTafsirId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { repository.tafsirSurahCount(it) }
+            ?: 0
     }
 
     fun enqueue(
@@ -107,7 +183,9 @@ fun SettingsScreen(
         id: Int = 0
     ) {
         val request = OneTimeWorkRequestBuilder<ResourceDownloadWorker>()
-            .setInputData(ResourceDownloadWorker.input(kind, id))
+            .setInputData(
+                ResourceDownloadWorker.input(kind, id)
+            )
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -120,6 +198,33 @@ fun SettingsScreen(
             ExistingWorkPolicy.KEEP,
             request
         )
+    }
+
+    fun enqueueTafsir(id: String) {
+        val request = OneTimeWorkRequestBuilder<ResourceDownloadWorker>()
+            .setInputData(
+                ResourceDownloadWorker.tafsirInput(id)
+            )
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+
+        wm.enqueueUniqueWork(
+            workTafsir(id),
+            ExistingWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    val selectedTranslation = translations.firstOrNull {
+        it.translationId == translationId
+    }
+
+    val selectedTafsir = tafsirs.firstOrNull {
+        it.id == selectedTafsirId
     }
 
     Scaffold(
@@ -149,6 +254,10 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
 
+            // -----------------------------------------------------------------
+            // Language
+            // -----------------------------------------------------------------
+
             SectionTitle(stringResource(R.string.language))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,9 +268,7 @@ fun SettingsScreen(
                             prefsStore.setLanguage("en")
                         }
                     },
-                    label = {
-                        Text("English")
-                    }
+                    label = { Text("English") }
                 )
 
                 FilterChip(
@@ -171,13 +278,15 @@ fun SettingsScreen(
                             prefsStore.setLanguage("ar")
                         }
                     },
-                    label = {
-                        Text("العربية")
-                    }
+                    label = { Text("العربية") }
                 )
             }
 
             Gap()
+
+            // -----------------------------------------------------------------
+            // Reader mode
+            // -----------------------------------------------------------------
 
             SectionTitle(tr("Mushaf", "المصحف"))
 
@@ -230,6 +339,10 @@ fun SettingsScreen(
 
             Gap()
 
+            // -----------------------------------------------------------------
+            // Mushaf rendering
+            // -----------------------------------------------------------------
+
             SectionTitle(
                 tr(
                     "Madinah page rendering",
@@ -248,22 +361,18 @@ fun SettingsScreen(
 
             Gap()
 
-            SectionTitle(
-                tr(
-                    "Tajweed",
-                    "التجويد"
-                )
-            )
+            // -----------------------------------------------------------------
+            // Tajweed
+            // -----------------------------------------------------------------
+
+            SectionTitle(tr("Tajweed", "التجويد"))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    tr(
-                        "Tajweed colours",
-                        "ألوان التجويد"
-                    ),
+                    tr("Tajweed colours", "ألوان التجويد"),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -278,15 +387,10 @@ fun SettingsScreen(
             }
 
             OutlinedButton(
-                onClick = {
-                    legend = true
-                }
+                onClick = { legend = true }
             ) {
                 Text(
-                    tr(
-                        "Show colour legend",
-                        "عرض دليل الألوان"
-                    )
+                    tr("Show colour legend", "عرض دليل الألوان")
                 )
             }
 
@@ -298,10 +402,14 @@ fun SettingsScreen(
 
             Gap()
 
+            // -----------------------------------------------------------------
+            // Translation catalogue
+            // -----------------------------------------------------------------
+
             SectionTitle(
                 tr(
-                    "Translation (off by default)",
-                    "الترجمة (متوقفة افتراضيًا)"
+                    "Translations",
+                    "الترجمات"
                 )
             )
 
@@ -327,44 +435,150 @@ fun SettingsScreen(
                 )
             }
 
-            listOf(
-                UserPrefsStore.TRANSLATION_SAHEEH to
-                    "Saheeh International",
+            if (catalogueLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-                UserPrefsStore.TRANSLATION_CLEAR_QURAN to
-                    "The Clear Quran (Dr. Mustafa Khattab)"
-            ).forEach { (id, label) ->
+            catalogueError?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            scope.launch {
-                                prefsStore.setTranslationId(id)
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = translationId == id,
-                        onClick = {
-                            scope.launch {
-                                prefsStore.setTranslationId(id)
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            catalogueLoading = true
+                            catalogueError = null
+
+                            try {
+                                translations =
+                                    StaticContentCatalog.translations()
+                                tafsirs =
+                                    StaticContentCatalog.tafsirs()
+                            } catch (error: Exception) {
+                                catalogueError = error.message
+                                    ?: "Unable to load the catalogue."
+                            } finally {
+                                catalogueLoading = false
                             }
                         }
-                    )
-
-                    Text(label)
+                    }
+                ) {
+                    Text(tr("Retry", "إعادة المحاولة"))
                 }
             }
 
-            val translationInfo = transWork.firstOrNull()
+            if (!catalogueLoading && translations.isEmpty()) {
+                Text(
+                    tr(
+                        "No translations are currently available in the catalogue.",
+                        "لا توجد ترجمات متاحة حاليًا في الفهرس."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            translations.forEach { resource ->
+                val id = resource.translationId ?: return@forEach
+                val selected = translationId == id
+                val favorite = id in favoriteTranslationIds
+
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = {
+                                scope.launch {
+                                    prefsStore.setTranslationId(id)
+                                }
+                            }
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    scope.launch {
+                                        prefsStore.setTranslationId(id)
+                                    }
+                                }
+                                .padding(vertical = 6.dp)
+                        ) {
+                            Text(resource.name)
+
+                            Text(
+                                buildString {
+                                    append(resource.language)
+                                    resource.author?.let {
+                                        append(" • ")
+                                        append(it)
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Text(
+                            if (favorite) "★" else "☆",
+                            modifier = Modifier
+                                .clickable {
+                                    scope.launch {
+                                        prefsStore.toggleFavoriteTranslation(id)
+                                    }
+                                }
+                                .padding(12.dp),
+                            color = if (favorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+
+                    if (resource.attribution.isNotBlank()) {
+                        Text(
+                            resource.attribution,
+                            modifier = Modifier.padding(
+                                start = 56.dp,
+                                bottom = 6.dp
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    HorizontalDivider()
+                }
+            }
+
+            selectedTranslation?.let { resource ->
+                Text(
+                    "${tr("Selected", "المحدد")}: ${resource.name}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } ?: Text(
+                tr(
+                    "The currently saved translation is not present in the downloaded catalogue. Choose another edition to download it.",
+                    "الترجمة المحفوظة حاليًا غير موجودة في الفهرس. اختر إصدارًا آخر لتنزيله."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
 
             Text(
                 "${tr("Downloaded", "منزّل")}: $transSurahs / 114",
                 style = MaterialTheme.typography.bodySmall
             )
 
+            val translationInfo = transWork.firstOrNull()
             WorkProgress(translationInfo)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,7 +590,9 @@ fun SettingsScreen(
                             translationId
                         )
                     },
-                    enabled = transSurahs < 114 && !isRunning(translationInfo)
+                    enabled = selectedTranslation != null &&
+                        transSurahs < 114 &&
+                        !isRunning(translationInfo)
                 ) {
                     Text(
                         tr(
@@ -395,25 +611,184 @@ fun SettingsScreen(
                     },
                     enabled = transSurahs > 0
                 ) {
-                    Text(
-                        tr(
-                            "Delete",
-                            "حذف"
-                        )
-                    )
+                    Text(tr("Delete", "حذف"))
                 }
             }
 
             Text(
                 tr(
-                    "The translation is a separate line; it never touches the Arabic.",
-                    "الترجمة سطر منفصل ولا تمسّ النص العربي."
+                    "Translations are stored separately from the Arabic Quran text. A star marks a favourite edition.",
+                    "تُخزَّن الترجمات بشكل منفصل عن النص العربي. النجمة تحدد الإصدار المفضل."
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Gap()
+
+            // -----------------------------------------------------------------
+            // Tafsir catalogue
+            // -----------------------------------------------------------------
+
+            SectionTitle(
+                tr(
+                    "Tafsir",
+                    "التفسير"
+                )
+            )
+
+            Text(
+                tr(
+                    "Choose a tafsir edition. Select one edition for the reader and use the star to save favourites.",
+                    "اختر إصدارًا للتفسير. حدد إصدارًا واحدًا للقارئ واستخدم النجمة لحفظ المفضلة."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (!catalogueLoading && tafsirs.isEmpty()) {
+                Text(
+                    tr(
+                        "No tafsir editions are currently available.",
+                        "لا توجد إصدارات تفسير متاحة حاليًا."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            tafsirs.forEach { resource ->
+                val selected = selectedTafsirId == resource.id
+                val favorite = resource.id in favoriteTafsirIds
+
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = {
+                                scope.launch {
+                                    prefsStore.setSelectedTafsirId(resource.id)
+                                }
+                            }
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    scope.launch {
+                                        prefsStore.setSelectedTafsirId(resource.id)
+                                    }
+                                }
+                                .padding(vertical = 6.dp)
+                        ) {
+                            Text(resource.name)
+
+                            Text(
+                                buildString {
+                                    append(resource.language)
+                                    resource.author?.let {
+                                        append(" • ")
+                                        append(it)
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Text(
+                            if (favorite) "★" else "☆",
+                            modifier = Modifier
+                                .clickable {
+                                    scope.launch {
+                                        prefsStore.toggleFavoriteTafsir(resource.id)
+                                    }
+                                }
+                                .padding(12.dp),
+                            color = if (favorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+
+                    if (resource.attribution.isNotBlank()) {
+                        Text(
+                            resource.attribution,
+                            modifier = Modifier.padding(
+                                start = 56.dp,
+                                bottom = 6.dp
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    HorizontalDivider()
+                }
+            }
+
+            if (selectedTafsir != null) {
+                Text(
+                    "${tr("Selected", "المحدد")}: ${selectedTafsir.name}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+                Text(
+                    "${tr("Downloaded", "منزّل")}: $tafsirSurahs / 114",
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+                val tafsirInfo = tafsirWork.firstOrNull()
+                WorkProgress(tafsirInfo)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            enqueueTafsir(selectedTafsir.id)
+                        },
+                        enabled = tafsirSurahs < 114 &&
+                            !isRunning(tafsirInfo)
+                    ) {
+                        Text(
+                            tr(
+                                "Download for offline",
+                                "تنزيل للاستخدام دون إنترنت"
+                            )
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                repository.clearTafsir(selectedTafsir.id)
+                                tafsirSurahs = 0
+                            }
+                        },
+                        enabled = tafsirSurahs > 0
+                    ) {
+                        Text(tr("Delete", "حذف"))
+                    }
+                }
+            } else {
+                Text(
+                    tr(
+                        "Select a tafsir edition to download it.",
+                        "حدد إصدار التفسير لتنزيله."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Gap()
+
+            // -----------------------------------------------------------------
+            // Word meanings
+            // -----------------------------------------------------------------
 
             SectionTitle(
                 tr(
@@ -466,16 +841,15 @@ fun SettingsScreen(
                     },
                     enabled = wordSurahs > 0
                 ) {
-                    Text(
-                        tr(
-                            "Delete",
-                            "حذف"
-                        )
-                    )
+                    Text(tr("Delete", "حذف"))
                 }
             }
 
             Gap()
+
+            // -----------------------------------------------------------------
+            // Theme
+            // -----------------------------------------------------------------
 
             SectionTitle(stringResource(R.string.theme))
 
@@ -522,6 +896,10 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            // -----------------------------------------------------------------
+            // Keep screen on
+            // -----------------------------------------------------------------
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -8,8 +8,6 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.mawrid.quran.MawridQuranApp
 import com.mawrid.quran.data.audio.ChapterAudioRepository
-import com.mawrid.quran.data.entity.TafsirEntity
-import com.mawrid.quran.data.entity.TranslationEntity
 import com.mawrid.quran.data.entity.WordMeaningEntity
 import com.mawrid.quran.data.repository.QuranRepository
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +18,12 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * Offline word meanings, translations and tafseer.
+ * Downloads optional Quran reference resources.
  *
- * Content is fetched from the Quran.com API and stored in the local
- * resource database. This downloader never modifies Quran Arabic text.
+ * Translations and tafsirs use static JSON files.
+ * Word meanings retain their existing Quran.com API implementation.
+ *
+ * None of these downloads modify Quran Arabic text or Mushaf page data.
  */
 object ResourceDownloader {
 
@@ -45,241 +45,144 @@ object ResourceDownloader {
                 null
             }
         }
-    } catch (t: Throwable) {
+    } catch (_: Exception) {
         null
     }
 
-    private val TAGS = Regex("<[^>]*>")
-    private val FOOTNOTE = Regex(
-        "<sup[^>]*>.*?</sup>",
-        RegexOption.DOT_MATCHES_ALL
-    )
-
-    private fun cleanHtml(value: String): String =
-        TAGS.replace(
-            FOOTNOTE.replace(value, ""),
-            ""
-        )
-            .replace("&nbsp;", " ")
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .trim()
-
     /**
-     * Pages through one chapter.
+     * Downloads word meanings.
      *
-     * Returns false if a request or response parsing operation fails.
+     * This is the remaining legacy API-based resource downloader.
      */
-    private fun forEachVerse(
-        url: String,
-        onVerse: (JSONObject) -> Unit
-    ): Boolean {
-        var page = 1
-
-        while (true) {
-            val json = get("$url&per_page=50&page=$page")
-                ?: return false
-
-            val verses = json.optJSONArray("verses")
-                ?: return false
-
-            for (i in 0 until verses.length()) {
-                onVerse(verses.getJSONObject(i))
-            }
-
-            val nextPage = json.optJSONObject("pagination")
-                ?.let {
-                    if (it.isNull("next_page")) {
-                        0
-                    } else {
-                        it.optInt("next_page", 0)
-                    }
-                } ?: 0
-
-            if (nextPage <= 0) return true
-
-            page = nextPage
-        }
-    }
-
     suspend fun downloadWords(
         repo: QuranRepository,
         isActive: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean = withContext(Dispatchers.IO) {
 
-        for (s in 1..114) {
+        for (surah in 1..114) {
             if (!isActive()) return@withContext false
 
             val items = ArrayList<WordMeaningEntity>(400)
+            var page = 1
 
-            val ok = forEachVerse(
-                "${ChapterAudioRepository.API}/verses/by_chapter/$s" +
-                    "?language=en&words=true&word_fields=text_uthmani"
-            ) { verse ->
+            while (true) {
+                if (!isActive()) return@withContext false
 
-                val key = verse.optString("verse_key").split(":")
-                val ayah = key.getOrNull(1)?.toIntOrNull()
-                    ?: return@forEachVerse
+                val url =
+                    "${ChapterAudioRepository.API}/verses/by_chapter/$surah" +
+                    "?language=en&words=true&word_fields=text_uthmani" +
+                    "&per_page=50&page=$page"
 
-                val words = verse.optJSONArray("words")
-                    ?: return@forEachVerse
+                val json = get(url) ?: return@withContext false
+                val verses = json.optJSONArray("verses")
+                    ?: return@withContext false
 
-                for (i in 0 until words.length()) {
-                    val word = words.getJSONObject(i)
+                for (i in 0 until verses.length()) {
+                    val verse = verses.optJSONObject(i) ?: continue
 
-                    if (word.optString("char_type_name") != "word") {
-                        continue
-                    }
+                    val key = verse.optString("verse_key").split(":")
+                    val ayah = key.getOrNull(1)?.toIntOrNull()
+                        ?: continue
 
-                    items.add(
-                        WordMeaningEntity(
-                            surahId = s,
-                            ayahNumber = ayah,
-                            word = word.optInt("position"),
-                            gloss = word.optJSONObject("translation")
-                                ?.optString("text")
-                                .orEmpty(),
-                            translit = word.optJSONObject("transliteration")
-                                ?.optString("text")
-                                .orEmpty()
-                        )
-                    )
-                }
-            }
+                    val words = verse.optJSONArray("words")
+                        ?: continue
 
-            if (!ok || items.isEmpty()) {
-                return@withContext false
-            }
+                    for (wordIndex in 0 until words.length()) {
+                        val word = words.optJSONObject(wordIndex)
+                            ?: continue
 
-            repo.saveWords(items)
-            onProgress(s)
-        }
+                        if (word.optString("char_type_name") != "word") {
+                            continue
+                        }
 
-        true
-    }
-
-    suspend fun downloadTranslation(
-        repo: QuranRepository,
-        id: Int,
-        isActive: () -> Boolean,
-        onProgress: (Int) -> Unit
-    ): Boolean = withContext(Dispatchers.IO) {
-
-        for (s in 1..114) {
-            if (!isActive()) return@withContext false
-
-            val items = ArrayList<TranslationEntity>(300)
-
-            val ok = forEachVerse(
-                "${ChapterAudioRepository.API}/verses/by_chapter/$s" +
-                    "?translations=$id&fields=verse_key"
-            ) { verse ->
-
-                val key = verse.optString("verse_key").split(":")
-                val ayah = key.getOrNull(1)?.toIntOrNull()
-                    ?: return@forEachVerse
-
-                val translation = verse.optJSONArray("translations")
-                    ?.optJSONObject(0)
-                    ?.optString("text")
-                    .orEmpty()
-
-                val clean = cleanHtml(translation)
-
-                if (clean.isNotEmpty()) {
-                    items.add(
-                        TranslationEntity(
-                            translationId = id,
-                            surahId = s,
-                            ayahNumber = ayah,
-                            text = clean
-                        )
-                    )
-                }
-            }
-
-            if (!ok || items.isEmpty()) {
-                return@withContext false
-            }
-
-            repo.saveTranslations(items)
-            onProgress(s)
-        }
-
-        true
-    }
-
-    suspend fun downloadTafsir(
-        repo: QuranRepository,
-        id: Int,
-        language: String,
-        isActive: () -> Boolean,
-        onProgress: (Int) -> Unit
-    ): Boolean = withContext(Dispatchers.IO) {
-
-        for (s in 1..114) {
-            if (!isActive()) return@withContext false
-
-            val items = ArrayList<TafsirEntity>(300)
-
-            val ok = forEachVerse(
-                "${ChapterAudioRepository.API}/verses/by_chapter/$s" +
-                    "?tafsirs=$id&fields=verse_key"
-            ) { verse ->
-
-                val key = verse.optString("verse_key").split(":")
-                val ayah = key.getOrNull(1)?.toIntOrNull()
-                    ?: return@forEachVerse
-
-                val tafsirs = verse.optJSONArray("tafsirs")
-                    ?: return@forEachVerse
-
-                for (i in 0 until tafsirs.length()) {
-                    val tafsir = tafsirs.getJSONObject(i)
-
-                    val resourceId = tafsir.optInt(
-                        "resource_id",
-                        tafsir.optInt("tafsir_id", -1)
-                    )
-
-                    if (resourceId != id) continue
-
-                    val text = cleanHtml(
-                        tafsir.optString("text")
-                    )
-
-                    if (text.isNotEmpty()) {
                         items.add(
-                            TafsirEntity(
-                                tafsirId = id,
-                                surahId = s,
+                            WordMeaningEntity(
+                                surahId = surah,
                                 ayahNumber = ayah,
-                                language = language,
-                                text = text
+                                word = word.optInt("position"),
+                                gloss = word.optJSONObject("translation")
+                                    ?.optString("text")
+                                    .orEmpty(),
+                                translit = word.optJSONObject("transliteration")
+                                    ?.optString("text")
+                                    .orEmpty()
                             )
                         )
                     }
                 }
+
+                val nextPage = json.optJSONObject("pagination")
+                    ?.let { pagination ->
+                        if (pagination.isNull("next_page")) {
+                            0
+                        } else {
+                            pagination.optInt("next_page", 0)
+                        }
+                    } ?: 0
+
+                if (nextPage <= 0) break
+                page = nextPage
             }
 
-            if (!ok || items.isEmpty()) {
-                return@withContext false
-            }
+            if (items.isEmpty()) return@withContext false
 
-            repo.saveTafsirs(items)
-            onProgress(s)
+            repo.saveWords(items)
+            onProgress(surah)
         }
 
         true
     }
+
+    /**
+     * Downloads a translation selected from the static catalogue.
+     *
+     * The local numeric ID is retained for compatibility with the
+     * existing Room translation table and user preferences.
+     */
+    suspend fun downloadTranslation(
+        repo: QuranRepository,
+        localId: Int,
+        isActive: () -> Boolean,
+        onProgress: (Int) -> Unit
+    ): Boolean {
+        val resource = StaticContentCatalog.translationByLocalId(localId)
+            ?: return false
+
+        return StaticResourceDownloader.downloadTranslation(
+            repo = repo,
+            resource = resource,
+            isActive = isActive,
+            onProgress = onProgress
+        )
+    }
+
+    /**
+     * Downloads a tafsir selected by its stable catalogue slug.
+     *
+     * Tafsir IDs are strings. They must never be converted to numeric
+     * IDs or mixed with translation IDs.
+     */
+    suspend fun downloadTafsir(
+        repo: QuranRepository,
+        resourceId: String,
+        isActive: () -> Boolean,
+        onProgress: (Int) -> Unit
+    ): Boolean {
+        val resource = StaticContentCatalog.tafsirBySlug(resourceId)
+            ?: return false
+
+        return StaticResourceDownloader.downloadTafsir(
+            repo = repo,
+            resource = resource,
+            isActive = isActive,
+            onProgress = onProgress
+        )
+    }
 }
 
 /**
- * Runs a resource download under WorkManager so it can continue
- * after the user leaves the screen.
+ * WorkManager worker for background resource downloads.
  */
 class ResourceDownloadWorker(
     ctx: Context,
@@ -287,7 +190,9 @@ class ResourceDownloadWorker(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
-        val app = applicationContext as MawridQuranApp
+        val app = applicationContext as? MawridQuranApp
+            ?: return Result.failure()
+
         val repo = app.quranRepository
 
         val kind = inputData.getString(KEY_KIND)
@@ -304,58 +209,80 @@ class ResourceDownloadWorker(
             )
         }
 
-        val ok = when (kind) {
-            KIND_WORDS -> {
-                ResourceDownloader.downloadWords(
-                    repo,
-                    { !isStopped },
-                    progress
-                )
-            }
+        val ok = try {
+            when (kind) {
+                KIND_WORDS -> {
+                    ResourceDownloader.downloadWords(
+                        repo = repo,
+                        isActive = { !isStopped },
+                        onProgress = progress
+                    )
+                }
 
-            KIND_TRANSLATION -> {
-                ResourceDownloader.downloadTranslation(
-                    repo,
-                    inputData.getInt(KEY_ID, 20),
-                    { !isStopped },
-                    progress
-                )
-            }
+                KIND_TRANSLATION -> {
+                    val id = inputData.getInt(KEY_ID, -1)
 
-            KIND_TAFSIR -> {
-                ResourceDownloader.downloadTafsir(
-                    repo,
-                    inputData.getInt(KEY_ID, -1),
-                    inputData.getString(KEY_LANGUAGE) ?: "en",
-                    { !isStopped },
-                    progress
-                )
-            }
+                    if (id <= 0) {
+                        false
+                    } else {
+                        ResourceDownloader.downloadTranslation(
+                            repo = repo,
+                            localId = id,
+                            isActive = { !isStopped },
+                            onProgress = progress
+                        )
+                    }
+                }
 
-            KIND_MADINAH -> {
-                app.madinahPack.downloadAll(
-                    inputData.getBoolean(KEY_COLORED, true),
-                    { !isStopped },
-                    progress
-                ) == 0
-            }
+                KIND_TAFSIR -> {
+                    val resourceId = inputData
+                        .getString(KEY_RESOURCE_ID)
+                        ?.trim()
+                        .orEmpty()
 
-            else -> false
+                    if (resourceId.isBlank()) {
+                        false
+                    } else {
+                        ResourceDownloader.downloadTafsir(
+                            repo = repo,
+                            resourceId = resourceId,
+                            isActive = { !isStopped },
+                            onProgress = progress
+                        )
+                    }
+                }
+
+                KIND_MADINAH -> {
+                    app.madinahPack.downloadAll(
+                        inputData.getBoolean(KEY_COLORED, true),
+                        { !isStopped },
+                        progress
+                    ) == 0
+                }
+
+                else -> false
+            }
+        } catch (_: Exception) {
+            false
         }
 
-        return if (ok) {
-            Result.success()
-        } else if (isStopped) {
-            Result.failure()
-        } else {
-            Result.retry()
+        return when {
+            ok -> Result.success()
+            isStopped -> Result.failure()
+            runAttemptCount < MAX_RETRIES -> Result.retry()
+            else -> Result.failure()
         }
     }
 
     companion object {
         const val KEY_KIND = "kind"
+
+        /** Existing integer ID used by translations. */
         const val KEY_ID = "id"
-        const val KEY_LANGUAGE = "language"
+
+        /** Stable string slug used by tafsir editions. */
+        const val KEY_RESOURCE_ID = "resource_id"
+
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
 
@@ -366,16 +293,29 @@ class ResourceDownloadWorker(
 
         const val KEY_COLORED = "colored"
 
+        private const val MAX_RETRIES = 3
+
+        /**
+         * Existing callers can continue using the integer ID overload.
+         */
         fun input(
             kind: String,
             id: Int = 0,
-            colored: Boolean = true,
-            language: String = "en"
+            colored: Boolean = true
         ): Data = workDataOf(
             KEY_KIND to kind,
             KEY_ID to id,
-            KEY_COLORED to colored,
-            KEY_LANGUAGE to language
+            KEY_COLORED to colored
+        )
+
+        /**
+         * Tafsir downloads use a string edition slug.
+         */
+        fun tafsirInput(
+            resourceId: String
+        ): Data = workDataOf(
+            KEY_KIND to KIND_TAFSIR,
+            KEY_RESOURCE_ID to resourceId
         )
     }
 }
