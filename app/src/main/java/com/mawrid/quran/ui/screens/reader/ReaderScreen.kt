@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -168,6 +167,10 @@ fun ReaderScreen(
     val playerExpanded by prefsStore.playerExpanded.collectAsState(initial = false)
     val translationOn by prefsStore.translationOn.collectAsState(initial = false)
     val translationId by prefsStore.translationId.collectAsState(initial = UserPrefsStore.DEFAULT_TRANSLATION)
+
+    // The selected tafsir is an edition slug. Null means no tafsir is selected.
+    val selectedTafsirId by prefsStore.selectedTafsirId.collectAsState(initial = null)
+
     val keepOn by prefsStore.keepScreenOn.collectAsState(initial = false)
     val playback by audioController.state.collectAsState()
 
@@ -873,12 +876,17 @@ fun ReaderScreen(
                 mutableStateOf<String?>(null)
             }
 
+            var sheetTafsir by remember(t.surah, t.ayah, selectedTafsirId) {
+                mutableStateOf<String?>(null)
+            }
+
             LaunchedEffect(
                 t.surah,
                 t.ayah,
                 t.token,
                 translationOn,
-                translationId
+                translationId,
+                selectedTafsirId
             ) {
                 if (word0 >= 0) {
                     val toks = ia.words.tokensOfWord(word0)
@@ -896,6 +904,10 @@ fun ReaderScreen(
                 } else {
                     null
                 }
+
+                sheetTafsir = selectedTafsirId?.let { tafsirId ->
+                    repository.tafsirOfAyah(tafsirId, t.surah, t.ayah)
+                }
             }
 
             AyahSheet(
@@ -907,6 +919,7 @@ fun ReaderScreen(
                 ayahText = ia.text,
                 word = wordInfo,
                 translation = sheetTranslation,
+                tafsir = sheetTafsir,
                 bookmark = bookmark,
 
                 onPlayFromHere = {
@@ -930,6 +943,27 @@ fun ReaderScreen(
                         RepeatSettings(RepeatScope.AYAH, 1, 0)
                     )
                     sheet = null
+                },
+
+                onPlayWord = {
+                    if (word0 >= 0) {
+                        val surah = surahs[t.surah]
+                        if (surah != null) {
+                            audioController.playWord(
+                                PlayRequest(
+                                    t.surah,
+                                    surahTitle(t.surah),
+                                    surah.ayahCount,
+                                    reciterId,
+                                    t.ayah,
+                                    RepeatSettings(RepeatScope.AYAH, 1, 0),
+                                    speed
+                                ),
+                                wordNumber = word0 + 1
+                            )
+                            sheet = null
+                        }
+                    }
                 },
 
                 onSaveBookmark = { c, n ->
