@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.background
@@ -42,6 +43,8 @@ import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
+import com.mawrid.quran.data.mushaf.PagePack
+import com.mawrid.quran.data.mushaf.QpcFontPalette
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
@@ -56,6 +59,32 @@ import kotlinx.coroutines.flow.collectLatest
 
 internal fun interface AnchorCallback {
     fun onAnchor(surah: Int, ayah: Int)
+}
+
+/**
+ * Applies the theme foreground to the dark neutral layers in a colored
+ * QPC font, while preserving the original Tajweed colors.
+ */
+private fun applyQpcTheme(
+    pack: PagePack?,
+    page: Int,
+    tajweed: Boolean,
+    foregroundArgb: Int
+): PagePack? {
+    if (pack == null || !tajweed) return pack
+
+    val fontFile = pack.fontFile ?: return pack
+
+    val themedTypeface = QpcFontPalette.tajweedTypeface(
+        page = page,
+        fontFile = fontFile,
+        foregroundArgb = foregroundArgb
+    ) ?: return pack
+
+    return pack.copy(
+        colored = true,
+        typeface = themedTypeface
+    )
 }
 
 @Composable
@@ -83,7 +112,7 @@ internal fun MadinahPager(
 ) {
     val total = layout.pageCount
 
-    // Use the active reading theme's foreground for monochrome QPC glyphs.
+    // Theme foreground used by both monochrome and colored QPC fonts.
     val monochromeForegroundArgb =
         MaterialTheme.colorScheme.onBackground.toArgb()
 
@@ -165,13 +194,23 @@ internal fun MadinahPager(
         ) { pageIndex ->
             val page = pageIndex + 1
 
-            var pack by remember(page) {
+            var pack by remember(
+                page,
+                tajweed,
+                monochromeForegroundArgb,
+                pageFontOn
+            ) {
                 mutableStateOf(
                     if (pageFontOn) {
-                        madinahPack.peek(
-                            page,
-                            tajweed,
-                            monochromeForegroundArgb
+                        applyQpcTheme(
+                            pack = madinahPack.peek(
+                                page,
+                                tajweed,
+                                monochromeForegroundArgb
+                            ),
+                            page = page,
+                            tajweed = tajweed,
+                            foregroundArgb = monochromeForegroundArgb
                         )
                     } else {
                         null
@@ -214,10 +253,17 @@ internal fun MadinahPager(
                     monochromeForegroundArgb
                 )
 
-                val candidate = cached ?: madinahPack.ensure(
+                val loaded = cached ?: madinahPack.ensure(
                     page,
                     tajweed,
                     monochromeForegroundArgb
+                )
+
+                val candidate = applyQpcTheme(
+                    pack = loaded,
+                    page = page,
+                    tajweed = tajweed,
+                    foregroundArgb = monochromeForegroundArgb
                 )
 
                 val valid = candidate != null &&

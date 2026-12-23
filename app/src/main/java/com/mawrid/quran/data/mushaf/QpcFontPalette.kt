@@ -3,22 +3,21 @@ package com.mawrid.quran.data.mushaf
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.util.Log
 import android.util.LruCache
 import java.io.File
 import java.io.IOException
 
 /**
- * Creates theme-matched monochrome versions of QPC V4 page fonts.
+ * Creates theme-aware QPC V4 fonts.
  *
- * QPC V4 uses COLR v0 and CPAL v0. Its color glyphs are constructed
- * from layers whose colors are stored in the CPAL color records.
- *
- * This class changes every CPAL color record to the requested foreground
- * color, preserving the original glyph outlines, mappings and metrics.
- *
- * Generated fonts are stored in the app's private font directory.
+ * Monochrome mode replaces every CPAL color.
+ * Tajweed mode replaces only very dark, near-neutral colors,
+ * preserving the actual Tajweed color palette.
  */
 internal object QpcFontPalette {
+
+    private const val TAG = "QpcFontPalette"
 
     private const val CPAL_TAG = 0x4350414C
     private const val HEAD_TAG = 0x68656164
@@ -27,22 +26,50 @@ internal object QpcFontPalette {
     private const val TABLE_RECORD_SIZE = 16
 
     private const val CHECKSUM_MAGIC = 0xB1B0AFBAL
-
-    private const val CACHE_SIZE = 24
+    private const val CACHE_SIZE = 48
 
     private val typefaceCache =
         LruCache<Long, Typeface>(CACHE_SIZE)
 
-    /**
-     * Returns a monochrome Typeface for the requested page and color.
-     *
-     * Results are cached by page and foreground color.
-     */
     @Synchronized
     fun monochromeTypeface(
         page: Int,
         fontFile: File,
         foregroundArgb: Int
+    ): Typeface? {
+        return createThemeTypeface(
+            page = page,
+            fontFile = fontFile,
+            foregroundArgb = foregroundArgb,
+            monochrome = true
+        )
+    }
+
+    /**
+     * Returns a Tajweed-colored font whose black/dark neutral
+     * glyph layers follow the active theme foreground.
+     *
+     * Chromatic Tajweed colors are preserved.
+     */
+    @Synchronized
+    fun tajweedTypeface(
+        page: Int,
+        fontFile: File,
+        foregroundArgb: Int
+    ): Typeface? {
+        return createThemeTypeface(
+            page = page,
+            fontFile = fontFile,
+            foregroundArgb = foregroundArgb,
+            monochrome = false
+        )
+    }
+
+    private fun createThemeTypeface(
+        page: Int,
+        fontFile: File,
+        foregroundArgb: Int,
+        monochrome: Boolean
     ): Typeface? {
         if (page !in 1..604) return null
 
@@ -51,7 +78,8 @@ internal object QpcFontPalette {
         }
 
         val key =
-            (page.toLong() shl 32) or
+            (page.toLong() shl 33) or
+                ((if (monochrome) 1L else 0L) shl 32) or
                 (foregroundArgb.toLong() and 0xFFFFFFFFL)
 
         typefaceCache.get(key)?.let {
@@ -61,23 +89,30 @@ internal object QpcFontPalette {
         return try {
             val original = fontFile.readBytes()
 
-            val monochrome = patchCpal(
+            val modified = patchCpal(
                 source = original,
-                foregroundArgb = foregroundArgb
+                foregroundArgb = foregroundArgb,
+                monochrome = monochrome
             )
 
             val directory = fontFile.parentFile
                 ?: throw IOException("QPC font directory is unavailable")
 
+            val suffix = if (monochrome) {
+                "mono"
+            } else {
+                "tajweed"
+            }
+
             val outputFile = File(
                 directory,
-                "${fontFile.nameWithoutExtension}.mono-" +
+                "${fontFile.nameWithoutExtension}.$suffix-" +
                     "${Integer.toHexString(foregroundArgb)}.ttf"
             )
 
             if (
                 !outputFile.isFile ||
-                outputFile.length() != monochrome.size.toLong()
+                outputFile.length() != modified.size.toLong()
             ) {
                 val temporaryFile = File(
                     directory,
@@ -85,20 +120,20 @@ internal object QpcFontPalette {
                 )
 
                 try {
-                    temporaryFile.writeBytes(monochrome)
+                    temporaryFile.writeBytes(modified)
 
                     if (
                         outputFile.exists() &&
                         !outputFile.delete()
                     ) {
                         throw IOException(
-                            "Unable to replace monochrome QPC font"
+                            "Unable to replace generated QPC font"
                         )
                     }
 
                     if (!temporaryFile.renameTo(outputFile)) {
                         throw IOException(
-                            "Unable to install monochrome QPC font"
+                            "Unable to install generated QPC font"
                         )
                     }
                 } finally {
@@ -114,29 +149,33 @@ internal object QpcFontPalette {
 
             typeface
         } catch (error: Throwable) {
+            Log.e(
+                TAG,
+                "Could not generate QPC font for page $page",
+                error
+            )
             null
         }
     }
 
-    /**
-     * Clears cached monochrome typefaces.
-     *
-     * Generated font files are retained so existing Typeface instances
-     * are not affected by cache invalidation.
-     */
     @Synchronized
     fun clearCache() {
         typefaceCache.evictAll()
     }
 
     /**
-     * Replaces all CPAL color records with one foreground color.
-     *
      * CPAL color records use BGRA byte order.
+     *
+     * monochrome=true:
+     *     Replace every color record.
+     *
+     * monochrome=false:
+     *     Replace only very dark neutral colors.
      */
     private fun patchCpal(
         source: ByteArray,
-        foregroundArgb: Int
+        foregroundArgb: Int,
+        monochrome: Boolean
     ): ByteArray {
         val bytes = source.copyOf()
 
@@ -257,30 +296,33 @@ internal object QpcFontPalette {
             "Invalid CPAL color records"
         }
 
-        val red = Color.red(foregroundArgb).toByte()
-        val green = Color.green(foregroundArgb).toByte()
-        val blue = Color.blue(foregroundArgb).toByte()
-        val alpha = Color.alpha(foregroundArgb).toByte()
+        val targetRed = Color.red(foregroundArgb).toByte()
+        val targetGreen = Color.green(foregroundArgb).toByte()
+        val targetBlue = Color.blue(foregroundArgb).toByte()
 
-        /*
-         * CPAL records are BGRA, not RGBA.
-         *
-         * All records are changed, including entries in alternate
-         * palettes, so no embedded Tajweed layer retains another color.
-         */
         for (index in 0 until colorRecordCount) {
             val offset =
                 colorRecordsStart.toInt() + index * 4
 
-            bytes[offset] = blue
-            bytes[offset + 1] = green
-            bytes[offset + 2] = red
-            bytes[offset + 3] = alpha
+            val blue = bytes[offset].toInt() and 0xFF
+            val green = bytes[offset + 1].toInt() and 0xFF
+            val red = bytes[offset + 2].toInt() and 0xFF
+
+            val shouldReplace = monochrome ||
+                isDarkNeutral(
+                    red = red,
+                    green = green,
+                    blue = blue
+                )
+
+            if (shouldReplace) {
+                bytes[offset] = targetBlue
+                bytes[offset + 1] = targetGreen
+                bytes[offset + 2] = targetRed
+                // Preserve the original alpha channel.
+            }
         }
 
-        /*
-         * Update the CPAL table checksum.
-         */
         val cpalChecksum = checksum(
             bytes,
             cpalOffset,
@@ -293,10 +335,7 @@ internal object QpcFontPalette {
             cpalChecksum
         )
 
-        /*
-         * The head.checkSumAdjustment field must be zero while
-         * calculating the head table checksum and whole-font checksum.
-         */
+        // head.checkSumAdjustment must be zero during checksumming.
         writeUInt32(
             bytes,
             headOffset + 8,
@@ -315,9 +354,6 @@ internal object QpcFontPalette {
             headChecksum
         )
 
-        /*
-         * Recalculate the whole-font checkSumAdjustment.
-         */
         val fontChecksum = checksum(
             bytes,
             0,
@@ -337,9 +373,22 @@ internal object QpcFontPalette {
     }
 
     /**
-     * Calculates the OpenType checksum using big-endian 32-bit words.
-     * The final incomplete word is padded with zero bytes.
+     * Matches black and dark grayscale palette entries.
+     *
+     * Chromatic colors are deliberately excluded, even when dark.
      */
+    private fun isDarkNeutral(
+        red: Int,
+        green: Int,
+        blue: Int
+    ): Boolean {
+        val maximum = maxOf(red, green, blue)
+        val minimum = minOf(red, green, blue)
+
+        return maximum <= 64 &&
+            maximum - minimum <= 12
+    }
+
     private fun checksum(
         bytes: ByteArray,
         offset: Int,
