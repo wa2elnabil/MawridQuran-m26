@@ -268,7 +268,19 @@ class MadinahPack(
         metadataCache = null
         _bulk.value = BulkProgress()
     }
+    
+    fun invalidatePage(page: Int) {
+        if (page !in 1..TOTAL_PAGES) return
 
+        cache.remove(page)
+
+        // Do not cancel a shared load that may still have active callers.
+        val job = pageJobs[page]
+        if (job?.isCompleted == true) {
+            pageJobs.remove(page, job)
+        }
+    }    
+    
     fun invalidateCache() {
         pageJobs.values.forEach { it.cancel() }
         pageJobs.clear()

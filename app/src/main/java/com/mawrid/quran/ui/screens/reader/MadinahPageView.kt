@@ -1,21 +1,21 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.TextView
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,29 +30,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.GlyphWord
 import com.mawrid.quran.data.mushaf.MushafLayout
-import com.mawrid.quran.data.mushaf.MushafLine
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.PagePack
-import com.mawrid.quran.data.mushaf.WordRef
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
-import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.SurahBanner
-import com.mawrid.quran.ui.components.buildWordText
 
 /**
  * Reject incomplete QPC pages before rendering.
@@ -131,6 +120,9 @@ fun MadinahPageView(
     activeColor: Color,
     ayahTints: Map<Int, Color>,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    loading: Boolean,
+    loadFailed: Boolean,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var ornamentTf by remember {
@@ -141,36 +133,80 @@ fun MadinahPageView(
         ornamentTf = ornamentFonts.ensure()
     }
 
-    if (pack != null && pack.page == page && isCompleteQpcPage(pack)) {
-        key(pack.page, pack.colored) {
-            GlyphPage(
-                pack = pack,
-                ornamentTf = ornamentTf,
-                ornamentFonts = ornamentFonts,
-                surahs = surahs,
-                playingAyahKey = playingAyahKey,
-                activeWord0 = activeWord0,
-                activeColor = activeColor,
-                onWordTap = onWordTap,
-                modifier = modifier
-            )
+    val validPack = pack?.takeIf {
+        it.page == page && isCompleteQpcPage(it)
+    }
+
+    when {
+        validPack != null -> {
+            key(validPack.page, validPack.colored) {
+                GlyphPage(
+                    pack = validPack,
+                    ornamentTf = ornamentTf,
+                    ornamentFonts = ornamentFonts,
+                    surahs = surahs,
+                    playingAyahKey = playingAyahKey,
+                    activeWord0 = activeWord0,
+                    activeColor = activeColor,
+                    onWordTap = onWordTap,
+                    modifier = modifier
+                )
+            }
         }
-    } else {
-        UnicodeFallbackPage(
-            page = page,
-            index = index,
-            layout = layout,
-            surahs = surahs,
-            language = language,
-            tajweed = tajweed,
-            tajweedRepo = tajweedRepo,
-            playingAyahKey = playingAyahKey,
-            activeWord0 = activeWord0,
-            activeColor = activeColor,
-            ayahTints = ayahTints,
-            onWordTap = onWordTap,
-            modifier = modifier
-        )
+
+        loadFailed -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Unable to load this Quran page.",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    OutlinedButton(onClick = onRetry) {
+                        Text("Retry")
+                    }
+                }
+            }
+        }
+
+        loading || pack == null -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator()
+
+                    Text(
+                        text = "Loading Quran page…",
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+
+        else -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Quran page data is invalid.",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 
@@ -272,7 +308,6 @@ private fun GlyphPage(
                         contentAlignment = Alignment.Center
                     ) {
                         when (line.type) {
-
                             "surah-header" -> {
                                 val name = surahs[line.surahId]?.nameAr
                                     .orEmpty()
@@ -391,7 +426,6 @@ private fun GlyphPage(
                                 } else {
                                     Text(
                                         text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                        fontFamily = QuranTextFont,
                                         fontSize = with(density) {
                                             (pageTextPx * 0.78f).toSp()
                                         },
@@ -455,33 +489,21 @@ private fun GlyphPage(
                                                     .coerceIn(0, 255)
                                             )
 
-                                        if (!pack.colored) {
-                                            tv.setTextColor(foregroundArgb)
-                                            tv.setLayerType(
-                                                android.view.View.LAYER_TYPE_SOFTWARE,
-                                                null
-                                            )
-                                            tv.paint.colorFilter =
-                                                android.graphics.PorterDuffColorFilter(
-                                                    foregroundArgb,
-                                                    android.graphics.PorterDuff.Mode.SRC_IN
-                                                )
-                                        } else {
-                                            tv.paint.colorFilter = null
-                                            tv.setLayerType(
-                                                android.view.View.LAYER_TYPE_HARDWARE,
-                                                null
-                                            )
-                                        }
+                                        // Apply the theme foreground in both
+                                        // modes. Do not use a color filter:
+                                        // it can flatten QPC marker glyphs.
+                                        tv.setTextColor(foregroundArgb)
+                                        tv.paint.colorFilter = null
+                                        tv.setLayerType(
+                                            android.view.View.LAYER_TYPE_HARDWARE,
+                                            null
+                                        )
 
                                         val spanned =
                                             android.text.SpannableString(
                                                 line.lineText
                                             )
 
-                                        // The line text is words joined by one
-                                        // space. Include that separator in every
-                                        // following word's start offset.
                                         var pos = 0
 
                                         line.words.forEachIndexed { wordIndex, word ->
@@ -492,7 +514,8 @@ private fun GlyphPage(
                                             if (
                                                 !word.isMarker &&
                                                 pos < end &&
-                                                word.surah * 1000 + word.ayah ==                                                playingAyahKey
+                                                word.surah * 1000 + word.ayah ==
+                                                playingAyahKey
                                             ) {
                                                 spanned.setSpan(
                                                     android.text.style.BackgroundColorSpan(
@@ -603,380 +626,6 @@ private fun GlyphPage(
                                         .fillMaxWidth()
                                         .padding(horizontal = 4.dp)
                                 )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Model used by the Unicode fallback renderer.
- *
- * A leading marker is separate from the Quran words so it can
- * be displayed at the beginning of its original printed line.
- */
-private data class UnicodeLineModel(
-    val words: List<UnicodeWordModel>,
-    val leadingMarker: AnnotatedString?,
-    val leadingMarkerEm: Float
-)
-
-private data class UnicodeWordModel(
-    val ref: WordRef,
-    val text: AnnotatedString,
-    val em: Float
-)
-
-@Composable
-private fun UnicodeFallbackPage(
-    page: Int,
-    index: QuranIndex,
-    layout: MushafLayout,
-    surahs: Map<Int, SurahEntity>,
-    language: String,
-    tajweed: Boolean,
-    tajweedRepo: TajweedRepository,
-    playingAyahKey: Int,
-    activeWord0: Int,
-    activeColor: Color,
-    ayahTints: Map<Int, Color>,
-    onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val storedLines = remember(page, index, layout) {
-        layout.lines(page, index)
-    }
-
-    val lines = remember(page, storedLines) {
-        check(storedLines.isNotEmpty()) {
-            "Missing exact QPC V4 layout for page $page"
-        }
-        storedLines
-    }
-
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val onBg = MaterialTheme.colorScheme.onBackground
-    val markerColor = Color(0xFF2E7D32)
-
-    val noIndication = remember {
-        MutableInteractionSource()
-    }
-
-    val pageBg = MaterialTheme.colorScheme.background
-
-    val colorOf = remember(pageBg) {
-        { rule: String ->
-            com.mawrid.quran.data.tajweed.readableTajweed(
-                rule,
-                pageBg
-            )
-        }
-    }
-
-    val serif = QuranTextFont
-
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val wPx = with(density) { maxWidth.toPx() }
-        val hPx = with(density) { maxHeight.toPx() }
-
-        val slotCount = if (page <= 2) {
-            lines.size.coerceIn(1, 15)
-        } else {
-            15
-        }
-
-        val isOpening = page <= 2
-        val slotPx = hPx / slotCount.toFloat()
-        val basePx = with(density) { 100.sp.toPx() }
-
-        val models = remember(
-            lines,
-            tajweed,
-            colorOf,
-            basePx,
-            density
-        ) {
-            lines.map { line ->
-                if (line !is MushafLine.Words) {
-                    null
-                } else {
-                    val wordModels = line.words.map { ref ->
-                        val ia = index.get(ref.surah, ref.ayah)
-                            ?: error(
-                                "Missing Unicode ayah at ${ref.location}"
-                            )
-
-                        require(ref.word in 1..ia.words.wordCount) {
-                            "Invalid Unicode word reference at ${ref.location}"
-                        }
-
-                        val base = buildWordText(
-                            ia.text,
-                            ia.words,
-                            ref.word - 1,
-                            tajweedRepo.spansFor(ia),
-                            tajweed,
-                            colorOf
-                        )
-
-                        val text = if (ref.markerAfter != null) {
-                            buildAnnotatedString {
-                                append(base)
-                                append("\u00A0")
-
-                                withStyle(
-                                    SpanStyle(color = markerColor)
-                                ) {
-                                    val marker = ref.markerAfter
-                                    if (!marker.startsWith("۝")) {
-                                        append("۝")
-                                    }
-                                    append(marker)
-                                }
-                            }
-                        } else {
-                            base
-                        }
-
-                        val measured = measurer.measure(
-                            text,
-                            TextStyle(
-                                fontFamily = serif,
-                                fontSize = with(density) {
-                                    basePx.toSp()
-                                }
-                            ),
-                            maxLines = 1,
-                            softWrap = false
-                        ).size.width
-
-                        UnicodeWordModel(
-                            ref = ref,
-                            text = text,
-                            em = measured / basePx
-                        )
-                    }
-
-                    val leadingMarker = line.leadingMarker?.let { marker ->
-                        buildAnnotatedString {
-                            withStyle(
-                                SpanStyle(color = markerColor)
-                            ) {
-                                if (!marker.startsWith("۝")) {
-                                    append("۝")
-                                }
-                                append(marker)
-                            }
-                        }
-                    }
-
-                    val leadingMarkerEm = leadingMarker?.let { marker ->
-                        val measured = measurer.measure(
-                            marker,
-                            TextStyle(
-                                fontFamily = serif,
-                                fontSize = with(density) {
-                                    basePx.toSp()
-                                }
-                            ),
-                            maxLines = 1,
-                            softWrap = false
-                        ).size.width
-
-                        measured / basePx
-                    } ?: 0f
-
-                    UnicodeLineModel(
-                        words = wordModels,
-                        leadingMarker = leadingMarker,
-                        leadingMarkerEm = leadingMarkerEm
-                    )
-                }
-            }
-        }
-
-        val maxEm = models.filterNotNull().maxOfOrNull { row ->
-            row.words.sumOf {
-                it.em.toDouble()
-            }.toFloat() +
-                row.leadingMarkerEm +
-                0.2f * (
-                    row.words.size +
-                        if (row.leadingMarker != null) 1 else 0
-                ).minus(1).coerceAtLeast(0)
-        } ?: 1f
-
-        val fsPx = minOf(
-            (wPx * 0.96f) / maxEm.coerceAtLeast(0.01f),
-            slotPx / 1.5f
-        )
-
-        val slotDp = with(density) { slotPx.toDp() }
-
-        CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl
-        ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 6.dp),
-                verticalArrangement = if (isOpening) {
-                    Arrangement.Center
-                } else {
-                    Arrangement.Top
-                },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                lines.forEachIndexed { lineIdx, line ->
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(slotDp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when (line) {
-                            is MushafLine.SurahHeader -> {
-                                SurahBanner(
-                                    surahNameAr =
-                                        surahs[line.surah]?.nameAr.orEmpty(),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(slotDp * 0.9f)
-                                )
-                            }
-
-                            is MushafLine.Basmala -> {
-                                val bas = index.get(1, 1)?.text.orEmpty()
-
-                                Text(
-                                    text = bas,
-                                    fontFamily = serif,
-                                    fontSize = with(density) {
-                                        (fsPx * 0.78f).toSp()
-                                    },
-                                    color = onBg,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-
-                            is MushafLine.Words -> {
-                                val model = models[lineIdx]
-                                    ?: return@Box
-
-                                if (
-                                    model.words.isEmpty() &&
-                                    model.leadingMarker == null
-                                ) {
-                                    return@Box
-                                }
-
-                                val em =
-                                    model.words.sumOf {
-                                        it.em.toDouble()
-                                    }.toFloat() +
-                                        model.leadingMarkerEm
-
-                                val itemCount =
-                                    model.words.size +
-                                        if (model.leadingMarker != null) 1 else 0
-
-                                val lineFs = with(density) {
-                                    minOf(
-                                        wPx * 0.96f /
-                                            em.coerceAtLeast(0.01f),
-                                        fsPx
-                                    ).toSp()
-                                }
-
-                                val openingWordGap = with(density) {
-                                    (lineFs.toPx() * 0.12f).toDp()
-                                }
-
-                                val wordGap = with(density) {
-                                    (lineFs.toPx() * 0.15f).toDp()
-                                }
-
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        if (isOpening) openingWordGap else wordGap,
-                                        if (line.centered) {
-                                            Alignment.CenterHorizontally
-                                        } else {
-                                            Alignment.Start
-                                        }
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    /*
-                                     * RTL layout:
-                                     * The first child is placed at the right.
-                                     * Therefore the leading ayah marker appears
-                                     * at the beginning of this printed line.
-                                     */
-                                    model.leadingMarker?.let { marker ->
-                                        Text(
-                                            text = marker,
-                                            fontFamily = serif,
-                                            fontSize = lineFs,
-                                            color = Color.Unspecified,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            textAlign = TextAlign.Start
-                                        )
-                                    }
-
-                                    model.words.forEach { wm ->
-                                        val key =
-                                            wm.ref.surah * 1000 +
-                                                wm.ref.ayah
-
-                                        val isWord =
-                                            key == playingAyahKey &&
-                                                activeWord0 ==
-                                                wm.ref.word - 1
-
-                                        val bg = when {
-                                            isWord -> activeColor
-
-                                            key == playingAyahKey ->
-                                                activeColor.copy(alpha = 0.3f)
-
-                                            else ->
-                                                ayahTints[key]
-                                                    ?: Color.Transparent
-                                        }
-
-                                        Text(
-                                            text = wm.text,
-                                            fontFamily = serif,
-                                            fontSize = lineFs,
-                                            color = Color.Unspecified,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            textAlign = TextAlign.Start,
-                                            modifier = Modifier.clickable(
-                                                interactionSource = noIndication,
-                                                indication = null
-                                            ) {
-                                                onWordTap(
-                                                    wm.ref.surah,
-                                                    wm.ref.ayah,
-                                                    wm.ref.word - 1
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
                             }
                         }
                     }

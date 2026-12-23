@@ -130,8 +130,7 @@ internal fun MadinahPager(
         }
     }
 
-    // Prefetch only nearby pages. A new swipe cancels obsolete prefetch work.
-    // MadinahPack will own and coalesce the actual page-loading jobs.
+    // Prefetch nearby pages only. Page loads are coalesced by MadinahPack.
     LaunchedEffect(pagerState, tajweed, pageFontOn) {
         if (pageFontOn) {
             snapshotFlow { pagerState.currentPage }
@@ -156,8 +155,6 @@ internal fun MadinahPager(
         ) { pageIndex ->
             val page = pageIndex + 1
 
-            // Keep one UI state per page. Tajweed mode changes rendering,
-            // not the identity of the underlying page pack.
             var pack by remember(page) {
                 mutableStateOf(
                     if (pageFontOn) {
@@ -172,34 +169,54 @@ internal fun MadinahPager(
                 mutableStateOf(pageFontOn && pack == null)
             }
 
-            LaunchedEffect(page, tajweed, pageFontOn) {
+            var pageLoadFailed by remember(page) {
+                mutableStateOf(false)
+            }
+
+            var retryCount by remember(page) {
+                mutableIntStateOf(0)
+            }
+
+            LaunchedEffect(
+                page,
+                tajweed,
+                pageFontOn,
+                retryCount
+            ) {
                 if (!pageFontOn) {
                     pack = null
                     loadingPack = false
-                    return@LaunchedEffect
-                }
-
-                val cached = madinahPack.peek(page, tajweed)
-
-                if (cached != null) {
-                    pack = cached
-                    loadingPack = false
+                    pageLoadFailed = false
                     return@LaunchedEffect
                 }
 
                 loadingPack = true
+                pageLoadFailed = false
 
-                val loaded = madinahPack.ensure(page, tajweed)
+                val cached = madinahPack.peek(page, tajweed)
 
-                val valid = loaded != null &&
+                val candidate = cached ?: madinahPack.ensure(
+                    page,
+                    tajweed
+                )
+
+                val valid = candidate != null &&
+                    candidate.page == page &&
                     madinahPack.integrityOk(
-                        loaded,
+                        candidate,
                         page,
                         layout,
                         index
                     )
 
-                pack = if (valid) loaded else null
+                if (valid) {
+                    pack = candidate
+                } else {
+                    pack = null
+                    pageLoadFailed = true
+                    madinahPack.invalidatePage(page)
+                }
+
                 loadingPack = false
             }
 
@@ -259,38 +276,31 @@ internal fun MadinahPager(
                 }
 
                 Box(Modifier.weight(1f)) {
-                    Box(Modifier.fillMaxSize()) {
-                        MadinahPageView(
-                            page = page,
-                            index = index,
-                            layout = layout,
-                            surahs = surahs,
-                            language = language,
-                            pack = pack,
-                            ornamentFonts = ornamentFonts,
-                            tajweed = tajweed,
-                            tajweedRepo = tajweedRepo,
-                            playingAyahKey = playingKey,
-                            activeWord0 = if (playback.wordSync) {
-                                playback.activeWord
-                            } else {
-                                -1
-                            },
-                            activeColor = highlight,
-                            ayahTints = tints,
-                            onWordTap = onWordTap
-                        )
-
-                        if (loadingPack && pack == null) {
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(8.dp)
-                                    .size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
-                    }
+                    MadinahPageView(
+                        page = page,
+                        index = index,
+                        layout = layout,
+                        surahs = surahs,
+                        language = language,
+                        pack = pack,
+                        ornamentFonts = ornamentFonts,
+                        tajweed = tajweed,
+                        tajweedRepo = tajweedRepo,
+                        playingAyahKey = playingKey,
+                        activeWord0 = if (playback.wordSync) {
+                            playback.activeWord
+                        } else {
+                            -1
+                        },
+                        activeColor = highlight,
+                        ayahTints = tints,
+                        loading = loadingPack,
+                        loadFailed = pageLoadFailed,
+                        onRetry = {
+                            retryCount++
+                        },
+                        onWordTap = onWordTap
+                    )
                 }
 
                 Text(
