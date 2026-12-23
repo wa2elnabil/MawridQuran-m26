@@ -1,14 +1,5 @@
 package com.mawrid.quran.data.prefs
 
-/**
- * DataStore preferences: language, theme, reader mode, reciter, playback,
- * last page/surah/ayah, and UI chrome flags.
- *
- * The Madinah glyph/font URL preferences below are retained only so existing
- * installations and callers remain source/data compatible. QPC V4 rendering
- * now uses fixed, versioned sources in MadinahPack and does not read these URLs.
- */
-
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -64,16 +55,31 @@ class UserPrefsStore(private val context: Context) {
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
+
+        // Translation preferences.
         val TRANSLATION_ON = booleanPreferencesKey("translation_on")
         val TRANSLATION_ID = intPreferencesKey("translation_id")
+        val FAVORITE_TRANSLATION_IDS =
+            stringPreferencesKey("favorite_translation_ids")
+
+        // Tafsir preferences.
+        val SELECTED_TAFSIR_ID = stringPreferencesKey("selected_tafsir_id")
+        val FAVORITE_TAFSIR_IDS =
+            stringPreferencesKey("favorite_tafsir_ids")
 
         // Legacy keys: intentionally retained; QPC V4 MadinahPack ignores them.
         val GLYPH_URL = stringPreferencesKey("madinah_glyph_url_v3")
         val PAGE_FONT_ON = booleanPreferencesKey("page_font_on")
+
         /** ask | yes | no — user must opt in before page fonts download. */
-        val PAGE_FONTS_CONSENT = stringPreferencesKey("page_fonts_consent")
-        val FONT_COLOR_URL = stringPreferencesKey("madinah_font_color_url_v3")
-        val FONT_PLAIN_URL = stringPreferencesKey("madinah_font_plain_url_v3")
+        val PAGE_FONTS_CONSENT =
+            stringPreferencesKey("page_fonts_consent")
+
+        val FONT_COLOR_URL =
+            stringPreferencesKey("madinah_font_color_url_v3")
+
+        val FONT_PLAIN_URL =
+            stringPreferencesKey("madinah_font_plain_url_v3")
     }
 
     /**
@@ -114,7 +120,9 @@ class UserPrefsStore(private val context: Context) {
         data.map { it[Keys.RECITER_ID] ?: Reciter.ALL.first().id }
 
     val playbackSpeed: Flow<Float> =
-        data.map { (it[Keys.PLAYBACK_SPEED] ?: 1.0f).coerceIn(0.5f, 2.0f) }
+        data.map {
+            (it[Keys.PLAYBACK_SPEED] ?: 1.0f).coerceIn(0.5f, 2.0f)
+        }
 
     val lastPage: Flow<Int> =
         data.map { (it[Keys.LAST_PAGE] ?: 1).coerceAtLeast(1) }
@@ -133,15 +141,19 @@ class UserPrefsStore(private val context: Context) {
      */
     val lastPosition: Flow<LastPosition?> =
         data.map { preferences ->
-            if (preferences.contains(Keys.LAST_PAGE) &&
+            if (
+                preferences.contains(Keys.LAST_PAGE) &&
                 preferences.contains(Keys.LAST_SURAH) &&
-                preferences.contains(Keys.LAST_AYAH)) {
+                preferences.contains(Keys.LAST_AYAH)
+            ) {
                 LastPosition(
                     page = preferences[Keys.LAST_PAGE]?.coerceAtLeast(1) ?: 1,
                     surah = preferences[Keys.LAST_SURAH]?.coerceIn(1, 114) ?: 1,
                     ayah = preferences[Keys.LAST_AYAH]?.coerceAtLeast(1) ?: 1
                 )
-            } else null
+            } else {
+                null
+            }
         }
 
     val fontSizeSp: Flow<Float> =
@@ -154,7 +166,8 @@ class UserPrefsStore(private val context: Context) {
         data.map { it[Keys.TAJWEED] ?: true }
 
     /**
-     * Page-font consent: "ask" (default), "yes" (download + use), "no" (Unicode only).
+     * Page-font consent:
+     * "ask" (default), "yes" (download + use), "no" (Unicode only).
      */
     val pageFontsConsent: Flow<String> =
         data.map {
@@ -186,12 +199,53 @@ class UserPrefsStore(private val context: Context) {
     val repeatPauseMs: Flow<Int> =
         data.map { (it[Keys.REPEAT_PAUSE_MS] ?: 0).coerceAtLeast(0) }
 
+    // -------------------------------------------------------------------------
+    // Translations
+    // -------------------------------------------------------------------------
+
     /** Translations are OFF by default. */
     val translationOn: Flow<Boolean> =
         data.map { it[Keys.TRANSLATION_ON] ?: false }
 
     val translationId: Flow<Int> =
         data.map { it[Keys.TRANSLATION_ID] ?: DEFAULT_TRANSLATION }
+
+    /**
+     * User's favourite translation IDs.
+     *
+     * Stored as comma-separated integer IDs.
+     */
+    val favoriteTranslationIds: Flow<Set<Int>> =
+        data.map { preferences ->
+            parseIntSet(preferences[Keys.FAVORITE_TRANSLATION_IDS])
+        }
+
+    // -------------------------------------------------------------------------
+    // Tafsirs
+    // -------------------------------------------------------------------------
+
+    /**
+     * Currently selected tafsir edition slug.
+     *
+     * Null means the user has not selected a tafsir.
+     */
+    val selectedTafsirId: Flow<String?> =
+        data.map { preferences ->
+            preferences[Keys.SELECTED_TAFSIR_ID]
+                ?.takeIf { it.isNotBlank() }
+        }
+
+    /**
+     * User's favourite tafsir edition slugs.
+     */
+    val favoriteTafsirIds: Flow<Set<String>> =
+        data.map { preferences ->
+            parseStringSet(preferences[Keys.FAVORITE_TAFSIR_IDS])
+        }
+
+    // -------------------------------------------------------------------------
+    // Legacy preferences
+    // -------------------------------------------------------------------------
 
     /** Legacy URL preference; ignored by the QPC V4 renderer. */
     @Deprecated("Legacy preference; QPC V4 sources are fixed in MadinahPack")
@@ -208,20 +262,33 @@ class UserPrefsStore(private val context: Context) {
     val fontPlainUrl: Flow<String> =
         data.map { it[Keys.FONT_PLAIN_URL] ?: DEFAULT_FONT_PLAIN_URL }
 
+
+    // -------------------------------------------------------------------------
+    // General setters
+    // -------------------------------------------------------------------------
+
     suspend fun setLanguage(lang: String) {
-        context.dataStore.edit { it[Keys.LANGUAGE] = lang }
+        context.dataStore.edit {
+            it[Keys.LANGUAGE] = lang
+        }
     }
 
     suspend fun setTheme(theme: AppTheme) {
-        context.dataStore.edit { it[Keys.THEME] = theme.name }
+        context.dataStore.edit {
+            it[Keys.THEME] = theme.name
+        }
     }
 
     suspend fun setReaderMode(mode: ReaderMode) {
-        context.dataStore.edit { it[Keys.READER_MODE] = mode.name }
+        context.dataStore.edit {
+            it[Keys.READER_MODE] = mode.name
+        }
     }
 
     suspend fun setReciterId(id: String) {
-        context.dataStore.edit { it[Keys.RECITER_ID] = id }
+        context.dataStore.edit {
+            it[Keys.RECITER_ID] = id
+        }
     }
 
     suspend fun setPlaybackSpeed(speed: Float) {
@@ -230,7 +297,11 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
-    suspend fun setLastPosition(page: Int, surah: Int, ayah: Int) {
+    suspend fun setLastPosition(
+        page: Int,
+        surah: Int,
+        ayah: Int
+    ) {
         context.dataStore.edit {
             it[Keys.LAST_PAGE] = page.coerceAtLeast(1)
             it[Keys.LAST_SURAH] = surah.coerceIn(1, 114)
@@ -245,11 +316,15 @@ class UserPrefsStore(private val context: Context) {
     }
 
     suspend fun setKeepScreenOn(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
+        context.dataStore.edit {
+            it[Keys.KEEP_SCREEN_ON] = enabled
+        }
     }
 
     suspend fun setTajweedEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.TAJWEED] = enabled }
+        context.dataStore.edit {
+            it[Keys.TAJWEED] = enabled
+        }
     }
 
     suspend fun setPageFontsConsent(value: String) {
@@ -257,22 +332,35 @@ class UserPrefsStore(private val context: Context) {
             "yes", "no" -> value
             else -> "ask"
         }
-        context.dataStore.edit { it[Keys.PAGE_FONTS_CONSENT] = v }
+
+        context.dataStore.edit {
+            it[Keys.PAGE_FONTS_CONSENT] = v
+        }
     }
 
     suspend fun setFollowAlong(v: Boolean) {
-        context.dataStore.edit { it[Keys.FOLLOW_ALONG] = v }
+        context.dataStore.edit {
+            it[Keys.FOLLOW_ALONG] = v
+        }
     }
 
     suspend fun setPlayerVisible(v: Boolean) {
-        context.dataStore.edit { it[Keys.PLAYER_VISIBLE] = v }
+        context.dataStore.edit {
+            it[Keys.PLAYER_VISIBLE] = v
+        }
     }
 
     suspend fun setPlayerExpanded(v: Boolean) {
-        context.dataStore.edit { it[Keys.PLAYER_EXPANDED] = v }
+        context.dataStore.edit {
+            it[Keys.PLAYER_EXPANDED] = v
+        }
     }
 
-    suspend fun setRepeat(scope: RepeatScope, count: Int, pauseMs: Int) {
+    suspend fun setRepeat(
+        scope: RepeatScope,
+        count: Int,
+        pauseMs: Int
+    ) {
         context.dataStore.edit {
             it[Keys.REPEAT_SCOPE] = scope.name
             it[Keys.REPEAT_COUNT] = count.coerceAtLeast(1)
@@ -280,17 +368,108 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
+
+    // -------------------------------------------------------------------------
+    // Translation setters
+    // -------------------------------------------------------------------------
+
     suspend fun setTranslationOn(v: Boolean) {
-        context.dataStore.edit { it[Keys.TRANSLATION_ON] = v }
+        context.dataStore.edit {
+            it[Keys.TRANSLATION_ON] = v
+        }
     }
 
     suspend fun setTranslationId(id: Int) {
-        context.dataStore.edit { it[Keys.TRANSLATION_ID] = id }
+        context.dataStore.edit {
+            it[Keys.TRANSLATION_ID] = id
+        }
     }
+
+    suspend fun setFavoriteTranslationIds(ids: Set<Int>) {
+        context.dataStore.edit {
+            it[Keys.FAVORITE_TRANSLATION_IDS] =
+                ids.filter { id -> id > 0 }
+                    .distinct()
+                    .sorted()
+                    .joinToString(",")
+        }
+    }
+
+    suspend fun toggleFavoriteTranslation(id: Int) {
+        if (id <= 0) return
+
+        context.dataStore.edit { preferences ->
+            val current = parseIntSet(
+                preferences[Keys.FAVORITE_TRANSLATION_IDS]
+            ).toMutableSet()
+
+            if (!current.add(id)) {
+                current.remove(id)
+            }
+
+            preferences[Keys.FAVORITE_TRANSLATION_IDS] =
+                current.sorted().joinToString(",")
+        }
+    }
+
+
+    // -------------------------------------------------------------------------
+    // Tafsir setters
+    // -------------------------------------------------------------------------
+
+    suspend fun setSelectedTafsirId(id: String?) {
+        context.dataStore.edit { preferences ->
+            val normalized = id?.trim()
+
+            if (normalized.isNullOrEmpty()) {
+                preferences.remove(Keys.SELECTED_TAFSIR_ID)
+            } else {
+                preferences[Keys.SELECTED_TAFSIR_ID] = normalized
+            }
+        }
+    }
+
+    suspend fun setFavoriteTafsirIds(ids: Set<String>) {
+        context.dataStore.edit {
+            it[Keys.FAVORITE_TAFSIR_IDS] =
+                ids.map(String::trim)
+                    .filter(String::isNotEmpty)
+                    .distinct()
+                    .sorted()
+                    .joinToString(",")
+        }
+    }
+
+    suspend fun toggleFavoriteTafsir(id: String) {
+        val normalized = id.trim()
+        if (normalized.isEmpty()) return
+
+        context.dataStore.edit { preferences ->
+            val current = parseStringSet(
+                preferences[Keys.FAVORITE_TAFSIR_IDS]
+            ).toMutableSet()
+
+            if (!current.add(normalized)) {
+                current.remove(normalized)
+            }
+
+            preferences[Keys.FAVORITE_TAFSIR_IDS] =
+                current.sorted().joinToString(",")
+        }
+    }
+
+
+    // -------------------------------------------------------------------------
+    // Legacy setter
+    // -------------------------------------------------------------------------
 
     /** Legacy setter retained for source compatibility; QPC V4 rendering ignores these values. */
     @Deprecated("Legacy preference; QPC V4 sources are fixed in MadinahPack")
-    suspend fun setMadinahUrls(glyph: String, color: String, plain: String) {
+    suspend fun setMadinahUrls(
+        glyph: String,
+        color: String,
+        plain: String
+    ) {
         context.dataStore.edit {
             it[Keys.GLYPH_URL] = glyph
             it[Keys.FONT_COLOR_URL] = color
@@ -298,8 +477,29 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
+
+    // -------------------------------------------------------------------------
+    // Parsing helpers
+    // -------------------------------------------------------------------------
+
+    private fun parseIntSet(value: String?): Set<Int> =
+        value.orEmpty()
+            .split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it > 0 }
+            .toSet()
+
+    private fun parseStringSet(value: String?): Set<String> =
+        value.orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+
     companion object {
-        /** Quran.com translation ids offered in Settings. */
+
+        /** Quran.com translation IDs retained for existing settings compatibility. */
         const val TRANSLATION_SAHEEH = 20
         const val TRANSLATION_CLEAR_QURAN = 131
         const val DEFAULT_TRANSLATION = TRANSLATION_SAHEEH
