@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -47,9 +46,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ViewDay
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -161,12 +157,9 @@ fun ReaderScreen(
     val reciterId by prefsStore.reciterId.collectAsState(initial = "husary_murattal")
     val speed by prefsStore.playbackSpeed.collectAsState(initial = 1f)
     val theme by prefsStore.theme.collectAsState(initial = AppTheme.MADINAH_CREAM)
-    val fontsConsent by prefsStore.pageFontsConsent.collectAsState(initial = "ask")
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
-    // Page fonts only after explicit user consent. Until then: Unicode only.
-    val pageFontOn = fontsConsent == "yes"
-    val bulk by madinahPack.bulkProgress.collectAsState()
-    var showFontPrompt by remember { mutableStateOf(false) }
+    // QPC V4 fonts are bundled in the APK and installed automatically offline.
+    val pageFontOn = true
     val follow by prefsStore.followAlong.collectAsState(initial = true)
     val playerVisible by prefsStore.playerVisible.collectAsState(initial = true)
     val playerExpanded by prefsStore.playerExpanded.collectAsState(initial = false)
@@ -174,16 +167,6 @@ fun ReaderScreen(
     val translationId by prefsStore.translationId.collectAsState(initial = UserPrefsStore.DEFAULT_TRANSLATION)
     val keepOn by prefsStore.keepScreenOn.collectAsState(initial = false)
     val playback by audioController.state.collectAsState()
-
-    LaunchedEffect(fontsConsent, mode) {
-        if (fontsConsent == "ask" && mode == ReaderMode.MUSHAF_PAGE) {
-            showFontPrompt = true
-        }
-        // One-time: if all 604 TTFs are already on disk, never re-download.
-        if (fontsConsent == "yes") {
-            madinahPack.warmAllInstalled(tajweed)
-        }
-    }
 
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
 
@@ -338,87 +321,6 @@ fun ReaderScreen(
     val anchorPage = idx?.pageOf(anchorSurah, anchorAyah) ?: 1
     val playingKey =
         if (playback.hasSession) playback.surahId * 1000 + playback.ayahNumber else -1
-
-    
-    if (showFontPrompt && fontsConsent == "ask") {
-        AlertDialog(
-            onDismissRequest = { /* force a choice */ },
-            title = {
-                Text(
-                    if (ar) "خطوط مصحف المدينة" else "Madinah page fonts"
-                )
-            },
-            text = {
-                Text(
-                    if (ar)
-                        "لعرض المصحف بخط صفحات مجمع الملك فهد (١٤٤١هـ) يلزم تنزيل ملفات الخط. بدونها يُعرض النص يونيكود."
-                    else
-                        "To show the King Fahd Complex Madinah 1441 page fonts, download is required. Until then the app shows Unicode text only."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showFontPrompt = false
-                        scope.launch {
-                            prefsStore.setPageFontsConsent("yes")
-                            madinahPack.downloadAll(tajweed) { }
-                            madinahPack.warmAllInstalled(tajweed)
-                        }
-                    }
-                ) {
-                    Text(if (ar) "تنزيل الخطوط" else "Download fonts")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showFontPrompt = false
-                        scope.launch { prefsStore.setPageFontsConsent("no") }
-                    }
-                ) {
-                    Text(if (ar) "يونيكود فقط" else "Unicode only")
-                }
-            }
-        )
-    }
-
-    if (bulk.running) {
-        AlertDialog(
-            onDismissRequest = { },
-            title = {
-                Text(if (ar) "تنزيل خطوط الصفحات" else "Downloading page fonts")
-            },
-            text = {
-                Column {
-                    Text(
-                        if (ar) "${bulk.done} / ${bulk.total}"
-                        else "${bulk.done} / ${bulk.total}"
-                    )
-                    if (bulk.currentPage > 0) {
-                        Text(
-                            if (ar) "الصفحة ${bulk.currentPage}"
-                            else "Page ${bulk.currentPage}"
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = {
-                            if (bulk.total <= 0) 0f
-                            else bulk.done.toFloat() / bulk.total.toFloat()
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { madinahPack.cancelBulk() }
-                ) {
-                    Text(if (ar) "إيقاف" else "Stop")
-                }
-            }
-        )
-    }
 
 Scaffold(topBar = {}) { _ ->
         Box(Modifier.fillMaxSize()) {
@@ -1142,7 +1044,7 @@ private fun MadinahPager(
         ) { i ->
             val page = i + 1
 
-            // Instant path: memory → local disk. Network only if not installed.
+            // Load from memory or local disk; extract the bundled ZIP if needed.
             var pack by remember(page, tajweed) {
                 mutableStateOf(
                     if (!pageFontOn) null
@@ -1211,23 +1113,6 @@ private fun MadinahPager(
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val currentPack = pack
-                        val usingPageFont =
-                            currentPack != null && isCompleteQpcPage(currentPack)
-                        Text(
-                            if (usingPageFont)
-                                tr("Page font", "خط الصفحات")
-                            else
-                                tr("Unicode", "يونيكود"),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (usingPageFont)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.outline,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-
                         Spacer(Modifier.weight(1f))
 
                         Text(
@@ -1530,3 +1415,901 @@ private fun AyahListReader(
         }
     }
 }
+                                else
+                                    anchorSurah
+                            ),
+                            ayahCount = surahs[
+                                if (playback.hasSession)
+                                    playback.surahId
+                                else
+                                    anchorSurah
+                            ]?.ayahCount ?: 1,
+                            currentAyah = if (playback.hasSession)
+                                playback.ayahNumber
+                            else
+                                anchorAyah,
+                            reciterId = reciterId,
+                            expanded = playerExpanded,
+                            repeat = repeat,
+                            followAlong = follow,
+
+                            onPlayPause = {
+                                if (playback.hasSession) {
+                                    audioController.playPause()
+                                } else {
+                                    startPlayback(anchorSurah, anchorAyah)
+                                }
+                            },
+
+                            onPrev = {
+                                if (playback.hasSession) {
+                                    val s = playback.surahId
+                                    val a = playback.ayahNumber
+
+                                    if (a <= 1) {
+                                        if (s > 1) {
+                                            val previousAyah =
+                                                surahs[s - 1]?.ayahCount ?: 1
+                                            startPlayback(s - 1, previousAyah)
+                                            jumpTo(s - 1, previousAyah, flash = false)
+                                        }
+                                    } else {
+                                        audioController.skipAyah(-1)
+                                        jumpTo(s, a - 1, flash = false)
+                                    }
+                                } else if (anchorAyah <= 1 && anchorSurah > 1) {
+                                    val previousAyah =
+                                        surahs[anchorSurah - 1]?.ayahCount ?: 1
+                                    jumpTo(
+                                        anchorSurah - 1,
+                                        previousAyah,
+                                        flash = false
+                                    )
+                                } else {
+                                    jumpTo(
+                                        anchorSurah,
+                                        (anchorAyah - 1).coerceAtLeast(1),
+                                        flash = false
+                                    )
+                                }
+                            },
+
+                            onNext = {
+                                if (playback.hasSession) {
+                                    val s = playback.surahId
+                                    val a = playback.ayahNumber
+                                    val count = surahs[s]?.ayahCount ?: 1
+
+                                    if (a >= count) {
+                                        if (s < 114) {
+                                            startPlayback(s + 1, 1)
+                                            jumpTo(s + 1, 1, flash = false)
+                                        }
+                                    } else {
+                                        audioController.skipAyah(1)
+                                        jumpTo(s, a + 1, flash = false)
+                                    }
+                                } else {
+                                    val count =
+                                        surahs[anchorSurah]?.ayahCount ?: 1
+
+                                    if (anchorAyah >= count && anchorSurah < 114) {
+                                        jumpTo(anchorSurah + 1, 1, flash = false)
+                                    } else {
+                                        jumpTo(
+                                            anchorSurah,
+                                            (anchorAyah + 1).coerceAtMost(count),
+                                            flash = false
+                                        )
+                                    }
+                                }
+                            },
+
+                            onReplay = {
+                                val s = if (playback.hasSession)
+                                    playback.surahId
+                                else
+                                    anchorSurah
+
+                                val a = if (playback.hasSession)
+                                    playback.ayahNumber
+                                else
+                                    anchorAyah
+
+                                startPlayback(s, a)
+                                jumpTo(s, a, flash = false)
+                            },
+
+                            onStop = { audioController.stop() },
+
+                            onToggleExpand = {
+                                scope.launch {
+                                    prefsStore.setPlayerExpanded(!playerExpanded)
+                                }
+                            },
+
+                            onHide = {
+                                scope.launch {
+                                    prefsStore.setPlayerVisible(false)
+                                }
+                            },
+
+                            onReciter = { id ->
+                                scope.launch {
+                                    prefsStore.setReciterId(id)
+                                }
+
+                                if (playback.hasSession && playback.isPlaying) {
+                                    val sur = surahs[playback.surahId]
+                                    if (sur != null) {
+                                        audioController.play(
+                                            PlayRequest(
+                                                playback.surahId,
+                                                surahTitle(playback.surahId),
+                                                sur.ayahCount,
+                                                id,
+                                                playback.ayahNumber,
+                                                repeat,
+                                                speed
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+
+                            onSpeed = { v ->
+                                scope.launch {
+                                    prefsStore.setPlaybackSpeed(v)
+                                }
+                                audioController.setSpeed(v)
+                            },
+
+                            onRepeat = { r ->
+                                scope.launch {
+                                    prefsStore.setRepeat(
+                                        r.scope,
+                                        r.count,
+                                        r.pauseMs
+                                    )
+                                }
+                            },
+
+                            onFollow = { v ->
+                                scope.launch {
+                                    prefsStore.setFollowAlong(v)
+                                }
+                            },
+
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+
+            // The Quran content always reserves the same combined height.
+            // This value is not affected by player visibility, expansion,
+            // or toolbar visibility.
+            val reservedTop = with(density) {
+                if (topChromeHeightPx > 0) {
+                    topChromeHeightPx.toDp()
+                } else {
+                    120.dp
+                }
+            }
+
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = reservedTop)
+            ) {
+                if (showFontSlider && mode == ReaderMode.AYAH_SCROLL) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(num(20), style = MaterialTheme.typography.labelSmall)
+
+                        Slider(
+                            value = fontSize,
+                            onValueChange = { v ->
+                                scope.launch {
+                                    prefsStore.setFontSizeSp(v)
+                                }
+                            },
+                            valueRange = 20f..44f,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Text(num(44), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+
+                if (loadError != null) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            "Unable to load the Quran reader",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            loadError.orEmpty(),
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            "The technical details were written to Logcat under MawridReader.",
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                } else if (idx == null || lay == null) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else if (mode == ReaderMode.MUSHAF_PAGE) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .weight(1f)
+                    ) {
+                        MadinahPager(
+                            index = idx,
+                            layout = lay,
+                            surahs = surahs,
+                            language = language,
+                            startPage = anchorPage,
+                            jumpTick = jumpTick,
+                            anchorSurah = anchorSurah,
+                            anchorAyah = anchorAyah,
+                            tajweed = tajweed,
+                            tajweedRepo = tajweedRepository,
+                            madinahPack = madinahPack,
+                            ornamentFonts = ornamentFonts,
+                            pageFontOn = pageFontOn,
+                            playback = playback,
+                            playingKey = playingKey,
+                            follow = follow,
+                            highlight = highlight,
+                            tints = tints,
+                            onAnchor = { s, a ->
+                                anchorSurah = s
+                                anchorAyah = a
+                            },
+                            onWordTap = { s, a, w ->
+                                sheet = SheetTarget(s, a, w)
+                            }
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .weight(1f)
+                    ) {
+                        AyahListReader(
+                            repository = repository,
+                            index = idx,
+                            surahs = surahs,
+                            language = language,
+                            anchorSurah = anchorSurah,
+                            anchorAyah = anchorAyah,
+                            jumpTick = jumpTick,
+                            fontSizeSp = fontSize,
+                            tajweed = tajweed,
+                            tajweedRepo = tajweedRepository,
+                            playback = playback,
+                            follow = follow,
+                            highlight = highlight,
+                            tints = tints,
+                            translations = translations,
+                            translationOn = translationOn,
+                            onAnchor = { s, a ->
+                                anchorSurah = s
+                                anchorAyah = a
+                            },
+                            onGoSurah = { s ->
+                                jumpTo(s, 1, flash = false)
+                            },
+                            onTap = { s, a, token ->
+                                sheet = SheetTarget(s, a, token)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- sheets -----------------------------------------------------------------------------------
+
+    sheet?.let { t ->
+        val ia = idx?.get(t.surah, t.ayah)
+
+        if (ia != null) {
+            val bookmark by repository
+                .observeBookmark(t.surah, t.ayah)
+                .collectAsState(initial = null)
+
+            val word0 =
+                if (t.token >= 0)
+                    ia.words.tokenToWord.getOrNull(t.token) ?: -1
+                else
+                    -1
+
+            var wordInfo by remember(t.surah, t.ayah, t.token) {
+                mutableStateOf<WordInfo?>(null)
+            }
+
+            var sheetTranslation by remember(t.surah, t.ayah) {
+                mutableStateOf<String?>(null)
+            }
+
+            LaunchedEffect(
+                t.surah,
+                t.ayah,
+                t.token,
+                translationOn,
+                translationId
+            ) {
+                if (word0 >= 0) {
+                    val toks = ia.words.tokensOfWord(word0)
+                    val arabic = if (toks.isEmpty()) "" else ia.wordList[word0]
+                    val m = repository.wordMeanings(t.surah, t.ayah)
+                        .firstOrNull { it.word == word0 + 1 }
+
+                    wordInfo = WordInfo(arabic, m?.gloss, m?.translit)
+                } else {
+                    wordInfo = null
+                }
+
+                sheetTranslation = if (translationOn) {
+                    repository.translationsOfSurah(translationId, t.surah)[t.ayah]
+                } else {
+                    null
+                }
+            }
+
+            AyahSheet(
+                surahName = surahTitle(t.surah),
+                surah = t.surah,
+                ayah = t.ayah,
+                page = ia.ayah.page,
+                juz = ia.ayah.juz,
+                ayahText = ia.text,
+                word = wordInfo,
+                translation = sheetTranslation,
+                bookmark = bookmark,
+
+                onPlayFromHere = {
+                    startPlayback(
+                        t.surah,
+                        t.ayah,
+                        repeat.copy(
+                            scope = if (repeat.scope == RepeatScope.RANGE)
+                                RepeatScope.OFF
+                            else
+                                repeat.scope
+                        )
+                    )
+                    sheet = null
+                },
+
+                onPlayOnly = {
+                    startPlayback(
+                        t.surah,
+                        t.ayah,
+                        RepeatSettings(RepeatScope.AYAH, 1, 0)
+                    )
+                    sheet = null
+                },
+
+                onSaveBookmark = { c, n ->
+                    scope.launch {
+                        repository.saveBookmark(t.surah, t.ayah, c, n)
+                    }
+                    sheet = null
+                },
+
+                onRemoveBookmark = {
+                    scope.launch {
+                        repository.removeBookmark(t.surah, t.ayah)
+                    }
+                    sheet = null
+                },
+
+                onCopy = {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    cm.setPrimaryClip(
+                        ClipData.newPlainText("ayah", ia.text)
+                    )
+                    sheet = null
+                },
+
+                onDismiss = { sheet = null }
+            )
+        } else {
+            sheet = null
+        }
+    }
+
+    if (showJump) {
+        JumpSheet(
+            repository = repository,
+            surahs = surahList,
+            onPick = { s, a ->
+                showJump = false
+                jumpTo(s, a)
+            },
+            onDismiss = { showJump = false }
+        )
+    }
+
+    if (showLegend) {
+        TajweedLegendDialog {
+            showLegend = false
+        }
+    }
+}
+
+// ===============================================================================================
+// Madinah 15-line pager
+// ===============================================================================================
+
+@Composable
+private fun MadinahPager(
+    index: QuranIndex,
+    layout: MushafLayout,
+    surahs: Map<Int, SurahEntity>,
+    language: String,
+    startPage: Int,
+    jumpTick: Int,
+    anchorSurah: Int,
+    anchorAyah: Int,
+    tajweed: Boolean,
+    tajweedRepo: TajweedRepository,
+    madinahPack: MadinahPack,
+    ornamentFonts: OrnamentFonts,
+    pageFontOn: Boolean,
+    playback: com.mawrid.quran.domain.model.PlaybackState,
+    playingKey: Int,
+    follow: Boolean,
+    highlight: Color,
+    tints: Map<Int, Color>,
+    onAnchor: (Int, Int) -> Unit,
+    onWordTap: (Int, Int, Int) -> Unit
+) {
+    val total = layout.pageCount
+
+    val pagerState = rememberPagerState(
+        initialPage = (startPage - 1).coerceIn(0, total - 1)
+    ) { total }
+
+    LaunchedEffect(jumpTick) {
+        val target =
+            (index.pageOf(anchorSurah, anchorAyah) - 1).coerceIn(0, total - 1)
+
+        if (pagerState.currentPage != target) {
+            pagerState.scrollToPage(target)
+        }
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { p ->
+            if (index.pageOf(anchorSurah, anchorAyah) != p + 1) {
+                index.firstOnPage(p + 1)?.let {
+                    onAnchor(it.surahId, it.ayahNumber)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        follow,
+        anchorSurah
+    ) {
+        if (follow && playback.isPlaying && playback.surahId == anchorSurah) {
+            val p = index.pageOf(playback.surahId, playback.ayahNumber) - 1
+
+            if (p != pagerState.currentPage && !pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage(p)
+            }
+
+            onAnchor(playback.surahId, playback.ayahNumber)
+        }
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        HorizontalPager(
+            state = pagerState,
+            reverseLayout = true,
+            beyondViewportPageCount = 5,
+            modifier = Modifier.fillMaxSize()
+        ) { i ->
+            val page = i + 1
+
+            // QPC V4 font and glyph data are loaded asynchronously.
+            var pack by remember(page, tajweed) {
+                mutableStateOf(
+                    if (!pageFontOn) null
+                    else madinahPack.peek(page, tajweed)
+                )
+            }
+            var loadingPack by remember(page, tajweed) {
+                mutableStateOf(pageFontOn && pack == null)
+            }
+
+            LaunchedEffect(pagerState, tajweed, pageFontOn) {
+                if (!pageFontOn) return@LaunchedEffect
+                snapshotFlow { pagerState.currentPage }.collect { p ->
+                    madinahPack.prefetchAround(p + 1, tajweed, radius = 8)
+                }
+            }
+
+            LaunchedEffect(page, tajweed, pageFontOn) {
+                if (!pageFontOn) {
+                    pack = null
+                    loadingPack = false
+                    return@LaunchedEffect
+                }
+                if (pack != null) {
+                    loadingPack = false
+                    madinahPack.prefetchAround(page, tajweed, radius = 8)
+                    return@LaunchedEffect
+                }
+                loadingPack = true
+                val raw = madinahPack.ensure(page, tajweed)
+                val ok = raw != null &&
+                    madinahPack.integrityOk(raw, page, layout, index)
+                pack = if (ok) raw else null
+                loadingPack = false
+                madinahPack.prefetchAround(page, tajweed, radius = 8)
+            }
+
+            val first = index.firstOnPage(page)
+
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides
+                        if (language == "ar") LayoutDirection.Rtl
+                        else LayoutDirection.Ltr
+                ) {
+                    val sName = first?.let {
+                        surahs[it.surahId]?.let { s ->
+                            if (language == "ar") s.nameAr else s.nameEn
+                        }
+                    }.orEmpty()
+
+                    val jz = first?.juz ?: 0
+
+                    val hz = first?.let {
+                        index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
+                    } ?: 0
+
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(Modifier.weight(1f))
+
+                        Text(
+                            if (language == "ar") {
+                                "$sName  ·  صفحة ${num(page)}  ·  جزء ${num(jz)}  ·  حزب ${num(hz)}"
+                            } else {
+                                "$sName · ${tr("Page", "صفحة")} ${num(page)} · " +
+                                    "${tr("Juz", "جزء")} ${num(jz)} · " +
+                                    "${tr("Hizb", "حزب")} ${num(hz)}"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                Box(Modifier.weight(1f)) {
+                    Box(Modifier.fillMaxSize()) {
+                        MadinahPageView(
+                            page = page,
+                            index = index,
+                            layout = layout,
+                            surahs = surahs,
+                            language = language,
+                            pack = pack,
+                            ornamentFonts = ornamentFonts,
+                            tajweed = tajweed,
+                            tajweedRepo = tajweedRepo,
+                            playingAyahKey = playingKey,
+                            activeWord0 = if (playback.wordSync)
+                                playback.activeWord
+                            else
+                                -1,
+                            activeColor = highlight,
+                            ayahTints = tints,
+                            onWordTap = onWordTap
+                        )
+
+                        if (loadingPack && pack == null) {
+                            CircularProgressIndicator(
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                                    .size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    num(page),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    fontFamily = QuranTextFont,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+// ===============================================================================================
+// Simple ayah list mushaf
+// ===============================================================================================
+
+@Composable
+private fun AyahListReader(
+    repository: QuranRepository,
+    index: QuranIndex,
+    surahs: Map<Int, SurahEntity>,
+    language: String,
+    anchorSurah: Int,
+    anchorAyah: Int,
+    jumpTick: Int,
+    fontSizeSp: Float,
+    tajweed: Boolean,
+    tajweedRepo: TajweedRepository,
+    playback: com.mawrid.quran.domain.model.PlaybackState,
+    follow: Boolean,
+    highlight: Color,
+    tints: Map<Int, Color>,
+    translations: Map<Int, String>,
+    translationOn: Boolean,
+    onAnchor: (Int, Int) -> Unit,
+    onGoSurah: (Int) -> Unit,
+    onTap: (surah: Int, ayah: Int, token: Int) -> Unit
+) {
+    var ayahs by remember {
+        mutableStateOf<List<AyahEntity>>(emptyList())
+    }
+
+    var loadedSurah by remember {
+        mutableIntStateOf(-1)
+    }
+
+    LaunchedEffect(anchorSurah) {
+        if (anchorSurah != loadedSurah) {
+            ayahs = repository.getAyahsBySurah(anchorSurah)
+            loadedSurah = anchorSurah
+        }
+    }
+
+    val listState = rememberLazyListState()
+    val listBg = MaterialTheme.colorScheme.background
+
+    val colorOf = remember(listBg) {
+        { rule: String ->
+            com.mawrid.quran.data.tajweed.readableTajweed(rule, listBg)
+        }
+    }
+
+    LaunchedEffect(loadedSurah, ayahs, jumpTick) {
+        if (ayahs.isEmpty() || loadedSurah != anchorSurah) {
+            return@LaunchedEffect
+        }
+
+        val i = ayahs.indexOfFirst {
+            it.ayahNumber == anchorAyah
+        }
+
+        if (i >= 0) {
+            listState.scrollToItem(i + 1)
+        }
+    }
+
+    LaunchedEffect(ayahs) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex
+        }.collect { vi ->
+            val a = ayahs.getOrNull((vi - 1).coerceAtLeast(0))
+                ?: return@collect
+
+            if (a.surahId == anchorSurah && a.ayahNumber != anchorAyah) {
+                onAnchor(a.surahId, a.ayahNumber)
+            }
+        }
+    }
+
+    LaunchedEffect(
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        follow,
+        ayahs
+    ) {
+        if (!follow || !playback.isPlaying) return@LaunchedEffect
+        if (playback.surahId != anchorSurah) return@LaunchedEffect
+
+        val i = ayahs.indexOfFirst {
+            it.ayahNumber == playback.ayahNumber
+        }
+
+        if (i >= 0 && !listState.isScrollInProgress) {
+            listState.animateScrollToItem(i + 1)
+        }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        item {
+            SurahHeaderDecoration(
+                name = surahs[anchorSurah]?.let {
+                    if (language == "ar") it.nameAr else it.nameEn
+                } ?: "$anchorSurah",
+                arName = surahs[anchorSurah]?.nameAr.orEmpty(),
+                surahNumber = anchorSurah,
+                language = language,
+                basmala = if (anchorSurah != 1 && anchorSurah != 9)
+                    index.get(1, 1)?.text
+                else
+                    null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+            )
+        }
+
+        itemsIndexed(
+            ayahs,
+            key = { _, a -> a.id }
+        ) { _, ayah ->
+            val ia = index.get(ayah.surahId, ayah.ayahNumber)
+                ?: return@itemsIndexed
+
+            val key = ayah.surahId * 1000 + ayah.ayahNumber
+
+            val isPlaying =
+                playback.hasSession &&
+                    playback.surahId == ayah.surahId &&
+                    playback.ayahNumber == ayah.ayahNumber
+
+            val activeWord =
+                if (isPlaying && playback.wordSync)
+                    playback.activeWord
+                else
+                    -1
+
+            val marker = MaterialTheme.colorScheme.primary
+
+            val annotated = remember(
+                key,
+                tajweed,
+                activeWord,
+                highlight,
+                fontSizeSp,
+                marker,
+                colorOf
+            ) {
+                buildAyahText(
+                    ia.text,
+                    ia.words,
+                    tajweedRepo.spansFor(ia),
+                    tajweed,
+                    activeWord,
+                    highlight,
+                    ayah.ayahNumber,
+                    marker,
+                    fontSizeSp,
+                    colorOf
+                )
+            }
+
+            val bg = when {
+                isPlaying -> highlight.copy(alpha = highlight.alpha * 0.35f)
+                else -> tints[key] ?: Color.Transparent
+            }
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(bg)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                AyahArabicText(
+                    annotated = annotated,
+                    words = ia.words,
+                    fontSize = fontSizeSp.sp,
+                    onWordTap = { tok ->
+                        onTap(ayah.surahId, ayah.ayahNumber, tok)
+                    },
+                    onLongPress = {
+                        onTap(ayah.surahId, ayah.ayahNumber, -1)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (translationOn) {
+                    translations[ayah.ayahNumber]?.let { t ->
+                        Text(
+                            t,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            // Visual order: under RTL the first child is on the right.
+            // Right = next surah, left = previous surah (matches Arabic player).
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (anchorSurah < 114) {
+                            onGoSurah(anchorSurah + 1)
+                        }
+                    },
+                    enabled = anchorSurah < 114
+                ) {
+                    Text(tr("Next surah", "السورة التالية"))
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        if (anchorSurah > 1) {
+                            onGoSurah(anchorSurah - 1)
+                        }
+                    },
+                    enabled = anchorSurah > 1
+                ) {
+                    Text(tr("Previous surah", "السورة السابقة"))
+                }
+            }
+        }
+    }
+}        

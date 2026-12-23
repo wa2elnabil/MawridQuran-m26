@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.data.mushaf
 
 import android.content.Context
@@ -240,7 +239,7 @@ class MadinahPack(
         metadataCache = null
         _bulk.value = BulkProgress()
     }
-
+    
     fun invalidateCache() {
         cache.evictAll()
         metadataCache = null
@@ -507,7 +506,6 @@ class MadinahPack(
             pauseFlag.set(false)
         }
     }
-
     private suspend fun installFontsFromAssets(
         onPage: (Int, Int) -> Unit = { _, _ -> },
         isActive: () -> Boolean = { true }
@@ -831,7 +829,6 @@ class MadinahPack(
             lines = linesByPage
         )
     }
-
     private fun load(
         page: Int,
         colored: Boolean,
@@ -980,4 +977,4 @@ class MadinahPack(
             basmala = emptyList()
         )
     }
-}
+}    
