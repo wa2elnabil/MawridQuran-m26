@@ -11,9 +11,11 @@ import java.io.IOException
 /**
  * Creates theme-aware QPC V4 fonts.
  *
- * Monochrome mode replaces every CPAL color.
+ * Monochrome mode replaces every CPAL color and makes every palette
+ * entry fully opaque, ensuring ayah-number ornaments remain readable.
+ *
  * Tajweed mode replaces only very dark, near-neutral colors,
- * preserving the actual Tajweed color palette.
+ * preserving the original Tajweed color palette and alpha values.
  */
 internal object QpcFontPalette {
 
@@ -98,8 +100,11 @@ internal object QpcFontPalette {
             val directory = fontFile.parentFile
                 ?: throw IOException("QPC font directory is unavailable")
 
+            // Use a new filename for the opaque monochrome version.
+            // This prevents old generated fonts with translucent
+            // ayah-number glyphs from being reused.
             val suffix = if (monochrome) {
-                "mono"
+                "mono-opaque"
             } else {
                 "tajweed"
             }
@@ -167,10 +172,11 @@ internal object QpcFontPalette {
      * CPAL color records use BGRA byte order.
      *
      * monochrome=true:
-     *     Replace every color record.
+     *     Replace every color record and force full opacity.
      *
      * monochrome=false:
      *     Replace only very dark neutral colors.
+     *     Preserve original alpha and chromatic Tajweed colors.
      */
     private fun patchCpal(
         source: ByteArray,
@@ -319,7 +325,12 @@ internal object QpcFontPalette {
                 bytes[offset] = targetBlue
                 bytes[offset + 1] = targetGreen
                 bytes[offset + 2] = targetRed
-                // Preserve the original alpha channel.
+
+                if (monochrome) {
+                    // CPAL uses BGRA. The fourth byte is alpha.
+                    // Make monochrome glyph layers fully opaque.
+                    bytes[offset + 3] = 0xFF.toByte()
+                }
             }
         }
 
@@ -377,21 +388,21 @@ internal object QpcFontPalette {
      *
      * Chromatic colors are deliberately excluded, even when dark.
      */
-	private fun isDarkNeutral(
-	    red: Int,
-	    green: Int,
-	    blue: Int
-	): Boolean {
-	    val maximum = maxOf(red, green, blue)
-	    val minimum = minOf(red, green, blue)
-	
-	    val luminance =
-	        (red * 299 + green * 587 + blue * 114) / 1000
-	
-	    val saturation = maximum - minimum
-	
-	    return luminance <= 150 && saturation <= 28
-	}
+    private fun isDarkNeutral(
+        red: Int,
+        green: Int,
+        blue: Int
+    ): Boolean {
+        val maximum = maxOf(red, green, blue)
+        val minimum = minOf(red, green, blue)
+
+        val luminance =
+            (red * 299 + green * 587 + blue * 114) / 1000
+
+        val saturation = maximum - minimum
+
+        return luminance <= 150 && saturation <= 28
+    }
 
     private fun checksum(
         bytes: ByteArray,
