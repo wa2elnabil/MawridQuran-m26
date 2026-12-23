@@ -2,9 +2,6 @@
 package com.mawrid.quran.ui.screens.reader
 
 import android.graphics.Typeface
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.TextView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,7 +33,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
-import com.mawrid.quran.data.mushaf.GlyphWord
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.PagePack
@@ -396,32 +393,25 @@ private fun GlyphPage(
                                     ).coerceAtLeast(1f)
 
                                     AndroidView(
-                                        factory = { ctx ->
-                                            TextView(ctx).apply {
-                                                textDirection =
-                                                    TextView.TEXT_DIRECTION_RTL
-                                                textAlignment =
-                                                    TextView.TEXT_ALIGNMENT_CENTER
-                                                gravity = Gravity.CENTER
-                                                includeFontPadding = false
-                                                maxLines = 1
-                                                isSingleLine = true
-                                                setPadding(0, 0, 0, 0)
-                                            }
-                                        },
-                                        update = { tv ->
-                                            tv.typeface = basmalaTypeface
-                                            tv.text = basmalaText
-                                            tv.setTextSize(
-                                                TypedValue.COMPLEX_UNIT_PX,
-                                                basmalaTextPx
+                                        factory = { ctx -> QpcLineView(ctx) },
+                                        update = { view ->
+                                            view.bind(
+                                                text = basmalaText,
+                                                face = basmalaTypeface,
+                                                textPx = basmalaTextPx,
+                                                scaleX = 1f,
+                                                color = android.graphics.Color.argb(
+                                                    255,
+                                                    (onBg.red * 255).toInt(),
+                                                    (onBg.green * 255).toInt(),
+                                                    (onBg.blue * 255).toInt()
+                                                ),
+                                                onTapOffset = null
                                             )
-                                            tv.gravity = Gravity.CENTER
-                                            tv.textAlignment =
-                                                TextView.TEXT_ALIGNMENT_CENTER
-                                            tv.includeFontPadding = false
                                         },
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .wrapContentHeight(unbounded = true)
                                     )
                                 } else {
                                     Text(
@@ -439,191 +429,61 @@ private fun GlyphPage(
                             }
 
                             "text" -> {
+                                val foregroundArgb = android.graphics.Color.argb(
+                                    255,
+                                    (onBg.red * 255).toInt().coerceIn(0, 255),
+                                    (onBg.green * 255).toInt().coerceIn(0, 255),
+                                    (onBg.blue * 255).toInt().coerceIn(0, 255)
+                                )
+
+                                // [start, end) of each word; lineText has one space between words
+                                val spanned = android.text.SpannableString(line.lineText)
+                                val ranges = ArrayList<IntRange>(line.words.size)
+                                var pos = 0
+                                for (word in line.words) {
+                                    val end = (pos + word.glyph.length).coerceAtMost(spanned.length)
+                                    ranges.add(pos until end)
+                                    if (
+                                        !word.isMarker && pos < end &&
+                                        word.surah * 1000 + word.ayah == playingAyahKey
+                                    ) {
+                                        spanned.setSpan(
+                                            android.text.style.BackgroundColorSpan(
+                                                if (activeWord0 == word.word - 1) wordArgb else highlightArgb
+                                            ),
+                                            pos,
+                                            end,
+                                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                        )
+                                    }
+                                    pos = end + 1
+                                }
+
+                                val onTap: (Int) -> Unit = { offset ->
+                                    val words = line.words.filterNot { it.isMarker }
+                                    if (words.isNotEmpty()) {
+                                        val hit = ranges.indexOfFirst { offset >= it.first && offset <= it.last + 1 }
+                                        val chosen = line.words.getOrNull(hit)?.takeUnless { it.isMarker }
+                                            ?: words.first()
+                                        onWordTap(chosen.surah, chosen.ayah, chosen.word - 1)
+                                    }
+                                }
+
                                 AndroidView(
-                                    factory = { ctx ->
-                                        TextView(ctx).apply {
-                                            textDirection =
-                                                TextView.TEXT_DIRECTION_RTL
-                                            textAlignment =
-                                                TextView.TEXT_ALIGNMENT_CENTER
-                                            gravity = Gravity.CENTER
-                                            includeFontPadding = false
-                                            maxLines = 1
-                                            isSingleLine = true
-                                            ellipsize = null
-                                            setPadding(0, 0, 0, 0)
-                                        }
-                                    },
-                                    update = { tv ->
-                                        tv.typeface = pack.typeface
-
-                                        tv.gravity = Gravity.CENTER
-                                        tv.textAlignment =
-                                            TextView.TEXT_ALIGNMENT_CENTER
-
-                                        tv.layoutParams =
-                                            android.widget.FrameLayout.LayoutParams(
-                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                                                android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                                            )
-
-                                        tv.setTextSize(
-                                            TypedValue.COMPLEX_UNIT_PX,
-                                            pageTextPx
+                                    factory = { ctx -> QpcLineView(ctx) },
+                                    update = { view ->
+                                        view.bind(
+                                            text = spanned,
+                                            face = pack.typeface,
+                                            textPx = pageTextPx,
+                                            scaleX = 1f,
+                                            color = foregroundArgb,
+                                            onTapOffset = onTap
                                         )
-
-                                        tv.setLineSpacing(0f, 1f)
-                                        tv.includeFontPadding = false
-
-                                        val foregroundArgb =
-                                            android.graphics.Color.argb(
-                                                255,
-                                                (onBg.red * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255),
-                                                (onBg.green * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255),
-                                                (onBg.blue * 255)
-                                                    .toInt()
-                                                    .coerceIn(0, 255)
-                                            )
-
-                                        // Apply the theme foreground in both
-                                        // modes. Do not use a color filter:
-                                        // it can flatten QPC marker glyphs.
-                                        tv.setTextColor(foregroundArgb)
-                                        tv.paint.colorFilter = null
-                                        tv.setLayerType(
-                                            android.view.View.LAYER_TYPE_HARDWARE,
-                                            null
-                                        )
-
-                                        val spanned =
-                                            android.text.SpannableString(
-                                                line.lineText
-                                            )
-
-                                        var pos = 0
-
-                                        line.words.forEachIndexed { wordIndex, word ->
-                                            val end = (
-                                                pos + word.glyph.length
-                                            ).coerceAtMost(spanned.length)
-
-                                            if (
-                                                !word.isMarker &&
-                                                pos < end &&
-                                                word.surah * 1000 + word.ayah ==
-                                                playingAyahKey
-                                            ) {
-                                                spanned.setSpan(
-                                                    android.text.style.BackgroundColorSpan(
-                                                        if (
-                                                            activeWord0 ==
-                                                            word.word - 1
-                                                        ) {
-                                                            wordArgb
-                                                        } else {
-                                                            highlightArgb
-                                                        }
-                                                    ),
-                                                    pos,
-                                                    end,
-                                                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                                )
-                                            }
-
-                                            pos = end
-
-                                            if (wordIndex < line.words.lastIndex) {
-                                                pos = (pos + 1).coerceAtMost(
-                                                    spanned.length
-                                                )
-                                            }
-                                        }
-
-                                        tv.text = spanned
-
-                                        tv.setOnTouchListener { v, event ->
-                                            if (
-                                                event.action ==
-                                                android.view.MotionEvent.ACTION_UP
-                                            ) {
-                                                val textView = v as TextView
-                                                val textLayout = textView.layout
-
-                                                val words =
-                                                    line.words.filterNot {
-                                                        it.isMarker
-                                                    }
-
-                                                if (
-                                                    textLayout != null &&
-                                                    words.isNotEmpty() &&
-                                                    spanned.isNotEmpty()
-                                                ) {
-                                                    val offset =
-                                                        textLayout.getOffsetForHorizontal(
-                                                            0,
-                                                            event.x
-                                                        ).coerceIn(
-                                                            0,
-                                                            spanned.length
-                                                        )
-
-                                                    var cursor = 0
-                                                    var selected: GlyphWord? = null
-
-                                                    for ((wordIndex, word) in
-                                                        line.words.withIndex()
-                                                    ) {
-                                                        val glyphEnd = (
-                                                            cursor + word.glyph.length
-                                                        ).coerceAtMost(
-                                                            spanned.length
-                                                        )
-
-                                                        if (
-                                                            offset in
-                                                            cursor until glyphEnd
-                                                        ) {
-                                                            selected = word
-                                                            break
-                                                        }
-
-                                                        cursor = glyphEnd
-
-                                                        if (
-                                                            wordIndex <
-                                                            line.words.lastIndex
-                                                        ) {
-                                                            cursor = (
-                                                                cursor + 1
-                                                            ).coerceAtMost(
-                                                                spanned.length
-                                                            )
-                                                        }
-                                                    }
-
-                                                    val chosen =
-                                                        selected?.takeUnless {
-                                                            it.isMarker
-                                                        } ?: words.first()
-
-                                                    onWordTap(
-                                                        chosen.surah,
-                                                        chosen.ayah,
-                                                        chosen.word - 1
-                                                    )
-                                                }
-                                            }
-
-                                            false
-                                        }
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .wrapContentHeight(unbounded = true)
                                         .padding(horizontal = 4.dp)
                                 )
                             }

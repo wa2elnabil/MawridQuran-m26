@@ -1,9 +1,6 @@
 package com.mawrid.quran.ui.components
 
 import android.graphics.Typeface
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.TextView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,26 +55,20 @@ fun SurahBanner(
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
             if (ornamentTypeface != null && headerGlyph.isNotEmpty()) {
                 AndroidView(
-                    factory = { ctx ->
-                        TextView(ctx).apply {
-                            textDirection = TextView.TEXT_DIRECTION_RTL
-                            gravity = Gravity.CENTER
-                            includeFontPadding = true
-                            maxLines = 1
-                            isSingleLine = true
-                        }
-                    },
-                    update = { tv ->
-                        tv.typeface = ornamentTypeface
-                        tv.text = headerGlyph
-                        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, hPx * 0.55f)
-                        tv.setTextColor(
-                            android.graphics.Color.argb(
+                    factory = { ctx -> com.mawrid.quran.ui.screens.reader.QpcLineView(ctx) },
+                    update = { view ->
+                        view.bind(
+                            text = headerGlyph,
+                            face = ornamentTypeface,
+                            textPx = hPx * 0.55f,
+                            scaleX = 1f,
+                            color = android.graphics.Color.argb(
                                 255,
                                 (textColor.red * 255).toInt().coerceIn(0, 255),
                                 (textColor.green * 255).toInt().coerceIn(0, 255),
                                 (textColor.blue * 255).toInt().coerceIn(0, 255)
-                            )
+                            ),
+                            onTapOffset = null
                         )
                     },
                     modifier = Modifier.matchParentSize()
