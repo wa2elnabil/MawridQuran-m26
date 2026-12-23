@@ -63,6 +63,7 @@ import com.mawrid.quran.ui.screens.reader.TajweedLegendDialog
 import kotlinx.coroutines.launch
 
 private const val WORK_WORDS = "res_words"
+private const val CATALOGUE_PREVIEW_COUNT = 6
 
 private fun workTrans(id: Int) = "res_trans_$id"
 
@@ -113,6 +114,7 @@ fun SettingsScreen(
     )
 
     var legend by remember { mutableStateOf(false) }
+
     var wordSurahs by remember { mutableIntStateOf(0) }
     var transSurahs by remember { mutableIntStateOf(0) }
     var tafsirSurahs by remember { mutableIntStateOf(0) }
@@ -127,10 +129,15 @@ fun SettingsScreen(
 
     var catalogueLoading by remember { mutableStateOf(true) }
     var catalogueError by remember { mutableStateOf<String?>(null) }
-	val catalogueFallbackError = tr(
-	    "Unable to load the resource catalogue.",
-	    "تعذّر تحميل فهرس المحتوى."
-	)
+
+    var showAllTranslations by remember { mutableStateOf(false) }
+    var showAllTafsirs by remember { mutableStateOf(false) }
+
+    val catalogueFallbackError = tr(
+        "Unable to load the resource catalogue.",
+        "تعذّر تحميل فهرس المحتوى."
+    )
+
     val wordsWork by wm.getWorkInfosForUniqueWorkFlow(WORK_WORDS)
         .collectAsState(initial = emptyList())
 
@@ -164,14 +171,16 @@ fun SettingsScreen(
                 )
 
             tafsirs = StaticContentCatalog.tafsirs()
-                .filter { it.type == ContentResourceType.TAFSIR }
+                .filter {
+                    it.type == ContentResourceType.TAFSIR
+                }
                 .distinctBy { it.id }
                 .sortedWith(
                     compareBy<ContentResource> { it.language }
                         .thenBy { it.name }
                 )
         } catch (error: Exception) {
-			catalogueError = error.message ?: catalogueFallbackError
+            catalogueError = error.message ?: catalogueFallbackError
         } finally {
             catalogueLoading = false
         }
@@ -243,6 +252,41 @@ fun SettingsScreen(
         it.id == selectedTafsirId
     }
 
+    // Selected editions first, then favourites, then the rest.
+    val orderedTranslations = translations.sortedWith(
+        compareBy<ContentResource> {
+            when {
+                it.translationId == translationId -> 0
+                it.translationId in favoriteTranslationIds -> 1
+                else -> 2
+            }
+        }.thenBy { it.language }
+            .thenBy { it.name }
+    )
+
+    val visibleTranslations = if (showAllTranslations) {
+        orderedTranslations
+    } else {
+        orderedTranslations.take(CATALOGUE_PREVIEW_COUNT)
+    }
+
+    val orderedTafsirs = tafsirs.sortedWith(
+        compareBy<ContentResource> {
+            when {
+                it.id == selectedTafsirId -> 0
+                it.id in favoriteTafsirIds -> 1
+                else -> 2
+            }
+        }.thenBy { it.language }
+            .thenBy { it.name }
+    )
+
+    val visibleTafsirs = if (showAllTafsirs) {
+        orderedTafsirs
+    } else {
+        orderedTafsirs.take(CATALOGUE_PREVIEW_COUNT)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -266,17 +310,21 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
 
-            // -------------------------------------------------------------
-            // 1. Language
-            // -------------------------------------------------------------
+            // =============================================================
+            // LANGUAGE
+            // =============================================================
 
-            SectionTitle(stringResource(R.string.language))
+            SectionTitle(
+                tr("Language", "اللغة")
+            )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(
                     selected = language == "en",
                     onClick = {
@@ -284,7 +332,9 @@ fun SettingsScreen(
                             prefsStore.setLanguage("en")
                         }
                     },
-                    label = { Text("English") }
+                    label = {
+                        Text("English")
+                    }
                 )
 
                 FilterChip(
@@ -294,21 +344,26 @@ fun SettingsScreen(
                             prefsStore.setLanguage("ar")
                         }
                     },
-                    label = { Text("العربية") }
+                    label = {
+                        Text("العربية")
+                    }
                 )
             }
 
             Gap()
 
-            // -------------------------------------------------------------
-            // 2. Appearance
-            // -------------------------------------------------------------
+            // =============================================================
+            // APPEARANCE
+            // =============================================================
 
             SectionTitle(
                 tr("Appearance", "المظهر")
             )
 
-            SectionTitle(stringResource(R.string.theme))
+            Text(
+                tr("Theme", "السمة"),
+                style = MaterialTheme.typography.titleSmall
+            )
 
             AppTheme.entries.forEach { appTheme ->
                 Row(
@@ -318,7 +373,8 @@ fun SettingsScreen(
                             scope.launch {
                                 prefsStore.setTheme(appTheme)
                             }
-                        },
+                        }
+                        .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
@@ -354,39 +410,37 @@ fun SettingsScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr(
-                        "Keep screen on while reading",
-                        "إبقاء الشاشة مضاءة أثناء القراءة"
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
 
-                Switch(
-                    checked = keepOn,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            prefsStore.setKeepScreenOn(enabled)
-                        }
+            SettingsSwitch(
+                title = tr(
+                    "Keep screen on while reading",
+                    "إبقاء الشاشة مضاءة أثناء القراءة"
+                ),
+                checked = keepOn,
+                onCheckedChange = { enabled ->
+                    scope.launch {
+                        prefsStore.setKeepScreenOn(enabled)
                     }
-                )
-            }
+                }
+            )
 
             Gap()
 
-            // -------------------------------------------------------------
-            // 3. Reading
-            // -------------------------------------------------------------
+            // =============================================================
+            // READING
+            // =============================================================
 
             SectionTitle(
                 tr("Reading", "القراءة")
             )
 
-            SectionTitle(tr("Mushaf", "المصحف"))
+            Text(
+                tr("Reading mode", "وضع القراءة"),
+                style = MaterialTheme.typography.titleSmall
+            )
 
             ReaderMode.entries.forEach { readerMode ->
                 Row(
@@ -396,7 +450,8 @@ fun SettingsScreen(
                             scope.launch {
                                 prefsStore.setReaderMode(readerMode)
                             }
-                        },
+                        }
+                        .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
@@ -437,19 +492,20 @@ fun SettingsScreen(
 
             Gap()
 
-            // -------------------------------------------------------------
-            // 4. Quran display
-            // -------------------------------------------------------------
+            // =============================================================
+            // QURAN DISPLAY
+            // =============================================================
 
             SectionTitle(
                 tr("Quran display", "عرض القرآن")
             )
 
-            SectionTitle(
+            Text(
                 tr(
-                    "Madinah page rendering",
-                    "عرض صفحات المصحف"
-                )
+                    "Madinah Mushaf rendering",
+                    "عرض صفحات مصحف المدينة"
+                ),
+                style = MaterialTheme.typography.titleSmall
             )
 
             Text(
@@ -461,34 +517,38 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Gap()
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
 
-            SectionTitle(tr("Tajweed", "التجويد"))
+            Text(
+                tr("Tajweed", "التجويد"),
+                style = MaterialTheme.typography.titleSmall
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr("Tajweed colours", "ألوان التجويد"),
-                    modifier = Modifier.weight(1f)
-                )
-
-                Switch(
-                    checked = tajweed,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            prefsStore.setTajweedEnabled(enabled)
-                        }
+            SettingsSwitch(
+                title = tr(
+                    "Tajweed colours",
+                    "ألوان التجويد"
+                ),
+                checked = tajweed,
+                onCheckedChange = { enabled ->
+                    scope.launch {
+                        prefsStore.setTajweedEnabled(enabled)
                     }
-                )
-            }
+                }
+            )
 
             OutlinedButton(
-                onClick = { legend = true }
+                onClick = {
+                    legend = true
+                }
             ) {
                 Text(
-                    tr("Show colour legend", "عرض دليل الألوان")
+                    tr(
+                        "Show colour legend",
+                        "عرض دليل الألوان"
+                    )
                 )
             }
 
@@ -500,43 +560,35 @@ fun SettingsScreen(
 
             Gap()
 
-            // -------------------------------------------------------------
-            // 5. Content
-            // -------------------------------------------------------------
-
-            SectionTitle(
-                tr("Content", "المحتوى")
-            )
-
-            // -------------------------------------------------------------
-            // Translations
-            // -------------------------------------------------------------
+            // =============================================================
+            // TRANSLATIONS
+            // =============================================================
 
             SectionTitle(
                 tr("Translations", "الترجمات")
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr(
-                        "Show under each ayah",
-                        "إظهار تحت كل آية"
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
+            Text(
+                tr(
+                    "Choose the translation displayed with the Quran. Use the star to mark favourite editions.",
+                    "اختر الترجمة التي تظهر مع القرآن. استخدم النجمة لتحديد الإصدارات المفضلة."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
-                Switch(
-                    checked = translationOn,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            prefsStore.setTranslationOn(enabled)
-                        }
+            SettingsSwitch(
+                title = tr(
+                    "Show translation under each ayah",
+                    "إظهار الترجمة تحت كل آية"
+                ),
+                checked = translationOn,
+                onCheckedChange = { enabled ->
+                    scope.launch {
+                        prefsStore.setTranslationOn(enabled)
                     }
-                )
-            }
+                }
+            )
 
             if (catalogueLoading) {
                 LinearProgressIndicator(
@@ -565,6 +617,11 @@ fun SettingsScreen(
                                                 it.translationId != null
                                         }
                                         .distinctBy { it.translationId }
+                                        .sortedWith(
+                                            compareBy<ContentResource> {
+                                                it.language
+                                            }.thenBy { it.name }
+                                        )
 
                                 tafsirs =
                                     StaticContentCatalog.tafsirs()
@@ -572,15 +629,26 @@ fun SettingsScreen(
                                             it.type == ContentResourceType.TAFSIR
                                         }
                                         .distinctBy { it.id }
+                                        .sortedWith(
+                                            compareBy<ContentResource> {
+                                                it.language
+                                            }.thenBy { it.name }
+                                        )
+
+                                showAllTranslations = false
+                                showAllTafsirs = false
                             } catch (error: Exception) {
-								catalogueError = error.message ?: catalogueFallbackError
+                                catalogueError =
+                                    error.message ?: catalogueFallbackError
                             } finally {
                                 catalogueLoading = false
                             }
                         }
                     }
                 ) {
-                    Text(tr("Retry", "إعادة المحاولة"))
+                    Text(
+                        tr("Retry", "إعادة المحاولة")
+                    )
                 }
             }
 
@@ -594,7 +662,27 @@ fun SettingsScreen(
                 )
             }
 
-            translations.forEach { resource ->
+            if (translations.isNotEmpty()) {
+                Text(
+                    tr(
+                        "Your translation editions",
+                        "إصدارات الترجمة"
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
+                Text(
+                    tr(
+                        "Selected and favourite editions appear first.",
+                        "تظهر الإصدارات المحددة والمفضلة أولًا."
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            visibleTranslations.forEach { resource ->
                 val id = resource.translationId ?: return@forEach
                 val selected = translationId == id
                 val favorite = id in favoriteTranslationIds
@@ -621,9 +709,16 @@ fun SettingsScreen(
                                         prefsStore.setTranslationId(id)
                                     }
                                 }
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = 8.dp)
                         ) {
-                            Text(resource.name)
+                            Text(
+                                resource.name,
+                                style = if (selected) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.bodyMedium
+                                }
+                            )
 
                             Text(
                                 buildString {
@@ -636,6 +731,14 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
+                            if (selected) {
+                                Text(
+                                    tr("Currently selected", "محدد حاليًا"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
 
                         Text(
@@ -673,9 +776,25 @@ fun SettingsScreen(
                 }
             }
 
+            if (translations.size > CATALOGUE_PREVIEW_COUNT) {
+                TextButtonRow(
+                    text = if (showAllTranslations) {
+                        tr("Show fewer translations", "عرض ترجمات أقل")
+                    } else {
+                        tr(
+                            "Show all translations (${translations.size})",
+                            "عرض كل الترجمات (${translations.size})"
+                        )
+                    },
+                    onClick = {
+                        showAllTranslations = !showAllTranslations
+                    }
+                )
+            }
+
             selectedTranslation?.let { resource ->
                 Text(
-                    "${tr("Selected", "المحدد")}: ${resource.name}",
+                    "${tr("Selected translation", "الترجمة المحددة")}: ${resource.name}",
                     style = MaterialTheme.typography.bodySmall
                 )
             } ?: Text(
@@ -687,15 +806,26 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.error
             )
 
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+
             Text(
-                "${tr("Downloaded", "منزّل")}: $transSurahs / 114",
+                tr("Offline translation data", "بيانات الترجمة دون اتصال"),
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            Text(
+                "${tr("Downloaded surahs", "السور المنزّلة")}: $transSurahs / 114",
                 style = MaterialTheme.typography.bodySmall
             )
 
             val translationInfo = transWork.firstOrNull()
             WorkProgress(translationInfo)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Button(
                     onClick = {
                         enqueue(
@@ -710,8 +840,8 @@ fun SettingsScreen(
                 ) {
                     Text(
                         tr(
-                            "Download for offline",
-                            "تنزيل للاستخدام دون اتصال"
+                            "Download",
+                            "تنزيل"
                         )
                     )
                 }
@@ -725,24 +855,17 @@ fun SettingsScreen(
                     },
                     enabled = transSurahs > 0
                 ) {
-                    Text(tr("Delete", "حذف"))
+                    Text(
+                        tr("Delete downloaded data", "حذف البيانات المنزّلة")
+                    )
                 }
             }
 
-            Text(
-                tr(
-                    "Translations are stored separately from the Arabic Quran text. A star marks a favourite edition.",
-                    "تُخزَّن الترجمات بشكل منفصل عن النص العربي. النجمة تحدد الإصدار المفضل."
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             Gap()
 
-            // -------------------------------------------------------------
-            // Tafsir
-            // -------------------------------------------------------------
+            // =============================================================
+            // TAFSIR
+            // =============================================================
 
             SectionTitle(
                 tr("Tafsir", "التفسير")
@@ -750,8 +873,8 @@ fun SettingsScreen(
 
             Text(
                 tr(
-                    "Choose a tafsir edition. Select one edition for the reader and use the star to save favourites.",
-                    "اختر إصدارًا للتفسير. حدد إصدارًا واحدًا للقارئ واستخدم النجمة لحفظ المفضلة."
+                    "Choose one tafsir edition for the reader. Use the star to save your favourite editions.",
+                    "اختر إصدارًا واحدًا للتفسير في القارئ. استخدم النجمة لحفظ إصداراتك المفضلة."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -767,7 +890,27 @@ fun SettingsScreen(
                 )
             }
 
-            tafsirs.forEach { resource ->
+            if (tafsirs.isNotEmpty()) {
+                Text(
+                    tr(
+                        "Your tafsir editions",
+                        "إصدارات التفسير"
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
+                Text(
+                    tr(
+                        "Selected and favourite editions appear first.",
+                        "تظهر الإصدارات المحددة والمفضلة أولًا."
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            visibleTafsirs.forEach { resource ->
                 val selected = selectedTafsirId == resource.id
                 val favorite = resource.id in favoriteTafsirIds
 
@@ -793,7 +936,7 @@ fun SettingsScreen(
                                         prefsStore.setSelectedTafsirId(resource.id)
                                     }
                                 }
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = 8.dp)
                         ) {
                             Text(resource.name)
 
@@ -808,6 +951,14 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
+                            if (selected) {
+                                Text(
+                                    tr("Currently selected", "محدد حاليًا"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
 
                         Text(
@@ -845,21 +996,48 @@ fun SettingsScreen(
                 }
             }
 
+            if (tafsirs.size > CATALOGUE_PREVIEW_COUNT) {
+                TextButtonRow(
+                    text = if (showAllTafsirs) {
+                        tr("Show fewer tafsirs", "عرض تفاسير أقل")
+                    } else {
+                        tr(
+                            "Show all tafsirs (${tafsirs.size})",
+                            "عرض كل التفاسير (${tafsirs.size})"
+                        )
+                    },
+                    onClick = {
+                        showAllTafsirs = !showAllTafsirs
+                    }
+                )
+            }
+
             if (selectedTafsir != null) {
                 Text(
-                    "${tr("Selected", "المحدد")}: ${selectedTafsir.name}",
+                    "${tr("Selected tafsir", "التفسير المحدد")}: ${selectedTafsir.name}",
                     style = MaterialTheme.typography.bodySmall
                 )
 
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+
                 Text(
-                    "${tr("Downloaded", "منزّل")}: $tafsirSurahs / 114",
+                    tr("Offline tafsir data", "بيانات التفسير دون اتصال"),
+                    style = MaterialTheme.typography.titleSmall
+                )
+
+                Text(
+                    "${tr("Downloaded surahs", "السور المنزّلة")}: $tafsirSurahs / 114",
                     style = MaterialTheme.typography.bodySmall
                 )
 
                 val tafsirInfo = tafsirWork.firstOrNull()
                 WorkProgress(tafsirInfo)
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = {
                             enqueueTafsir(selectedTafsir.id)
@@ -868,10 +1046,7 @@ fun SettingsScreen(
                             !isRunning(tafsirInfo)
                     ) {
                         Text(
-                            tr(
-                                "Download for offline",
-                                "تنزيل للاستخدام دون اتصال"
-                            )
+                            tr("Download", "تنزيل")
                         )
                     }
 
@@ -884,7 +1059,9 @@ fun SettingsScreen(
                         },
                         enabled = tafsirSurahs > 0
                     ) {
-                        Text(tr("Delete", "حذف"))
+                        Text(
+                            tr("Delete downloaded data", "حذف البيانات المنزّلة")
+                        )
                     }
                 }
             } else {
@@ -899,35 +1076,34 @@ fun SettingsScreen(
 
             Gap()
 
-            // -------------------------------------------------------------
-            // Word meanings
-            // -------------------------------------------------------------
+            // =============================================================
+            // WORD MEANINGS
+            // =============================================================
 
             SectionTitle(
-                tr(
-                    "Word-by-word meanings",
-                    "معاني الكلمات كلمة بكلمة"
-                )
+                tr("Word-by-word meanings", "معاني الكلمات كلمة بكلمة")
             )
 
             Text(
                 tr(
-                    "Tap any word in the reader to see its short gloss. Stored offline.",
-                    "اضغط أي كلمة في القارئ لتظهر ترجمتها المختصرة. تُخزَّن دون اتصال."
+                    "Tap any word in the reader to see its short gloss. The data is stored offline.",
+                    "اضغط أي كلمة في القارئ لتظهر معناها المختصر. تُخزَّن البيانات دون اتصال."
                 ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                "${tr("Downloaded surahs", "السور المنزّلة")}: $wordSurahs / 114",
                 style = MaterialTheme.typography.bodySmall
             )
 
             val wordsInfo = wordsWork.firstOrNull()
-
-            Text(
-                "${tr("Downloaded", "منزّل")}: $wordSurahs / 114",
-                style = MaterialTheme.typography.bodySmall
-            )
-
             WorkProgress(wordsInfo)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Button(
                     onClick = {
                         enqueue(
@@ -938,10 +1114,7 @@ fun SettingsScreen(
                     enabled = wordSurahs < 114 && !isRunning(wordsInfo)
                 ) {
                     Text(
-                        tr(
-                            "Download for offline",
-                            "تنزيل للاستخدام دون اتصال"
-                        )
+                        tr("Download", "تنزيل")
                     )
                 }
 
@@ -954,22 +1127,77 @@ fun SettingsScreen(
                     },
                     enabled = wordSurahs > 0
                 ) {
-                    Text(tr("Delete", "حذف"))
+                    Text(
+                        tr("Delete downloaded data", "حذف البيانات المنزّلة")
+                    )
                 }
             }
 
             Gap()
 
-            // -------------------------------------------------------------
-            // 6. About
-            // -------------------------------------------------------------
+            // =============================================================
+            // ABOUT
+            // =============================================================
+
+            SectionTitle(
+                tr("About", "حول التطبيق")
+            )
 
             Text(
                 stringResource(R.string.about_db_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Spacer(
+                modifier = Modifier.height(16.dp)
+            )
         }
+    }
+}
+
+@Composable
+private fun SettingsSwitch(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f)
+        )
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
+@Composable
+private fun TextButtonRow(
+    text: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
@@ -1014,14 +1242,25 @@ private fun WorkProgress(info: WorkInfo?) {
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text,
-        style = MaterialTheme.typography.titleMedium
+        text = text,
+        modifier = Modifier.padding(
+            top = 12.dp,
+            bottom = 6.dp
+        ),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary
     )
 }
 
 @Composable
 private fun Gap() {
-    Spacer(Modifier.height(14.dp))
+    Spacer(
+        modifier = Modifier.height(10.dp)
+    )
+
     HorizontalDivider()
-    Spacer(Modifier.height(10.dp))
+
+    Spacer(
+        modifier = Modifier.height(6.dp)
+    )
 }

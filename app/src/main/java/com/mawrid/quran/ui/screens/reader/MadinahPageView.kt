@@ -1,7 +1,10 @@
 
 package com.mawrid.quran.ui.screens.reader
 
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.style.ReplacementSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +42,107 @@ import com.mawrid.quran.data.mushaf.PagePack
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.ui.components.SurahBanner
+import com.mawrid.quran.ui.components.num
+import kotlin.math.ceil
+
+/**
+ * Draws ayah numbers independently of the QPC color-font palette.
+ *
+ * This prevents the printed ayah markers from becoming black or
+ * otherwise invisible when the user selects a dark theme or disables
+ * Tajweed colors.
+ */
+private class AyahNumberMarkerSpan(
+    private val label: String,
+    private val markerColor: Int
+) : ReplacementSpan() {
+
+    private fun markerWidth(
+        paint: Paint,
+        text: CharSequence,
+        start: Int,
+        end: Int
+    ): Float {
+        val originalWidth = paint.measureText(text, start, end)
+        return maxOf(originalWidth, paint.textSize * 0.82f)
+    }
+
+    override fun getSize(
+        paint: Paint,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        fm: Paint.FontMetricsInt?
+    ): Int {
+        fm?.set(paint.fontMetricsInt)
+
+        return ceil(
+            markerWidth(paint, text, start, end)
+        ).toInt()
+    }
+
+    override fun draw(
+        canvas: Canvas,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        x: Float,
+        top: Int,
+        y: Float,
+        bottom: Int,
+        paint: Paint
+    ) {
+        val width = markerWidth(paint, text, start, end)
+        val centerX = x + width / 2f
+        val centerY = (top + bottom) / 2f
+
+        val strokeWidth = (paint.textSize * 0.045f)
+            .coerceAtLeast(1f)
+
+        val radius = (
+            minOf(width, paint.textSize * 0.88f) / 2f -
+                strokeWidth
+            ).coerceAtLeast(strokeWidth)
+
+        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = markerColor
+            style = Paint.Style.STROKE
+            this.strokeWidth = strokeWidth
+        }
+
+        canvas.drawCircle(
+            centerX,
+            centerY,
+            radius,
+            circlePaint
+        )
+
+        val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = markerColor
+            style = Paint.Style.FILL
+            typeface = Typeface.create(
+                Typeface.DEFAULT,
+                Typeface.NORMAL
+            )
+            textSize = minOf(
+                paint.textSize * 0.34f,
+                width / (label.length.coerceAtLeast(1) * 0.72f)
+            )
+            textAlign = Paint.Align.CENTER
+        }
+
+        val metrics = digitPaint.fontMetrics
+        val digitBaseline = centerY -
+            (metrics.ascent + metrics.descent) / 2f
+
+        canvas.drawText(
+            label,
+            centerX,
+            digitBaseline,
+            digitPaint
+        )
+    }
+}
 
 /**
  * Reject incomplete QPC pages before rendering.
@@ -142,6 +246,7 @@ fun MadinahPageView(
                     ornamentTf = ornamentTf,
                     ornamentFonts = ornamentFonts,
                     surahs = surahs,
+                    language = language,
                     playingAyahKey = playingAyahKey,
                     activeWord0 = activeWord0,
                     activeColor = activeColor,
@@ -213,6 +318,7 @@ private fun GlyphPage(
     ornamentTf: Typeface?,
     ornamentFonts: OrnamentFonts,
     surahs: Map<Int, SurahEntity>,
+    language: String,
     playingAyahKey: Int,
     activeWord0: Int,
     activeColor: Color,
@@ -221,6 +327,13 @@ private fun GlyphPage(
 ) {
     val density = LocalDensity.current
     val onBg = MaterialTheme.colorScheme.onBackground
+
+    val foregroundArgb = android.graphics.Color.argb(
+        255,
+        (onBg.red * 255).toInt().coerceIn(0, 255),
+        (onBg.green * 255).toInt().coerceIn(0, 255),
+        (onBg.blue * 255).toInt().coerceIn(0, 255)
+    )
 
     val highlightArgb = android.graphics.Color.argb(
         45,
@@ -400,12 +513,7 @@ private fun GlyphPage(
                                                 face = basmalaTypeface,
                                                 textPx = basmalaTextPx,
                                                 scaleX = 1f,
-                                                color = android.graphics.Color.argb(
-                                                    255,
-                                                    (onBg.red * 255).toInt(),
-                                                    (onBg.green * 255).toInt(),
-                                                    (onBg.blue * 255).toInt()
-                                                ),
+                                                color = foregroundArgb,
                                                 onTapOffset = null
                                             )
                                         },
@@ -429,43 +537,88 @@ private fun GlyphPage(
                             }
 
                             "text" -> {
-                                val foregroundArgb = android.graphics.Color.argb(
-                                    255,
-                                    (onBg.red * 255).toInt().coerceIn(0, 255),
-                                    (onBg.green * 255).toInt().coerceIn(0, 255),
-                                    (onBg.blue * 255).toInt().coerceIn(0, 255)
+                                // [start, end) of each word; lineText has one space between words.
+                                val spanned = android.text.SpannableString(
+                                    line.lineText
                                 )
 
-                                // [start, end) of each word; lineText has one space between words
-                                val spanned = android.text.SpannableString(line.lineText)
-                                val ranges = ArrayList<IntRange>(line.words.size)
+                                val ranges = ArrayList<IntRange>(
+                                    line.words.size
+                                )
+
                                 var pos = 0
+
                                 for (word in line.words) {
-                                    val end = (pos + word.glyph.length).coerceAtMost(spanned.length)
+                                    val end = (
+                                        pos + word.glyph.length
+                                    ).coerceAtMost(spanned.length)
+
                                     ranges.add(pos until end)
-                                    if (
-                                        !word.isMarker && pos < end &&
-                                        word.surah * 1000 + word.ayah == playingAyahKey
-                                    ) {
+
+                                    if (word.isMarker && pos < end) {
                                         spanned.setSpan(
-                                            android.text.style.BackgroundColorSpan(
-                                                if (activeWord0 == word.word - 1) wordArgb else highlightArgb
+                                            AyahNumberMarkerSpan(
+												label = if (language.equals("English", ignoreCase = true) ||
+												            language.equals("en", ignoreCase = true)) {
+												    word.ayah.toString()
+												} else {
+												    num(word.ayah)
+												},
+                                                markerColor = foregroundArgb
                                             ),
                                             pos,
                                             end,
                                             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                                         )
                                     }
+
+                                    if (
+                                        !word.isMarker &&
+                                        pos < end &&
+                                        word.surah * 1000 + word.ayah ==
+                                            playingAyahKey
+                                    ) {
+                                        spanned.setSpan(
+                                            android.text.style.BackgroundColorSpan(
+                                                if (
+                                                    activeWord0 ==
+                                                    word.word - 1
+                                                ) {
+                                                    wordArgb
+                                                } else {
+                                                    highlightArgb
+                                                }
+                                            ),
+                                            pos,
+                                            end,
+                                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                        )
+                                    }
+
                                     pos = end + 1
                                 }
 
                                 val onTap: (Int) -> Unit = { offset ->
-                                    val words = line.words.filterNot { it.isMarker }
+                                    val words = line.words.filterNot {
+                                        it.isMarker
+                                    }
+
                                     if (words.isNotEmpty()) {
-                                        val hit = ranges.indexOfFirst { offset >= it.first && offset <= it.last + 1 }
-                                        val chosen = line.words.getOrNull(hit)?.takeUnless { it.isMarker }
+                                        val hit = ranges.indexOfFirst {
+                                            offset >= it.first &&
+                                                offset <= it.last + 1
+                                        }
+
+                                        val chosen = line.words
+                                            .getOrNull(hit)
+                                            ?.takeUnless { it.isMarker }
                                             ?: words.first()
-                                        onWordTap(chosen.surah, chosen.ayah, chosen.word - 1)
+
+                                        onWordTap(
+                                            chosen.surah,
+                                            chosen.ayah,
+                                            chosen.word - 1
+                                        )
                                     }
                                 }
 
