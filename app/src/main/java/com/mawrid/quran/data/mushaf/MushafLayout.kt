@@ -114,6 +114,7 @@ class MushafLayout private constructor(
             context: Context
         ): Map<Int, QpcToken> {
             val result = HashMap<Int, QpcToken>(84000)
+            var markerCount = 0
 
             context.assets.open("qpc/words.csv").bufferedReader(
                 Charsets.UTF_8
@@ -129,8 +130,6 @@ class MushafLayout private constructor(
                 require(header.startsWith("id,location,surah,ayah,word,text")) {
                     "Unexpected QPC words.csv header"
                 }
-
-                var markerCount = 0
 
                 while (iterator.hasNext()) {
                     val row = iterator.next()
