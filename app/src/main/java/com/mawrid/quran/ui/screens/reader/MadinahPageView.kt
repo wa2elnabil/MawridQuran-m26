@@ -269,30 +269,16 @@ private fun GlyphPage(
             textSize = 1f
         }
 
-        val unitHeight = (
-            unitPaint.fontMetrics.descent -
-                unitPaint.fontMetrics.ascent
-            ).coerceAtLeast(0.001f)
-
         val widest = pack.lines
             .filter { it.type == "text" && it.lineText.isNotEmpty() }
             .maxOfOrNull {
                 unitPaint.measureText(it.lineText)
             }?.coerceAtLeast(0.001f) ?: 1f
 
-        val widthLimit = availableTextWidthPx / widest
-        val heightLimit = slotPx * 0.92f / unitHeight
-
-        val fittedTextPx = minOf(
-            widthLimit,
-            heightLimit
-        ).coerceAtLeast(1f)
-
-        val pageTextPx = if (pack.colored) {
+        // Use identical width-based sizing in monochrome and Tajweed modes.
+        // The colour setting must change glyph appearance, not page geometry.
+        val pageTextPx =
             (availableTextWidthPx * 0.985f / widest).coerceAtLeast(1f)
-        } else {
-            fittedTextPx
-        }
 
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl
