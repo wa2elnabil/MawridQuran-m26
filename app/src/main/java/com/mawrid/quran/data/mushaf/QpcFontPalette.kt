@@ -377,17 +377,21 @@ internal object QpcFontPalette {
      *
      * Chromatic colors are deliberately excluded, even when dark.
      */
-    private fun isDarkNeutral(
-        red: Int,
-        green: Int,
-        blue: Int
-    ): Boolean {
-        val maximum = maxOf(red, green, blue)
-        val minimum = minOf(red, green, blue)
-
-        return maximum <= 64 &&
-            maximum - minimum <= 12
-    }
+	private fun isDarkNeutral(
+	    red: Int,
+	    green: Int,
+	    blue: Int
+	): Boolean {
+	    val maximum = maxOf(red, green, blue)
+	    val minimum = minOf(red, green, blue)
+	
+	    val luminance =
+	        (red * 299 + green * 587 + blue * 114) / 1000
+	
+	    val saturation = maximum - minimum
+	
+	    return luminance <= 150 && saturation <= 28
+	}
 
     private fun checksum(
         bytes: ByteArray,

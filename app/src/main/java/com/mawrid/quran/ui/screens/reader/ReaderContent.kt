@@ -531,7 +531,7 @@ internal fun AyahListReader(
                 -1
             }
 
-            val marker = MaterialTheme.colorScheme.primary
+            val marker = MaterialTheme.colorScheme.onBackground
 
             val annotated = remember(
                 key,
