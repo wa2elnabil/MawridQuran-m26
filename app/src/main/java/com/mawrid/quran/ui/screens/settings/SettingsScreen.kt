@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.settings
 
 import androidx.compose.foundation.clickable
@@ -80,27 +81,33 @@ fun SettingsScreen(
     val wm = remember { WorkManager.getInstance(ctx) }
 
     val language by prefsStore.language.collectAsState(initial = "ar")
+
     val theme by prefsStore.theme.collectAsState(
         initial = AppTheme.MADINAH_CREAM
     )
+
     val mode by prefsStore.readerMode.collectAsState(
         initial = ReaderMode.MUSHAF_PAGE
     )
+
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
     val keepOn by prefsStore.keepScreenOn.collectAsState(initial = false)
 
     val translationOn by prefsStore.translationOn.collectAsState(
         initial = false
     )
+
     val translationId by prefsStore.translationId.collectAsState(
         initial = UserPrefsStore.DEFAULT_TRANSLATION
     )
+
     val favoriteTranslationIds by
         prefsStore.favoriteTranslationIds.collectAsState(initial = emptySet())
 
     val selectedTafsirId by prefsStore.selectedTafsirId.collectAsState(
         initial = null
     )
+
     val favoriteTafsirIds by prefsStore.favoriteTafsirIds.collectAsState(
         initial = emptySet()
     )
@@ -113,9 +120,11 @@ fun SettingsScreen(
     var translations by remember {
         mutableStateOf<List<ContentResource>>(emptyList())
     }
+
     var tafsirs by remember {
         mutableStateOf<List<ContentResource>>(emptyList())
     }
+
     var catalogueLoading by remember { mutableStateOf(true) }
     var catalogueError by remember { mutableStateOf<String?>(null) }
 
@@ -160,7 +169,10 @@ fun SettingsScreen(
                 )
         } catch (error: Exception) {
             catalogueError = error.message
-                ?: "Unable to load the resource catalogue."
+                ?: tr(
+                    "Unable to load the resource catalogue.",
+                    "تعذّر تحميل فهرس المحتوى."
+                )
         } finally {
             catalogueLoading = false
         }
@@ -259,9 +271,9 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
 
-            // -----------------------------------------------------------------
-            // Language
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
+            // 1. Language
+            // -------------------------------------------------------------
 
             SectionTitle(stringResource(R.string.language))
 
@@ -289,9 +301,91 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
-            // Reader mode
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
+            // 2. Appearance
+            // -------------------------------------------------------------
+
+            SectionTitle(
+                tr("Appearance", "المظهر")
+            )
+
+            SectionTitle(stringResource(R.string.theme))
+
+            AppTheme.entries.forEach { appTheme ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                prefsStore.setTheme(appTheme)
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = theme == appTheme,
+                        onClick = {
+                            scope.launch {
+                                prefsStore.setTheme(appTheme)
+                            }
+                        }
+                    )
+
+                    Text(
+                        when (appTheme) {
+                            AppTheme.MADINAH_CREAM ->
+                                stringResource(R.string.theme_madinah)
+
+                            AppTheme.CLASSIC_WHITE ->
+                                stringResource(R.string.theme_white)
+
+                            AppTheme.SEPIA ->
+                                stringResource(R.string.theme_sepia)
+
+                            AppTheme.EMERALD_NIGHT ->
+                                stringResource(R.string.theme_emerald)
+
+                            AppTheme.SLATE_DARK ->
+                                stringResource(R.string.theme_slate)
+
+                            AppTheme.AMOLED_BLACK ->
+                                stringResource(R.string.theme_amoled)
+                        }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr(
+                        "Keep screen on while reading",
+                        "إبقاء الشاشة مضاءة أثناء القراءة"
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+
+                Switch(
+                    checked = keepOn,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            prefsStore.setKeepScreenOn(enabled)
+                        }
+                    }
+                )
+            }
+
+            Gap()
+
+            // -------------------------------------------------------------
+            // 3. Reading
+            // -------------------------------------------------------------
+
+            SectionTitle(
+                tr("Reading", "القراءة")
+            )
 
             SectionTitle(tr("Mushaf", "المصحف"))
 
@@ -344,9 +438,13 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
-            // Mushaf rendering
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
+            // 4. Quran display
+            // -------------------------------------------------------------
+
+            SectionTitle(
+                tr("Quran display", "عرض القرآن")
+            )
 
             SectionTitle(
                 tr(
@@ -365,10 +463,6 @@ fun SettingsScreen(
             )
 
             Gap()
-
-            // -----------------------------------------------------------------
-            // Tajweed
-            // -----------------------------------------------------------------
 
             SectionTitle(tr("Tajweed", "التجويد"))
 
@@ -407,15 +501,20 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
-            // Translation catalogue
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
+            // 5. Content
+            // -------------------------------------------------------------
 
             SectionTitle(
-                tr(
-                    "Translations",
-                    "الترجمات"
-                )
+                tr("Content", "المحتوى")
+            )
+
+            // -------------------------------------------------------------
+            // Translations
+            // -------------------------------------------------------------
+
+            SectionTitle(
+                tr("Translations", "الترجمات")
             )
 
             Row(
@@ -462,11 +561,24 @@ fun SettingsScreen(
                             try {
                                 translations =
                                     StaticContentCatalog.translations()
+                                        .filter {
+                                            it.type == ContentResourceType.TRANSLATION &&
+                                                it.translationId != null
+                                        }
+                                        .distinctBy { it.translationId }
+
                                 tafsirs =
                                     StaticContentCatalog.tafsirs()
+                                        .filter {
+                                            it.type == ContentResourceType.TAFSIR
+                                        }
+                                        .distinctBy { it.id }
                             } catch (error: Exception) {
                                 catalogueError = error.message
-                                    ?: "Unable to load the catalogue."
+                                    ?: tr(
+                                        "Unable to load the catalogue.",
+                                        "تعذّر تحميل الفهرس."
+                                    )
                             } finally {
                                 catalogueLoading = false
                             }
@@ -633,15 +745,12 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
-            // Tafsir catalogue
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
+            // Tafsir
+            // -------------------------------------------------------------
 
             SectionTitle(
-                tr(
-                    "Tafsir",
-                    "التفسير"
-                )
+                tr("Tafsir", "التفسير")
             )
 
             Text(
@@ -795,9 +904,9 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
             // Word meanings
-            // -----------------------------------------------------------------
+            // -------------------------------------------------------------
 
             SectionTitle(
                 tr(
@@ -856,83 +965,9 @@ fun SettingsScreen(
 
             Gap()
 
-            // -----------------------------------------------------------------
-            // Theme
-            // -----------------------------------------------------------------
-
-            SectionTitle(stringResource(R.string.theme))
-
-            AppTheme.entries.forEach { appTheme ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            scope.launch {
-                                prefsStore.setTheme(appTheme)
-                            }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = theme == appTheme,
-                        onClick = {
-                            scope.launch {
-                                prefsStore.setTheme(appTheme)
-                            }
-                        }
-                    )
-
-                    Text(
-                        when (appTheme) {
-                            AppTheme.MADINAH_CREAM ->
-                                stringResource(R.string.theme_madinah)
-
-                            AppTheme.CLASSIC_WHITE ->
-                                stringResource(R.string.theme_white)
-
-                            AppTheme.SEPIA ->
-                                stringResource(R.string.theme_sepia)
-
-                            AppTheme.EMERALD_NIGHT ->
-                                stringResource(R.string.theme_emerald)
-
-                            AppTheme.SLATE_DARK ->
-                                stringResource(R.string.theme_slate)
-
-                            AppTheme.AMOLED_BLACK ->
-                                stringResource(R.string.theme_amoled)
-                        }
-                    )
-                }
-            }
-
-            // -----------------------------------------------------------------
-            // Keep screen on
-            // -----------------------------------------------------------------
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    tr(
-                        "Keep screen on while reading",
-                        "إبقاء الشاشة مضاءة أثناء القراءة"
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-
-                Switch(
-                    checked = keepOn,
-                    onCheckedChange = { enabled ->
-                        scope.launch {
-                            prefsStore.setKeepScreenOn(enabled)
-                        }
-                    }
-                )
-            }
-
-            Gap()
+            // -------------------------------------------------------------
+            // 6. About
+            // -------------------------------------------------------------
 
             Text(
                 stringResource(R.string.about_db_note),
@@ -949,6 +984,7 @@ private fun isRunning(info: WorkInfo?): Boolean {
             info.state == WorkInfo.State.ENQUEUED ||
             info.state == WorkInfo.State.BLOCKED
         )
+    )
 }
 
 @Composable
