@@ -1,9 +1,7 @@
+
 package com.mawrid.quran.ui.screens.reader
 
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Typeface
-import android.text.style.ReplacementSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,107 +39,6 @@ import com.mawrid.quran.data.mushaf.PagePack
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.ui.components.SurahBanner
-import com.mawrid.quran.ui.components.num
-import kotlin.math.ceil
-
-/**
- * Draws ayah numbers independently of the QPC color-font palette.
- *
- * This prevents the printed ayah markers from becoming black or
- * otherwise invisible when the user selects a dark theme or disables
- * Tajweed colors.
- */
-private class AyahNumberMarkerSpan(
-    private val label: String,
-    private val markerColor: Int
-) : ReplacementSpan() {
-
-    private fun markerWidth(
-        paint: Paint,
-        text: CharSequence,
-        start: Int,
-        end: Int
-    ): Float {
-        val originalWidth = paint.measureText(text, start, end)
-        return maxOf(originalWidth, paint.textSize * 0.82f)
-    }
-
-    override fun getSize(
-        paint: Paint,
-        text: CharSequence,
-        start: Int,
-        end: Int,
-        fm: Paint.FontMetricsInt?
-    ): Int {
-        fm?.set(paint.fontMetricsInt)
-
-        return ceil(
-            markerWidth(paint, text, start, end)
-        ).toInt()
-    }
-
-    override fun draw(
-        canvas: Canvas,
-        text: CharSequence,
-        start: Int,
-        end: Int,
-        x: Float,
-        top: Int,
-        y: Int,
-        bottom: Int,
-        paint: Paint
-    ) {
-        val width = markerWidth(paint, text, start, end)
-        val centerX = x + width / 2f
-        val centerY = (top + bottom) / 2f
-
-        val strokeWidth = (paint.textSize * 0.045f)
-            .coerceAtLeast(1f)
-
-        val radius = (
-            minOf(width, paint.textSize * 0.88f) / 2f -
-                strokeWidth
-            ).coerceAtLeast(strokeWidth)
-
-        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = markerColor
-            style = Paint.Style.STROKE
-            this.strokeWidth = strokeWidth
-        }
-
-        canvas.drawCircle(
-            centerX,
-            centerY,
-            radius,
-            circlePaint
-        )
-
-        val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = markerColor
-            style = Paint.Style.FILL
-            typeface = Typeface.create(
-                Typeface.DEFAULT,
-                Typeface.NORMAL
-            )
-            textSize = minOf(
-                paint.textSize * 0.34f,
-                width / (label.length.coerceAtLeast(1) * 0.72f)
-            )
-            textAlign = Paint.Align.CENTER
-        }
-
-        val metrics = digitPaint.fontMetrics
-        val digitBaseline = centerY -
-            (metrics.ascent + metrics.descent) / 2f
-
-        canvas.drawText(
-            label,
-            centerX,
-            digitBaseline,
-            digitPaint
-        )
-    }
-}
 
 /**
  * Reject incomplete QPC pages before rendering.
@@ -553,18 +450,6 @@ private fun GlyphPage(
                                     ).coerceAtMost(spanned.length)
 
                                     ranges.add(pos until end)
-
-                                    if (word.isMarker && pos < end) {
-                                        spanned.setSpan(
-                                            AyahNumberMarkerSpan(
-                                                label = num(word.ayah),
-                                                markerColor = foregroundArgb
-                                            ),
-                                            pos,
-                                            end,
-                                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                        )
-                                    }
 
                                     if (
                                         !word.isMarker &&

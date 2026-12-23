@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.BorderStroke
@@ -58,9 +59,13 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 
-class WordInfo(val arabic: String, val gloss: String?, val translit: String?)
+class WordInfo(
+    val arabic: String,
+    val gloss: String?,
+    val translit: String?
+)
 
-/** Tap a word or long-press an ayah: word meaning, play, bookmark colour + private note, translation, copy. */
+/** Tap a word or long-press an ayah: meaning, recitation, tafsir, translation and bookmarks. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AyahSheet(
@@ -72,76 +77,215 @@ fun AyahSheet(
     ayahText: String,
     word: WordInfo?,
     translation: String?,
+    tafsir: String?,
     bookmark: BookmarkEntity?,
     onPlayFromHere: () -> Unit,
     onPlayOnly: () -> Unit,
+    onPlayWord: () -> Unit,
     onSaveBookmark: (color: Int, note: String) -> Unit,
     onRemoveBookmark: () -> Unit,
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var color by remember(bookmark?.id) { mutableIntStateOf(bookmark?.color ?: 0) }
-    var note by remember(bookmark?.id) { mutableStateOf(bookmark?.note.orEmpty()) }
+    var color by remember(bookmark?.id) {
+        mutableIntStateOf(bookmark?.color ?: 0)
+    }
+
+    var note by remember(bookmark?.id) {
+        mutableStateOf(bookmark?.note.orEmpty())
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("$surahName · ${tr("Ayah", "آية")} ${num(ayah)}", style = MaterialTheme.typography.titleLarge)
             Text(
-                "${tr("Page", "صفحة")} ${num(page)} · ${tr("Juz", "جزء")} ${num(juz)} · ${num(surah)}:${num(ayah)}",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary
+                "$surahName · ${tr("Ayah", "آية")} ${num(ayah)}",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Text(
+                "${tr("Page", "صفحة")} ${num(page)} · " +
+                    "${tr("Juz", "جزء")} ${num(juz)} · " +
+                    "${num(surah)}:${num(ayah)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary
             )
 
             if (word != null) {
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(word.arabic, fontSize = 30.sp, fontFamily = QuranTextFont, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        if (!word.gloss.isNullOrBlank()) Text(word.gloss, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                        if (!word.translit.isNullOrBlank()) Text(word.translit, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    Column(
+                        Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            word.arabic,
+                            fontSize = 30.sp,
+                            fontFamily = QuranTextFont,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        if (!word.gloss.isNullOrBlank()) {
+                            Text(
+                                word.gloss,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        if (!word.translit.isNullOrBlank()) {
+                            Text(
+                                word.translit,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
                         if (word.gloss.isNullOrBlank()) {
                             Text(
-                                tr("Word meanings are not downloaded yet (Settings → Word-by-word).", "معاني الكلمات غير منزّلة بعد (الإعدادات ← كلمة بكلمة)."),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                tr(
+                                    "Word meanings are not downloaded yet (Settings → Word-by-word).",
+                                    "معاني الكلمات غير منزّلة بعد (الإعدادات ← كلمة بكلمة)."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onPlayWord,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                tr(
+                                    "Recite this word",
+                                    "استمع إلى هذه الكلمة"
+                                )
                             )
                         }
                     }
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onPlayFromHere, modifier = Modifier.weight(1f)) { Text(tr("Play from here", "تشغيل من هنا")) }
-                OutlinedButton(onClick = onPlayOnly, modifier = Modifier.weight(1f)) { Text(tr("This ayah only", "هذه الآية فقط")) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onPlayFromHere,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(tr("Play from here", "تشغيل من هنا"))
+                }
+
+                OutlinedButton(
+                    onClick = onPlayOnly,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(tr("This ayah only", "هذه الآية فقط"))
+                }
             }
 
             if (!translation.isNullOrBlank()) {
-                Text(tr("Translation", "الترجمة"), style = MaterialTheme.typography.labelLarge)
-                Text(translation, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    tr("Translation", "الترجمة"),
+                    style = MaterialTheme.typography.labelLarge
+                )
+
+                Text(
+                    translation,
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
 
-            Text(tr("Bookmark", "علامة"), style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!tafsir.isNullOrBlank()) {
+                Text(
+                    tr("Tafsir", "التفسير"),
+                    style = MaterialTheme.typography.labelLarge
+                )
+
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = tafsir,
+                        modifier = Modifier.padding(14.dp),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+
+            Text(
+                tr("Bookmark", "علامة"),
+                style = MaterialTheme.typography.labelLarge
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 BookmarkColors.forEachIndexed { i, c ->
                     Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(c)
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(c)
                             .clickable { color = i },
                         contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) { if (color == i) Text("✓", color = androidx.compose.ui.graphics.Color.White) }
+                    ) {
+                        if (color == i) {
+                            Text(
+                                "✓",
+                                color = androidx.compose.ui.graphics.Color.White
+                            )
+                        }
+                    }
                 }
             }
+
             OutlinedTextField(
-                value = note, onValueChange = { note = it },
-                label = { Text(tr("Private note", "ملاحظة خاصة")) },
-                modifier = Modifier.fillMaxWidth(), minLines = 2
+                value = note,
+                onValueChange = { note = it },
+                label = {
+                    Text(tr("Private note", "ملاحظة خاصة"))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onSaveBookmark(color, note.trim()) }, modifier = Modifier.weight(1f)) {
-                    Text(if (bookmark == null) tr("Save bookmark", "حفظ العلامة") else tr("Update", "تحديث"))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        onSaveBookmark(color, note.trim())
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        if (bookmark == null) {
+                            tr("Save bookmark", "حفظ العلامة")
+                        } else {
+                            tr("Update", "تحديث")
+                        }
+                    )
                 }
-                if (bookmark != null) OutlinedButton(onClick = onRemoveBookmark) { Text(tr("Remove", "حذف")) }
+
+                if (bookmark != null) {
+                    OutlinedButton(onClick = onRemoveBookmark) {
+                        Text(tr("Remove", "حذف"))
+                    }
+                }
             }
-            TextButton(onClick = onCopy) { Text(tr("Copy ayah text", "نسخ نص الآية")) }
+
+            TextButton(onClick = onCopy) {
+                Text(tr("Copy ayah text", "نسخ نص الآية"))
+            }
         }
     }
 }
@@ -156,50 +300,146 @@ fun JumpSheet(
     onDismiss: () -> Unit
 ) {
     val ar = LocalAppLanguage.current == "ar"
+
     var tab by remember { mutableIntStateOf(0) }
-    val titles = listOf(tr("Surah", "سورة"), tr("Juz", "جزء"), tr("Hizb", "حزب"), tr("Rub'", "ربع"), tr("Page", "صفحة"))
+
+    val titles = listOf(
+        tr("Surah", "سورة"),
+        tr("Juz", "جزء"),
+        tr("Hizb", "حزب"),
+        tr("Rub'", "ربع"),
+        tr("Page", "صفحة")
+    )
+
     var juz by remember { mutableStateOf<List<NavTarget>>(emptyList()) }
     var hizb by remember { mutableStateOf<List<NavTarget>>(emptyList()) }
     var rub by remember { mutableStateOf<List<NavTarget>>(emptyList()) }
     var pageText by remember { mutableStateOf("") }
+
     val scope = rememberCoroutineScope()
-    val byId = remember(surahs) { surahs.associateBy { it.id } }
+    val byId = remember(surahs) {
+        surahs.associateBy { it.id }
+    }
+
     val lJuz = tr("Juz", "جزء")
     val lHizb = tr("Hizb", "حزب")
     val lPage = tr("p.", "ص")
-    fun name(id: Int) = byId[id]?.let { if (ar) it.nameAr else it.nameEn } ?: digits(id, ar)
+
+    fun name(id: Int) =
+        byId[id]?.let {
+            if (ar) it.nameAr else it.nameEn
+        } ?: digits(id, ar)
 
     LaunchedEffect(Unit) {
-        try { juz = repository.juzTargets(); hizb = repository.hizbTargets(); rub = repository.rubTargets() } catch (_: Throwable) {}
+        try {
+            juz = repository.juzTargets()
+            hizb = repository.hizbTargets()
+            rub = repository.rubTargets()
+        } catch (_: Throwable) {
+        }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 380.dp)) {
-            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                titles.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 380.dp)
+        ) {
+            ScrollableTabRow(
+                selectedTabIndex = tab,
+                edgePadding = 8.dp
+            ) {
+                titles.forEachIndexed { i, title ->
+                    Tab(
+                        selected = tab == i,
+                        onClick = { tab = i },
+                        text = { Text(title) }
+                    )
+                }
             }
+
             when (tab) {
-                0 -> LazyColumn(Modifier.heightIn(max = 520.dp)) {
+                0 -> LazyColumn(
+                    Modifier.heightIn(max = 520.dp)
+                ) {
                     items(surahs, key = { it.id }) { s ->
-                        NavRow(num(s.id), if (ar) s.nameAr else s.nameEn, "${num(s.ayahCount)} ${tr("ayahs", "آية")}") { onPick(s.id, 1) }
+                        NavRow(
+                            num(s.id),
+                            if (ar) s.nameAr else s.nameEn,
+                            "${num(s.ayahCount)} ${tr("ayahs", "آية")}"
+                        ) {
+                            onPick(s.id, 1)
+                        }
                     }
                 }
-                1 -> NavList(juz, { "$lJuz ${digits(it.number, ar)}" }, { "${name(it.surah)} ${digits(it.surah, ar)}:${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}" }, onPick)
-                2 -> NavList(hizb, { "$lHizb ${digits(it.number, ar)}" }, { "${name(it.surah)} ${digits(it.surah, ar)}:${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}" }, onPick)
-                3 -> NavList(rub, {
-                    val h = (it.number - 1) / 4 + 1
-                    val q = (it.number - 1) % 4
-                    "$lHizb ${digits(h, ar)} · ${digits(q + 1, ar)}/${digits(4, ar)}"
-                }, { "${name(it.surah)} ${digits(it.surah, ar)}:${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}" }, onPick)
-                else -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                1 -> NavList(
+                    juz,
+                    { "$lJuz ${digits(it.number, ar)}" },
+                    {
+                        "${name(it.surah)} ${digits(it.surah, ar)}:" +
+                            "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
+                    },
+                    onPick
+                )
+
+                2 -> NavList(
+                    hizb,
+                    { "$lHizb ${digits(it.number, ar)}" },
+                    {
+                        "${name(it.surah)} ${digits(it.surah, ar)}:" +
+                            "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
+                    },
+                    onPick
+                )
+
+                3 -> NavList(
+                    rub,
+                    {
+                        val h = (it.number - 1) / 4 + 1
+                        val q = (it.number - 1) % 4
+                        "$lHizb ${digits(h, ar)} · " +
+                            "${digits(q + 1, ar)}/${digits(4, ar)}"
+                    },
+                    {
+                        "${name(it.surah)} ${digits(it.surah, ar)}:" +
+                            "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
+                    },
+                    onPick
+                )
+
+                else -> Column(
+                    Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     OutlinedTextField(
-                        value = pageText, onValueChange = { pageText = it.filter(Char::isDigit).take(3) },
-                        label = { Text(tr("Page (1–604)", "الصفحة (١–٦٠٤)")) }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                        value = pageText,
+                        onValueChange = {
+                            pageText = it.filter(Char::isDigit).take(3)
+                        },
+                        label = {
+                            Text(tr("Page (1–604)", "الصفحة (١–٦٠٤)"))
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    Button(onClick = {
-                        val p = pageText.toIntOrNull()?.coerceIn(1, 604) ?: return@Button
-                        scope.launch { repository.firstAyahOfPage(p)?.let { onPick(it.surahId, it.ayahNumber) } }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(tr("Go", "اذهب")) }
+
+                    Button(
+                        onClick = {
+                            val p = pageText.toIntOrNull()
+                                ?.coerceIn(1, 604)
+                                ?: return@Button
+
+                            scope.launch {
+                                repository.firstAyahOfPage(p)?.let {
+                                    onPick(it.surahId, it.ayahNumber)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(tr("Go", "اذهب"))
+                    }
                 }
             }
         }
@@ -207,19 +447,57 @@ fun JumpSheet(
 }
 
 @Composable
-private fun NavList(items: List<NavTarget>, title: (NavTarget) -> String, sub: (NavTarget) -> String, onPick: (Int, Int) -> Unit) {
+private fun NavList(
+    items: List<NavTarget>,
+    title: (NavTarget) -> String,
+    sub: (NavTarget) -> String,
+    onPick: (Int, Int) -> Unit
+) {
     LazyColumn(Modifier.heightIn(max = 520.dp)) {
-        items(items, key = { it.number }) { t -> NavRow(num(t.number), title(t), sub(t)) { onPick(t.surah, t.ayah) } }
+        items(items, key = { it.number }) { target ->
+            NavRow(
+                num(target.number),
+                title(target),
+                sub(target)
+            ) {
+                onPick(target.surah, target.ayah)
+            }
+        }
     }
 }
 
 @Composable
-private fun NavRow(num: String, title: String, sub: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text(num, Modifier.width(44.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+private fun NavRow(
+    num: String,
+    title: String,
+    sub: String,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(
+            num,
+            Modifier.width(44.dp),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium
+        )
+
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Text(
+                sub,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
         }
     }
 }
@@ -240,23 +518,44 @@ fun TajweedLegendDialog(onDismiss: () -> Unit) {
         TajweedColors.MaddNecessary to tr("Madd lazim", "المد اللازم"),
         TajweedColors.MaddSukoon to tr("Stop-related madd", "مد السكون")
     )
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close", "إغلاق")) } },
-        title = { Text(tr("Tajweed colours", "ألوان التجويد")) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Close", "إغلاق"))
+            }
+        },
+        title = {
+            Text(tr("Tajweed colours", "ألوان التجويد"))
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rows.forEach { (c, label) ->
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Box(Modifier.size(18.dp).clip(CircleShape).background(c))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rows.forEach { (color, label) ->
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                        )
+
                         Spacer(Modifier.width(12.dp))
                         Text(label)
                     }
                 }
+
                 Text(
-                    tr("Colors come from the Quran Tajweed Engine's precomputed Hafs annotations and are applied directly to the matching Uthmani text.",
-                        "تُطبَّق الألوان مباشرةً على النص العثماني المطابق باستخدام مواضع التجويد المسبقة لمحرك تجويد القرآن."),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    tr(
+                        "Colors come from the Quran Tajweed Engine's precomputed Hafs annotations and are applied directly to the matching Uthmani text.",
+                        "تُطبَّق الألوان مباشرةً على النص العثماني المطابق باستخدام مواضع التجويد المسبقة لمحرك تجويد القرآن."
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

@@ -388,6 +388,187 @@ class AudioController(
 
     // ---- public API ----------------------------------------------------------------------------
 
+    /**
+     * Plays one word using the exact word segment published for this reciter.
+     * No estimated or approximate word timings are used.
+     */
+    fun playWord(request: PlayRequest, wordNumber: Int) {
+        if (released) {
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Audio controller has been released"
+            )
+            return
+        }
+
+        if (wordNumber < 1) {
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Invalid Quran word number"
+            )
+            return
+        }
+
+        val wordRequest = request.copy(
+            repeat = RepeatSettings(RepeatScope.AYAH, 1, 0)
+        ).resolved()
+
+        loadJob?.cancel()
+        pauseJob?.cancel()
+
+        req = wordRequest
+        timing = null
+        chapterMode = false
+        clipStart = 0L
+        playlistAyahs = emptyList()
+        remaining = 1
+        infinite = false
+
+        PlaybackBridge.onSkip = { delta ->
+            skipAyah(delta)
+        }
+
+        _state.value = _state.value.copy(
+            hasSession = true,
+            isLoading = true,
+            isPlaying = false,
+            inPause = false,
+            error = null,
+            surahId = wordRequest.surah,
+            ayahNumber = wordRequest.tappedAyah,
+            activeWord = wordNumber - 1,
+            rangeStartAyah = wordRequest.tappedAyah,
+            rangeEndAyah = wordRequest.tappedAyah,
+            repeatCount = 1,
+            repeatRemaining = 1,
+            reciterId = wordRequest.reciterId,
+            speed = wordRequest.speed,
+            wordSync = false,
+            gapless = false
+        )
+
+        loadJob = scope.launch {
+            try {
+                val reciter = Reciter.byId(wordRequest.reciterId)
+                val chapterTiming = chapters.timing(
+                    reciter,
+                    wordRequest.surah
+                ) ?: throw IllegalStateException(
+                    "Word playback is unavailable for this reciter: exact word timings are not available."
+                )
+
+                val ayahTiming = chapterTiming.forAyah(
+                    wordRequest.tappedAyah
+                ) ?: throw IllegalStateException(
+                    "Word playback is unavailable: exact timings for this ayah are not available."
+                )
+
+                val segment = ayahTiming.words.firstOrNull {
+                    it.word == wordNumber
+                } ?: throw IllegalStateException(
+                    "Word playback is unavailable: no exact timing exists for this word."
+                )
+
+                if (
+                    segment.startMs < 0L ||
+                    segment.endMs <= segment.startMs ||
+                    segment.startMs < ayahTiming.fromMs ||
+                    segment.endMs > ayahTiming.toMs + 200L
+                ) {
+                    throw IllegalStateException(
+                        "Word playback is unavailable: the word timing data is invalid."
+                    )
+                }
+
+                if (!isActive || req != wordRequest) return@launch
+
+                val connectedController = awaitController()
+                if (!isActive || req != wordRequest) return@launch
+
+                val localFile = AudioStorage.localChapter(
+                    context,
+                    reciter.id,
+                    wordRequest.surah
+                )
+
+                val uri = if (localFile != null) {
+                    Uri.fromFile(localFile)
+                } else {
+                    Uri.parse(chapterTiming.audioUrl)
+                }
+
+                val item = MediaItem.Builder()
+                    .setUri(uri)
+                    .setMediaId(
+                        "${wordRequest.surah}:word:${wordRequest.tappedAyah}:$wordNumber"
+                    )
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(wordRequest.surahTitle)
+                            .setArtist(reciter.nameEn)
+                            .build()
+                    )
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(segment.startMs)
+                            .setEndPositionMs(segment.endMs)
+                            .build()
+                    )
+                    .build()
+
+                timing = chapterTiming
+                chapterMode = true
+                clipStart = segment.startMs
+
+                connectedController.repeatMode = Player.REPEAT_MODE_OFF
+                connectedController.setMediaItem(item)
+                connectedController.setPlaybackSpeed(wordRequest.speed)
+                connectedController.prepare()
+                connectedController.play()
+
+                _state.value = _state.value.copy(
+                    hasSession = true,
+                    isLoading = false,
+                    isPlaying = true,
+                    ayahNumber = wordRequest.tappedAyah,
+                    activeWord = wordNumber - 1,
+                    wordSync = true,
+                    gapless = false
+                )
+
+                publishNowPlaying()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                android.util.Log.w(
+                    "AudioController",
+                    "Exact word playback unavailable",
+                    error
+                )
+
+                if (req == wordRequest) {
+                    timing = null
+                    chapterMode = false
+                    clipStart = 0L
+
+                    _state.value = _state.value.copy(
+                        hasSession = false,
+                        isPlaying = false,
+                        isLoading = false,
+                        inPause = false,
+                        activeWord = -1,
+                        wordSync = false,
+                        error = error.message
+                            ?: "Exact word playback is unavailable."
+                    )
+
+                    PlaybackBridge.onSkip = null
+                    PlaybackBridge.update(null)
+                }
+            }
+        }
+    }
+
     fun play(request: PlayRequest) {
         if (released) {
             _state.value = _state.value.copy(
