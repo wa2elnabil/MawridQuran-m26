@@ -1,31 +1,50 @@
+
 # Features
 
 ## Reading
 
-- [x] Madinah 15-line pages (604) + ayah list  
-- [x] QPC V4 page fonts (on-demand) + Unicode fallback  
-- [x] QPC V4 ornament fonts surah headers & basmala  
-- [x] Opening pages centered cluster (pages 1–2)  
-- [x] Bookmarks · search · last position  
-- [x] Engine badge: خط الصفحات / يونيكود  
+- [x] Madinah 15-line Mushaf layout (604 pages) and scrollable ayah reading
+- [x] QPC V4 page metadata and matching page fonts, with Unicode Uthmani fallback
+- [x] QPC ornament fonts for surah headers and basmala
+- [x] Opening-page layout for pages 1–2
+- [x] Bookmarks, search, and saved reading position
+- [x] Reader themes, font sizing, Arabic/English interface language
+- [x] Ayah details sheet with available translation, tafsir, and word information
+- [x] Arabic-Indic ayah-number presentation
 
 ## Tajweed
 
-- [x] Toggle; Unicode span colours; COLR when colour font is used  
-- [x] Contrast-safe palette helper (colour only)  
-- [x] Span snap for ligature-safe shaping (no text rewrite)  
+- [x] User-controlled Tajweed colouring
+- [x] Unicode span colours and QPC V4 colour-font rendering
+- [x] Contrast-aware colour treatment
+- [x] Ligature-safe span boundaries; Quran text is not rewritten
 
-## Audio
+## Translations and tafsir
 
-- [x] Media3 · background session · offline per-surah · speed · repeats · follow-along  
+- [x] Static translation and tafsir edition catalogues
+- [x] Language and edition metadata with selected/favourite ordering
+- [x] One active translation and one active tafsir preference
+- [x] Background chapter downloads through WorkManager
+- [x] Local persistence and deletion of downloaded chapter data
+- [x] Offline lookup by surah and ayah
 
-## UI
+## Word meanings and recitation
 
-- [x] Arabic default · EN optional · themes · overlay chrome with reserved top band  
+- [x] Separate downloadable word-by-word gloss data
+- [x] Word details include Arabic word, gloss, and transliteration when available
+- [x] Word-level recitation uses matching reciter timing segments
+- [x] Audio playback through Media3, background session, offline surah downloads, speed, repeats, and follow-along
+
+## UI and settings
+
+- [x] Arabic default with English option
+- [x] Settings labels and explanatory hints in Arabic and English
+- [x] Themes, reader mode, Tajweed, translations, tafsir, word meanings, audio, and page-font controls
+- [x] Translation and tafsir favourites are separate from the active selection
 
 ## Non-goals
 
-- STT / TTS / LLM  
-- Editing or “correcting” Quranic letters  
-- Shipping all 604 TTFs inside the APK  
-
+- Speech-to-text, text-to-speech, or LLM features
+- Editing, correcting, normalizing, or reconstructing Quranic letters for display
+- Bundling all 604 page TTF files in the APK
+- Estimating word playback positions when exact timing data is missing
