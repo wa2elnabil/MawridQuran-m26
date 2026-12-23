@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 import android.graphics.Typeface
@@ -442,20 +441,36 @@ private fun GlyphPage(
                                         tv.setLineSpacing(0f, 1f)
                                         tv.includeFontPadding = false
 
+                                        val foregroundArgb =
+                                            android.graphics.Color.argb(
+                                                255,
+                                                (onBg.red * 255)
+                                                    .toInt()
+                                                    .coerceIn(0, 255),
+                                                (onBg.green * 255)
+                                                    .toInt()
+                                                    .coerceIn(0, 255),
+                                                (onBg.blue * 255)
+                                                    .toInt()
+                                                    .coerceIn(0, 255)
+                                            )
+
                                         if (!pack.colored) {
-                                            tv.setTextColor(
-                                                android.graphics.Color.argb(
-                                                    255,
-                                                    (onBg.red * 255)
-                                                        .toInt()
-                                                        .coerceIn(0, 255),
-                                                    (onBg.green * 255)
-                                                        .toInt()
-                                                        .coerceIn(0, 255),
-                                                    (onBg.blue * 255)
-                                                        .toInt()
-                                                        .coerceIn(0, 255)
+                                            tv.setTextColor(foregroundArgb)
+                                            tv.setLayerType(
+                                                android.view.View.LAYER_TYPE_SOFTWARE,
+                                                null
+                                            )
+                                            tv.paint.colorFilter =
+                                                android.graphics.PorterDuffColorFilter(
+                                                    foregroundArgb,
+                                                    android.graphics.PorterDuff.Mode.SRC_IN
                                                 )
+                                        } else {
+                                            tv.paint.colorFilter = null
+                                            tv.setLayerType(
+                                                android.view.View.LAYER_TYPE_HARDWARE,
+                                                null
                                             )
                                         }
 
@@ -477,8 +492,7 @@ private fun GlyphPage(
                                             if (
                                                 !word.isMarker &&
                                                 pos < end &&
-                                                word.surah * 1000 + word.ayah ==
-                                                playingAyahKey
+                                                word.surah * 1000 + word.ayah ==                                                playingAyahKey
                                             ) {
                                                 spanned.setSpan(
                                                     android.text.style.BackgroundColorSpan(

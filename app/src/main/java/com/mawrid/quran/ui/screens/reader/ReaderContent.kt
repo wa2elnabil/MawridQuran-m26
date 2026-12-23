@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +52,7 @@ import com.mawrid.quran.ui.components.buildAyahText
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.tr
-import com.mawrid.quran.ui.screens.reader.MadinahPageView
+import kotlinx.coroutines.flow.collectLatest
 
 internal fun interface AnchorCallback {
     fun onAnchor(surah: Int, ayah: Int)
@@ -131,16 +130,18 @@ internal fun MadinahPager(
         }
     }
 
-    // One prefetch observer for the whole pager, not one for every page.
+    // Prefetch only nearby pages. A new swipe cancels obsolete prefetch work.
+    // MadinahPack will own and coalesce the actual page-loading jobs.
     LaunchedEffect(pagerState, tajweed, pageFontOn) {
         if (pageFontOn) {
-            snapshotFlow { pagerState.currentPage }.collect { pageIndex ->
-                madinahPack.prefetchAround(
-                    pageIndex + 1,
-                    tajweed,
-                    radius = 8
-                )
-            }
+            snapshotFlow { pagerState.currentPage }
+                .collectLatest { pageIndex ->
+                    madinahPack.prefetchAround(
+                        page = pageIndex + 1,
+                        wantColored = tajweed,
+                        radius = 2
+                    )
+                }
         }
     }
 
@@ -150,18 +151,24 @@ internal fun MadinahPager(
         HorizontalPager(
             state = pagerState,
             reverseLayout = true,
-            beyondViewportPageCount = 5,
+            beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize()
         ) { pageIndex ->
             val page = pageIndex + 1
 
-            var pack by remember(page, tajweed) {
+            // Keep one UI state per page. Tajweed mode changes rendering,
+            // not the identity of the underlying page pack.
+            var pack by remember(page) {
                 mutableStateOf(
-                    if (pageFontOn) madinahPack.peek(page, tajweed) else null
+                    if (pageFontOn) {
+                        madinahPack.peek(page, tajweed)
+                    } else {
+                        null
+                    }
                 )
             }
 
-            var loadingPack by remember(page, tajweed, pageFontOn) {
+            var loadingPack by remember(page, pageFontOn) {
                 mutableStateOf(pageFontOn && pack == null)
             }
 
@@ -172,9 +179,8 @@ internal fun MadinahPager(
                     return@LaunchedEffect
                 }
 
-                // Use the in-memory cache first; ensure() performs disk work
-                // outside composition.
                 val cached = madinahPack.peek(page, tajweed)
+
                 if (cached != null) {
                     pack = cached
                     loadingPack = false
@@ -184,8 +190,14 @@ internal fun MadinahPager(
                 loadingPack = true
 
                 val loaded = madinahPack.ensure(page, tajweed)
+
                 val valid = loaded != null &&
-                    madinahPack.integrityOk(loaded, page, layout, index)
+                    madinahPack.integrityOk(
+                        loaded,
+                        page,
+                        layout,
+                        index
+                    )
 
                 pack = if (valid) loaded else null
                 loadingPack = false

@@ -9,14 +9,19 @@ import android.util.LruCache
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.search.QuranIndex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -42,7 +47,7 @@ data class GlyphLine(
     val centered: Boolean = false
 )
 
-class PagePack(
+data class PagePack(
     val page: Int,
     val colored: Boolean,
     val typeface: Typeface,
@@ -93,6 +98,7 @@ class MadinahPack(
         private const val TAG = "MadinahPack"
         private const val TOTAL_PAGES = 604
         private const val MIN_FONT_SIZE = 5_000L
+        private const val PAGE_CACHE_SIZE = 48
     }
 
     private val root by lazy {
@@ -119,19 +125,35 @@ class MadinahPack(
     private fun databaseFile() =
         File(metadataDir, "layout.sqlite")
 
-    // Both colored and plain modes use exactly the same font file.
-    private fun fontFile(page: Int, @Suppress("UNUSED_PARAMETER") colored: Boolean) =
-        File(fontsDir, "p$page.ttf")
+    // Both Tajweed modes use the same physical page font.
+    private fun fontFile(
+        page: Int,
+        @Suppress("UNUSED_PARAMETER") colored: Boolean
+    ) = File(fontsDir, "p$page.ttf")
 
     private fun installMarker() =
         File(root, "installed_qpc_v4.ok")
 
-    private val cache = LruCache<String, PagePack>(640)
+    /*
+     * One canonical cache entry per page.
+     *
+     * The cached PagePack is always stored with colored=true.
+     * peek() and ensure() return a lightweight copy carrying the
+     * requested display mode. The Typeface and page data are shared.
+     */
+    private val cache = LruCache<Int, PagePack>(PAGE_CACHE_SIZE)
 
-    private val fontMutexes = ConcurrentHashMap<Int, Mutex>()
+    /*
+     * Page loads belong to this repository, not to a pager composition.
+     *
+     * Cancelling a caller waiting in ensure() does not cancel the shared
+     * Deferred. A later caller for the same page joins the same job.
+     */
+    private val loaderScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private fun fontMutex(page: Int): Mutex =
-        fontMutexes.getOrPut(page) { Mutex() }
+    private val pageJobs =
+        ConcurrentHashMap<Int, Deferred<PagePack?>>()
 
     private val installMutex = Mutex()
     private val metadataMutex = Mutex()
@@ -229,10 +251,16 @@ class MadinahPack(
 
     fun peek(page: Int, colored: Boolean): PagePack? {
         if (page !in 1..TOTAL_PAGES) return null
-        return cache.get("$page:$colored")
+
+        return cache.get(page)?.copy(
+            colored = colored
+        )
     }
 
     fun deleteAll() {
+        pageJobs.values.forEach { it.cancel() }
+        pageJobs.clear()
+
         cache.evictAll()
         fontsDir.deleteRecursively()
         metadataDir.deleteRecursively()
@@ -242,6 +270,9 @@ class MadinahPack(
     }
 
     fun invalidateCache() {
+        pageJobs.values.forEach { it.cancel() }
+        pageJobs.clear()
+
         cache.evictAll()
         metadataCache = null
     }
@@ -371,48 +402,80 @@ class MadinahPack(
         return true
     }
 
+    /**
+     * Load one page through a shared repository-owned job.
+     *
+     * Multiple callers requesting the same page share one load.
+     * Caller cancellation only cancels that caller's await operation.
+     */
     suspend fun ensure(
         page: Int,
         wantColored: Boolean
-    ): PagePack? = withContext(Dispatchers.IO) {
-        if (page !in 1..TOTAL_PAGES) {
-            return@withContext null
+    ): PagePack? {
+        if (page !in 1..TOTAL_PAGES) return null
+
+        cache.get(page)?.let {
+            return it.copy(colored = wantColored)
         }
 
-        val key = "$page:$wantColored"
-        cache.get(key)?.let {
-            return@withContext it
+        val job = pageJobs.computeIfAbsent(page) {
+            loaderScope.async {
+                loadPage(page)
+            }
         }
 
-        fontMutex(page).withLock {
-            cache.get(key)?.let {
-                return@withLock it
+        job.invokeOnCompletion {
+            pageJobs.remove(page, job)
+        }
+
+        return try {
+            job.await()?.copy(
+                colored = wantColored
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (t: Throwable) {
+            Log.e(TAG, "Shared page load failed: $page", t)
+            null
+        }
+    }
+
+    private suspend fun loadPage(page: Int): PagePack? {
+        cache.get(page)?.let {
+            return it
+        }
+
+        return try {
+            val metadata = loadMetadata()
+                ?: return null
+
+            val font = fontFile(page, true)
+
+            if (font.length() <= MIN_FONT_SIZE) {
+                val installed = installFontsFromAssets()
+
+                if (!installed) {
+                    Log.e(TAG, "QPC V4 fonts could not be installed")
+                    return null
+                }
             }
 
-            try {
-                val metadata = loadMetadata()
-                    ?: return@withLock null
+            val loaded = load(
+                page = page,
+                colored = true,
+                data = metadata
+            ) ?: return null
 
-                val font = fontFile(page, wantColored)
+            // Store before completing the shared job. A caller arriving
+            // immediately after completion can use the cache directly.
+            cache.put(page, loaded)
 
-                if (font.length() <= MIN_FONT_SIZE) {
-                    val installed = installFontsFromAssets()
-
-                    if (!installed) {
-                        Log.e(TAG, "QPC V4 fonts could not be installed")
-                        return@withLock null
-                    }
-                }
-
-                load(page, wantColored, metadata)?.also {
-                    cache.put(key, it)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (t: Exception) {
-                Log.e(TAG, "Page $page loading failed", t)
-                null
-            }
+            loaded
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (t: Exception) {
+            Log.e(TAG, "Page $page loading failed", t)
+            null
         }
     }
 
@@ -422,12 +485,11 @@ class MadinahPack(
     ): PagePack? {
         if (page !in 1..TOTAL_PAGES) return null
 
-        val key = "$page:$wantColored"
-        cache.get(key)?.let {
-            return it
+        cache.get(page)?.let {
+            return it.copy(colored = wantColored)
         }
 
-        if (fontFile(page, wantColored).length() <= MIN_FONT_SIZE) {
+        if (fontFile(page, true).length() <= MIN_FONT_SIZE) {
             return null
         }
 
@@ -444,9 +506,15 @@ class MadinahPack(
         } ?: return null
 
         return try {
-            load(page, wantColored, metadata)?.also {
-                cache.put(key, it)
-            }
+            load(
+                page = page,
+                colored = true,
+                data = metadata
+            )?.also {
+                cache.put(page, it)
+            }?.copy(
+                colored = wantColored
+            )
         } catch (t: Throwable) {
             Log.e(TAG, "Disk page load failed: $page", t)
             null
@@ -474,23 +542,44 @@ class MadinahPack(
             }
         }
 
+    /**
+     * Prefetch nearest pages first.
+     *
+     * The current page is deliberately excluded because its visible
+     * composition requests it through ensure().
+     */
     suspend fun prefetchAround(
         page: Int,
         wantColored: Boolean,
         radius: Int = 2
     ) {
-        val first = (page - radius).coerceAtLeast(1)
-        val last = (page + radius).coerceAtMost(TOTAL_PAGES)
+        if (page !in 1..TOTAL_PAGES) return
 
-        for (p in first..last) {
-            if (p == page) continue
+        val safeRadius = radius.coerceIn(0, 3)
 
+        val nearbyPages = buildList {
+            for (distance in 1..safeRadius) {
+                val previous = page - distance
+                val next = page + distance
+
+                if (previous in 1..TOTAL_PAGES) {
+                    add(previous)
+                }
+
+                if (next in 1..TOTAL_PAGES) {
+                    add(next)
+                }
+            }
+        }
+
+        for (nearbyPage in nearbyPages) {
             try {
-                ensure(p, wantColored)
+                ensure(nearbyPage, wantColored)
             } catch (cancelled: CancellationException) {
+                // The shared page job continues independently.
                 throw cancelled
             } catch (t: Exception) {
-                Log.w(TAG, "Prefetch page $p failed", t)
+                Log.w(TAG, "Prefetch page $nearbyPage failed", t)
             }
         }
     }
@@ -919,10 +1008,10 @@ class MadinahPack(
 
     private fun load(
         page: Int,
-        colored: Boolean,
+        @Suppress("UNUSED_PARAMETER") colored: Boolean,
         data: QpcMetadata
     ): PagePack? {
-        val font = fontFile(page, colored)
+        val font = fontFile(page, true)
 
         if (font.length() <= MIN_FONT_SIZE) {
             return null
@@ -1049,7 +1138,8 @@ class MadinahPack(
             return null
         }
 
-        if (result.none {
+        if (
+            result.none {
                 it.type == "text" && it.lineText.isNotBlank()
             }
         ) {
@@ -1058,7 +1148,7 @@ class MadinahPack(
 
         return PagePack(
             page = page,
-            colored = colored,
+            colored = true,
             typeface = typeface,
             lines = result,
             glyphs = glyphMap,
