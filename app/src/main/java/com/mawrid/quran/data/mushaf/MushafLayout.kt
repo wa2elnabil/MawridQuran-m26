@@ -57,7 +57,6 @@ class MushafLayout private constructor(
 
         for (line in result) {
             if (line !is MushafLine.Words) continue
-
             for (word in line.words) {
                 val ayah = index.get(word.surah, word.ayah)
 
@@ -75,7 +74,6 @@ class MushafLayout private constructor(
     }
 
     companion object {
-
         @Volatile
         private var cached: MushafLayout? = null
 
@@ -97,11 +95,12 @@ class MushafLayout private constructor(
         }
 
         /**
-         * Preserve every QPC token, including ayah markers. The line
-         * table's global ID ranges include both words and markers.
+         * Preserve every QPC token, including ayah markers.
+         * The line table's global ID ranges include both words and markers.
          */
         private sealed class QpcToken {
             data class Word(val ref: WordRef) : QpcToken()
+
             data class Marker(
                 val surah: Int,
                 val ayah: Int,
@@ -136,7 +135,6 @@ class MushafLayout private constructor(
                     if (row.isBlank()) continue
 
                     val fields = row.split(',', limit = 6)
-
                     require(fields.size == 6) {
                         "Invalid QPC word record: $row"
                     }
@@ -182,17 +180,22 @@ class MushafLayout private constructor(
             require(result.size == 83668) {
                 "Expected 83,668 QPC tokens; found ${result.size}"
             }
+
             require(markerCount == 6236) {
                 "Expected 6,236 ayah markers; found $markerCount"
             }
+
             return result
         }
 
         /**
          * Read the original 604-page line table.
          *
-         * Each ayah line is reconstructed using the exact
+         * Each line is reconstructed using the exact
          * first_word_id and last_word_id values from QPC V4.
+         *
+         * Ayah markers are attached to their preceding words,
+         * even when the marker is at the beginning of another line.
          */
         private fun loadPageLines(
             context: Context,
@@ -205,6 +208,11 @@ class MushafLayout private constructor(
 
             val seenWordIds = HashSet<Int>(wordRefs.size)
             var previousTokenId = 0
+
+            // Remember the last actual Quran word, not the last token.
+            var previousWord: WordRef? = null
+            var previousWordPage = 0
+            var previousWordLine = 0
 
             context.assets.open(
                 "qpc/page_lines.csv"
@@ -243,10 +251,13 @@ class MushafLayout private constructor(
                         ?: error("Invalid QPC line number")
 
                     val type = fields[2].trim()
+
                     val centered = when (fields[3].trim()) {
                         "1" -> true
                         "0" -> false
-                        else -> error("Invalid alignment at $page:$lineNumber")
+                        else -> error(
+                            "Invalid alignment at $page:$lineNumber"
+                        )
                     }
 
                     require(page in 1..604) {
@@ -291,25 +302,42 @@ class MushafLayout private constructor(
                                 "Invalid word range at page $page"
                             }
 
-                            val words = ArrayList<WordRef>(last - first + 1)
+                            val words = ArrayList<WordRef>(
+                                last - first + 1
+                            )
 
                             for (id in first..last) {
                                 val token = wordRefs[id] ?: error(
                                     "Missing QPC token $id at $page:$lineNumber"
                                 )
+
                                 require(id == previousTokenId + 1) {
-                                    "QPC token order gap: expected ${previousTokenId + 1}, found $id"
+                                    "QPC token order gap: expected " +
+                                        "${previousTokenId + 1}, found $id"
                                 }
+
                                 previousTokenId = id
+
                                 require(seenWordIds.add(id)) {
                                     "Duplicate QPC token in page layout: $id"
                                 }
 
                                 when (token) {
-                                    is QpcToken.Word -> words.add(token.ref)
+
+                                    is QpcToken.Word -> {
+                                        words.add(token.ref)
+
+                                        previousWord = token.ref
+                                        previousWordPage = page
+                                        previousWordLine = lineNumber
+                                    }
+
                                     is QpcToken.Marker -> {
-                                        val previous = words.lastOrNull()
-                                            ?: error("Ayah marker without preceding word at ID $id")
+                                        val previous = previousWord
+                                            ?: error(
+                                                "Ayah marker without preceding word at ID $id"
+                                            )
+
                                         require(
                                             previous.surah == token.surah &&
                                                 previous.ayah == token.ayah &&
@@ -319,8 +347,77 @@ class MushafLayout private constructor(
                                         ) {
                                             "Invalid ayah marker placement at QPC token $id"
                                         }
-                                        words[words.lastIndex] =
-                                            previous.copy(markerAfter = token.text)
+
+                                        val markedPrevious = previous.copy(
+                                            markerAfter = token.text
+                                        )
+
+                                        if (
+                                            previousWordPage == page &&
+                                            previousWordLine == lineNumber
+                                        ) {
+                                            // The preceding word is on this line.
+                                            require(words.isNotEmpty()) {
+                                                "Missing preceding word on current line at ID $id"
+                                            }
+
+                                            words[words.lastIndex] =
+                                                markedPrevious
+                                        } else {
+                                            // The preceding word belongs to an earlier line.
+                                            // Update that already-created line without
+                                            // changing its position or line boundaries.
+                                            val previousRows =
+                                                pages[previousWordPage]
+
+                                            val previousRowIndex =
+                                                previousRows.indexOfLast {
+                                                    it.first == previousWordLine
+                                                }
+
+                                            require(previousRowIndex >= 0) {
+                                                "Cannot find preceding word line " +
+                                                    "$previousWordPage:$previousWordLine " +
+                                                    "for marker ID $id"
+                                            }
+
+                                            val previousLine =
+                                                previousRows[previousRowIndex].second
+
+                                            require(
+                                                previousLine is MushafLine.Words
+                                            ) {
+                                                "Preceding word is not on a Quran text line " +
+                                                    "for marker ID $id"
+                                            }
+
+                                            val updatedWords =
+                                                previousLine.words.toMutableList()
+
+                                            require(updatedWords.isNotEmpty()) {
+                                                "Preceding Quran line has no words " +
+                                                    "for marker ID $id"
+                                            }
+
+                                            require(
+                                                updatedWords.last() == previous
+                                            ) {
+                                                "Preceding word mismatch for marker ID $id"
+                                            }
+
+                                            updatedWords[updatedWords.lastIndex] =
+                                                markedPrevious
+
+                                            previousRows[previousRowIndex] =
+                                                previousWordLine to
+                                                    previousLine.copy(
+                                                        words = updatedWords
+                                                    )
+                                        }
+
+                                        // Keep the updated reference so that
+                                        // subsequent validation sees the marker.
+                                        previousWord = markedPrevious
                                     }
                                 }
                             }
@@ -328,6 +425,7 @@ class MushafLayout private constructor(
                             require(words.isNotEmpty()) {
                                 "Empty Unicode line at page $page"
                             }
+
                             MushafLine.Words(words, centered)
                         }
 
@@ -347,9 +445,14 @@ class MushafLayout private constructor(
 
             for (page in 1..604) {
                 val orderedRows = pages[page].sortedBy { it.first }
-                require(orderedRows.map { it.first } == (1..orderedRows.size).toList()) {
+
+                require(
+                    orderedRows.map { it.first } ==
+                        (1..orderedRows.size).toList()
+                ) {
                     "Missing or duplicate line number on page $page"
                 }
+
                 val pageLines = orderedRows.map { it.second }
 
                 require(pageLines.isNotEmpty()) {
@@ -370,8 +473,10 @@ class MushafLayout private constructor(
             }
 
             require(previousTokenId == wordRefs.size) {
-                "QPC layout ends at token $previousTokenId; expected ${wordRefs.size}"
+                "QPC layout ends at token $previousTokenId; " +
+                    "expected ${wordRefs.size}"
             }
+
             return result
         }
 
@@ -383,6 +488,7 @@ class MushafLayout private constructor(
                     char
                 }
             }.joinToString("")
+
             return digits.toIntOrNull()
         }
 
