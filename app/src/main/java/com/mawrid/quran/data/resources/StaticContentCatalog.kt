@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.data.resources
 
 import com.mawrid.quran.domain.model.ContentResource
@@ -9,15 +10,14 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
  * Reads the public static catalogues of Quran translations and tafsirs.
  *
- * Translation IDs are generated locally from edition slugs. They are stable
- * across installations and do not depend on Quran.com resource IDs.
- *
- * Tafsir IDs are the original edition slugs.
+ * Only editions in the 20 supported languages are exposed to the app.
+ * Existing translation IDs and tafsir slugs remain unchanged.
  */
 object StaticContentCatalog {
 
@@ -33,11 +33,136 @@ object StaticContentCatalog {
         .callTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * Canonical language names and common catalogue aliases.
+     *
+     * The keys are normalized to lowercase ASCII where possible.
+     * Matching is deliberately based on language, not edition title.
+     */
+    private val supportedLanguageAliases = mapOf(
+        "arabic" to "Arabic",
+        "العربية" to "Arabic",
+
+        "bengali" to "Bengali",
+        "bangla" to "Bengali",
+        "বাংলা" to "Bengali",
+
+        "chinese" to "Chinese",
+        "中文" to "Chinese",
+        "mandarin" to "Chinese",
+        "simplified chinese" to "Chinese",
+        "traditional chinese" to "Chinese",
+
+        "english" to "English",
+
+        "french" to "French",
+        "français" to "French",
+
+        "german" to "German",
+        "deutsch" to "German",
+
+        "hausa" to "Hausa",
+
+        "hindi" to "Hindi",
+        "हिन्दी" to "Hindi",
+        "हिंदी" to "Hindi",
+
+        "indonesian" to "Indonesian",
+        "bahasa indonesia" to "Indonesian",
+
+        "japanese" to "Japanese",
+        "日本語" to "Japanese",
+
+        "marathi" to "Marathi",
+        "मराठी" to "Marathi",
+
+        "persian" to "Persian",
+        "farsi" to "Persian",
+        "فارسی" to "Persian",
+
+        "portuguese" to "Portuguese",
+        "português" to "Portuguese",
+
+        "russian" to "Russian",
+        "русский" to "Russian",
+
+        "spanish" to "Spanish",
+        "español" to "Spanish",
+
+        "tamil" to "Tamil",
+        "தமிழ்" to "Tamil",
+
+        "telugu" to "Telugu",
+        "తెలుగు" to "Telugu",
+
+        "turkish" to "Turkish",
+        "türkçe" to "Turkish",
+
+        "urdu" to "Urdu",
+        "اردو" to "Urdu",
+
+        "vietnamese" to "Vietnamese",
+        "tiếng việt" to "Vietnamese"
+    )
+
+    private val supportedLanguageOrder = listOf(
+        "Arabic",
+        "Bengali",
+        "Chinese",
+        "English",
+        "French",
+        "German",
+        "Hausa",
+        "Hindi",
+        "Indonesian",
+        "Japanese",
+        "Marathi",
+        "Persian",
+        "Portuguese",
+        "Russian",
+        "Spanish",
+        "Tamil",
+        "Telugu",
+        "Turkish",
+        "Urdu",
+        "Vietnamese"
+    )
+
     @Volatile
     private var cachedTranslations: List<ContentResource>? = null
 
     @Volatile
     private var cachedTafsirs: List<ContentResource>? = null
+
+    /**
+     * Returns the canonical supported language name, or null when
+     * the catalogue language is outside the supported 20-language list.
+     */
+    fun supportedLanguageName(language: String): String? {
+        val normalized = language
+            .trim()
+            .lowercase(Locale.ROOT)
+            .replace('_', ' ')
+            .replace('-', ' ')
+            .replace(Regex("\\s+"), " ")
+
+        supportedLanguageAliases[normalized]?.let {
+            return it
+        }
+
+        // Handle labels such as "English (US)" or "Chinese - Simplified".
+        val prefix = normalized
+            .substringBefore('(')
+            .substringBefore(" - ")
+            .trim()
+
+        return supportedLanguageAliases[prefix]
+    }
+
+    /**
+     * Returns the supported languages in the requested display order.
+     */
+    fun supportedLanguages(): List<String> = supportedLanguageOrder
 
     private suspend fun getJson(url: String): String =
         withContext(Dispatchers.IO) {
@@ -60,10 +185,9 @@ object StaticContentCatalog {
         }
 
     /**
-     * Returns all available translations.
+     * Returns translations in the supported languages only.
      *
-     * The generated numeric IDs are used by the existing Room translation
-     * table, which stores translation IDs as Int.
+     * Generated numeric IDs remain stable for each edition slug.
      */
     suspend fun translations(): List<ContentResource> {
         cachedTranslations?.let { return it }
@@ -100,14 +224,17 @@ object StaticContentCatalog {
 
             if (slug.isBlank()) continue
 
-            val name = item.optString("edition")
-                .ifBlank { item.optString("name") }
-                .ifBlank { slug }
-
-            val language = item.optString("language")
+            val rawLanguage = item.optString("language")
                 .ifBlank { item.optString("language_name") }
                 .ifBlank { item.optString("code") }
                 .ifBlank { "Unknown" }
+
+            val canonicalLanguage =
+                supportedLanguageName(rawLanguage) ?: continue
+
+            val name = item.optString("edition")
+                .ifBlank { item.optString("name") }
+                .ifBlank { slug }
 
             val author = item.optString("author")
                 .takeIf { it.isNotBlank() }
@@ -122,7 +249,7 @@ object StaticContentCatalog {
                 TranslationEdition(
                     slug = slug,
                     name = name,
-                    language = language,
+                    language = canonicalLanguage,
                     author = author,
                     source = source,
                     license = license
@@ -131,7 +258,9 @@ object StaticContentCatalog {
         }
 
         if (parsed.isEmpty()) {
-            throw IOException("No usable translations found")
+            throw IOException(
+                "No translations found in the 20 supported languages"
+            )
         }
 
         /*
@@ -173,17 +302,21 @@ object StaticContentCatalog {
             }
             .sortedWith(
                 compareBy<ContentResource>(
-                    { it.language.lowercase() },
-                    { it.name.lowercase() }
+                    {
+                        supportedLanguageOrder.indexOf(it.language)
+                            .let { index ->
+                                if (index < 0) Int.MAX_VALUE else index
+                            }
+                    },
+                    { it.name.lowercase(Locale.ROOT) }
                 )
             )
     }
 
     /**
-     * Returns all tafsir editions available in the static catalogue.
+     * Returns tafsir editions in the supported languages only.
      *
-     * A catalogue entry does not prove that the underlying tafsir text
-     * is licensed for redistribution. Unknown licensing remains unknown.
+     * Tafsir database lookups continue to use the original edition slug.
      */
     suspend fun tafsirs(): List<ContentResource> {
         cachedTafsirs?.let { return it }
@@ -209,15 +342,18 @@ object StaticContentCatalog {
             val slug = item.optString("slug").trim()
             if (slug.isBlank()) continue
 
+            val rawLanguage = item.optString("language_name")
+                .ifBlank { item.optString("language") }
+                .ifBlank { "Unknown" }
+
+            val canonicalLanguage =
+                supportedLanguageName(rawLanguage) ?: continue
+
             val name = item.optString("name")
                 .ifBlank { slug }
 
             val author = item.optString("author_name")
                 .takeIf { it.isNotBlank() }
-
-            val language = item.optString("language_name")
-                .ifBlank { item.optString("language") }
-                .ifBlank { "Unknown" }
 
             val source = item.optString("source")
                 .takeIf { it.isNotBlank() }
@@ -228,7 +364,7 @@ object StaticContentCatalog {
                     localId = stableTafsirLocalId(slug),
                     type = ContentResourceType.TAFSIR,
                     name = name,
-                    language = language,
+                    language = canonicalLanguage,
                     author = author,
                     sourceName = source,
                     sourceUrl = tafsirSourceUrl(slug),
@@ -239,15 +375,22 @@ object StaticContentCatalog {
         }
 
         if (result.isEmpty()) {
-            throw IOException("No usable tafsir editions found")
+            throw IOException(
+                "No tafsir editions found in the 20 supported languages"
+            )
         }
 
         return result
             .distinctBy { it.id }
             .sortedWith(
                 compareBy<ContentResource>(
-                    { it.language.lowercase() },
-                    { it.name.lowercase() }
+                    {
+                        supportedLanguageOrder.indexOf(it.language)
+                            .let { index ->
+                                if (index < 0) Int.MAX_VALUE else index
+                            }
+                    },
+                    { it.name.lowercase(Locale.ROOT) }
                 )
             )
     }

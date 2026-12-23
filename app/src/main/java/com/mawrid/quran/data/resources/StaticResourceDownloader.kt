@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.data.resources
 
 import com.mawrid.quran.data.entity.TafsirEntity
@@ -11,6 +12,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
@@ -52,7 +54,7 @@ object StaticResourceDownloader {
         "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/" +
             "tafsir/${encodePathSegment(slug)}/$surah.json"
 
-    private suspend fun downloadJson(url: String): JSONObject =
+    private suspend fun downloadJson(url: String): String =
         withContext(Dispatchers.IO) {
             val request = Request.Builder()
                 .url(url)
@@ -62,15 +64,13 @@ object StaticResourceDownloader {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     throw IOException(
-                        "Download failed: HTTP ${response.code}"
+                        "Download failed: HTTP ${response.code}, URL: $url"
                     )
                 }
 
-                val body = response.body?.string()
+                response.body?.string()
                     ?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("Empty response")
-
-                JSONObject(body)
+                    ?: throw IOException("Empty response: $url")
             }
         }
 
@@ -119,7 +119,6 @@ object StaticResourceDownloader {
         val translationId = resource.translationId
             ?: return false
 
-        // ContentResource.id is the catalogue edition slug.
         val slug = resource.id
             .takeIf { it.isNotBlank() }
             ?: return false
@@ -133,12 +132,16 @@ object StaticResourceDownloader {
                         return@withContext false
                     }
 
-                    val json = downloadJson(
+                    val body = downloadJson(
                         translationUrl(slug, surah)
                     )
 
+                    val json = JSONObject(body)
+
                     val verses = json.optJSONArray("verses")
-                        ?: return@withContext false
+                        ?: throw IOException(
+                            "Translation chapter $surah has no verses array"
+                        )
 
                     val items = ArrayList<TranslationEntity>(
                         verses.length()
@@ -168,7 +171,9 @@ object StaticResourceDownloader {
                     }
 
                     if (items.isEmpty()) {
-                        return@withContext false
+                        throw IOException(
+                            "Translation chapter $surah contains no usable verses"
+                        )
                     }
 
                     repo.saveTranslations(items)
@@ -178,7 +183,12 @@ object StaticResourceDownloader {
                 true
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e(
+                    "StaticResourceDownloader",
+                    "Translation download failed for ${resource.id}",
+                    e
+                )
                 false
             }
         }
@@ -187,7 +197,18 @@ object StaticResourceDownloader {
     /**
      * Downloads all 114 chapters of a tafsir edition.
      *
-     * Tafsir IDs are edition slugs, not numeric Quran.com IDs.
+     * IMPORTANT:
+     * The spa5k/tafsir_api source returns a JSON ARRAY directly:
+     *
+     * [
+     *   {
+     *     "text": "...",
+     *     "ayah": 1,
+     *     "surah": 1
+     *   }
+     * ]
+     *
+     * It does NOT return an object containing an "ayahs" array.
      */
     suspend fun downloadTafsir(
         repo: QuranRepository,
@@ -212,12 +233,12 @@ object StaticResourceDownloader {
                         return@withContext false
                     }
 
-                    val json = downloadJson(
+                    val body = downloadJson(
                         tafsirUrl(slug, surah)
                     )
 
-                    val ayahs = json.optJSONArray("ayahs")
-                        ?: return@withContext false
+                    // The upstream endpoint returns a root JSON array.
+                    val ayahs = JSONArray(body)
 
                     val items = ArrayList<TafsirEntity>(
                         ayahs.length()
@@ -254,7 +275,9 @@ object StaticResourceDownloader {
                     }
 
                     if (items.isEmpty()) {
-                        return@withContext false
+                        throw IOException(
+                            "Tafsir chapter $surah contains no usable ayahs"
+                        )
                     }
 
                     repo.saveTafsirs(items)
@@ -264,7 +287,12 @@ object StaticResourceDownloader {
                 true
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.e(
+                    "StaticResourceDownloader",
+                    "Tafsir download failed for $slug",
+                    e
+                )
                 false
             }
         }
