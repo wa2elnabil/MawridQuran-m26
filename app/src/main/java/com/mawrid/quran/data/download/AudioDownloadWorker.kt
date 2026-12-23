@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.data.download
 
 import android.content.Context
@@ -147,8 +148,8 @@ class AudioDownloadWorker(
         url: String,
         target: File,
         part: File,
-        allowResume: Boolean = true
-        onFraction: suspend (Float) -> Unit,
+        allowResume: Boolean = true,
+        onFraction: suspend (Float) -> Unit
     ): Boolean {
         target.parentFile?.mkdirs()
         part.parentFile?.mkdirs()
@@ -248,6 +249,7 @@ class AudioDownloadWorker(
                         expectedTotal = bodyLength
                     }
                 }
+
                 RandomAccessFile(part, "rw").use { file ->
                     if (isPartial) {
                         file.seek(existingBytes)
@@ -405,4 +407,4 @@ class AudioDownloadWorker(
             KEY_SURAHS to surahs.toIntArray()
         )
     }
-}               	 
+}
