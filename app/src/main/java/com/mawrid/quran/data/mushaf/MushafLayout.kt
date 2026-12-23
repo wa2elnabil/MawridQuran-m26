@@ -19,22 +19,16 @@ data class WordRef(
 
 sealed class MushafLine {
     data class SurahHeader(val surah: Int) : MushafLine()
+
     object Basmala : MushafLine()
+
     data class Words(
         val words: List<WordRef>,
-        val centered: Boolean
+        val centered: Boolean,
+        val leadingMarker: String? = null
     ) : MushafLine()
 }
 
-/**
- * Exact QPC V4 / Madinah 1441H page and line boundaries.
- *
- * The page line table uses global word IDs. These are mapped to
- * Unicode Quran word references from the matching words.csv file.
- *
- * Arabic display text itself is supplied by QpcText, which reads
- * the Unicode words from that same QPC V4 data source.
- */
 class MushafLayout private constructor(
     private val pages: List<List<MushafLine>>
 ) {
@@ -42,12 +36,6 @@ class MushafLayout private constructor(
     val pageCount: Int
         get() = pages.size
 
-    /**
-     * Return the original printed line structure for this page.
-     *
-     * The index is used to validate that every mapped word exists
-     * in the canonical Unicode Quran index.
-     */
     fun lines(
         page: Int,
         index: QuranIndex
@@ -57,6 +45,7 @@ class MushafLayout private constructor(
 
         for (line in result) {
             if (line !is MushafLine.Words) continue
+
             for (word in line.words) {
                 val ayah = index.get(word.surah, word.ayah)
 
@@ -94,10 +83,6 @@ class MushafLayout private constructor(
             }
         }
 
-        /**
-         * Preserve every QPC token, including ayah markers.
-         * The line table's global ID ranges include both words and markers.
-         */
         private sealed class QpcToken {
             data class Word(val ref: WordRef) : QpcToken()
 
@@ -126,7 +111,12 @@ class MushafLayout private constructor(
                 }
 
                 val header = iterator.next()
-                require(header.startsWith("id,location,surah,ayah,word,text")) {
+
+                require(
+                    header.startsWith(
+                        "id,location,surah,ayah,word,text"
+                    )
+                ) {
                     "Unexpected QPC words.csv header"
                 }
 
@@ -135,6 +125,7 @@ class MushafLayout private constructor(
                     if (row.isBlank()) continue
 
                     val fields = row.split(',', limit = 6)
+
                     require(fields.size == 6) {
                         "Invalid QPC word record: $row"
                     }
@@ -166,9 +157,17 @@ class MushafLayout private constructor(
 
                     val token = if (isAyahMarker(sourceText)) {
                         markerCount++
-                        QpcToken.Marker(surah, ayah, word, sourceText)
+
+                        QpcToken.Marker(
+                            surah,
+                            ayah,
+                            word,
+                            sourceText
+                        )
                     } else {
-                        QpcToken.Word(WordRef(surah, ayah, word))
+                        QpcToken.Word(
+                            WordRef(surah, ayah, word)
+                        )
                     }
 
                     require(result.put(id, token) == null) {
@@ -189,13 +188,12 @@ class MushafLayout private constructor(
         }
 
         /**
-         * Read the original 604-page line table.
+         * Markers are preserved in their original QPC line.
          *
-         * Each line is reconstructed using the exact
-         * first_word_id and last_word_id values from QPC V4.
+         * A marker at the beginning of a line is stored as leadingMarker.
+         * A marker following a word on the same line is stored as markerAfter.
          *
-         * Ayah markers are attached to their preceding words,
-         * even when the marker is at the beginning of another line.
+         * Neither case changes the original page or line boundaries.
          */
         private fun loadPageLines(
             context: Context,
@@ -209,7 +207,6 @@ class MushafLayout private constructor(
             val seenWordIds = HashSet<Int>(wordRefs.size)
             var previousTokenId = 0
 
-            // Remember the last actual Quran word, not the last token.
             var previousWord: WordRef? = null
             var previousWordPage = 0
             var previousWordLine = 0
@@ -306,6 +303,9 @@ class MushafLayout private constructor(
                                 last - first + 1
                             )
 
+                            // A marker can be the first token on this line.
+                            var leadingMarker: String? = null
+
                             for (id in first..last) {
                                 val token = wordRefs[id] ?: error(
                                     "Missing QPC token $id at $page:$lineNumber"
@@ -348,76 +348,43 @@ class MushafLayout private constructor(
                                             "Invalid ayah marker placement at QPC token $id"
                                         }
 
-                                        val markedPrevious = previous.copy(
-                                            markerAfter = token.text
-                                        )
+                                        if (words.isEmpty()) {
+                                            /*
+                                             * The marker is the first token
+                                             * of this line.
+                                             *
+                                             * Keep it here. Do not move it
+                                             * backwards to the previous line.
+                                             */
+                                            require(
+                                                previousWordPage != 0 &&
+                                                    previousWordLine != 0
+                                            ) {
+                                                "Missing preceding word location at ID $id"
+                                            }
 
-                                        if (
-                                            previousWordPage == page &&
-                                            previousWordLine == lineNumber
-                                        ) {
-                                            // The preceding word is on this line.
-                                            require(words.isNotEmpty()) {
-                                                "Missing preceding word on current line at ID $id"
+                                            leadingMarker = token.text
+                                        } else {
+                                            /*
+                                             * The marker follows a word
+                                             * on the current line.
+                                             */
+                                            val lastWord = words.last()
+
+                                            require(
+                                                lastWord == previous
+                                            ) {
+                                                "Preceding word mismatch at marker ID $id"
                                             }
 
                                             words[words.lastIndex] =
-                                                markedPrevious
-                                        } else {
-                                            // The preceding word belongs to an earlier line.
-                                            // Update that already-created line without
-                                            // changing its position or line boundaries.
-                                            val previousRows =
-                                                pages[previousWordPage]
+                                                lastWord.copy(
+                                                    markerAfter = token.text
+                                                )
 
-                                            val previousRowIndex =
-                                                previousRows.indexOfLast {
-                                                    it.first == previousWordLine
-                                                }
-
-                                            require(previousRowIndex >= 0) {
-                                                "Cannot find preceding word line " +
-                                                    "$previousWordPage:$previousWordLine " +
-                                                    "for marker ID $id"
-                                            }
-
-                                            val previousLine =
-                                                previousRows[previousRowIndex].second
-
-                                            require(
-                                                previousLine is MushafLine.Words
-                                            ) {
-                                                "Preceding word is not on a Quran text line " +
-                                                    "for marker ID $id"
-                                            }
-
-                                            val updatedWords =
-                                                previousLine.words.toMutableList()
-
-                                            require(updatedWords.isNotEmpty()) {
-                                                "Preceding Quran line has no words " +
-                                                    "for marker ID $id"
-                                            }
-
-                                            require(
-                                                updatedWords.last() == previous
-                                            ) {
-                                                "Preceding word mismatch for marker ID $id"
-                                            }
-
-                                            updatedWords[updatedWords.lastIndex] =
-                                                markedPrevious
-
-                                            previousRows[previousRowIndex] =
-                                                previousWordLine to
-                                                    previousLine.copy(
-                                                        words = updatedWords
-                                                    )
+                                            previousWord =
+                                                words.last()
                                         }
-
-                                        // Keep the updated reference so that
-                                        // subsequent validation sees the marker.
-                                        previousWord = markedPrevious
                                     }
                                 }
                             }
@@ -426,7 +393,11 @@ class MushafLayout private constructor(
                                 "Empty Unicode line at page $page"
                             }
 
-                            MushafLine.Words(words, centered)
+                            MushafLine.Words(
+                                words = words,
+                                centered = centered,
+                                leadingMarker = leadingMarker
+                            )
                         }
 
                         else -> {
@@ -481,13 +452,16 @@ class MushafLayout private constructor(
         }
 
         private fun markerNumber(text: String): Int? {
-            val digits = text.filterNot { it == '۝' }.map { char ->
-                if (char in '٠'..'٩') {
-                    ('0'.code + char.code - '٠'.code).toChar()
-                } else {
-                    char
+            val digits = text
+                .filterNot { it == '۝' }
+                .map { char ->
+                    if (char in '٠'..'٩') {
+                        ('0'.code + char.code - '٠'.code).toChar()
+                    } else {
+                        char
+                    }
                 }
-            }.joinToString("")
+                .joinToString("")
 
             return digits.toIntOrNull()
         }

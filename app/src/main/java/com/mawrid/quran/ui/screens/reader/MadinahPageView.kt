@@ -89,9 +89,6 @@ internal fun isCompleteQpcPage(pack: PagePack): Boolean {
                     return false
                 }
 
-                // lineText is built in MadinahPack with a single space
-                // between words (see GlyphLine construction), so compare
-                // against the same space-joined form.
                 if (
                     line.words.joinToString(" ") { it.glyph } !=
                     line.lineText
@@ -242,7 +239,6 @@ private fun GlyphPage(
                 unitPaint.measureText(it.lineText)
             }?.coerceAtLeast(0.001f) ?: 1f
 
-        // Uniform scaling: no horizontal stretching or artificial spacing.
         val widthLimit = availableTextWidthPx / widest
         val heightLimit = slotPx * 0.92f / unitHeight
 
@@ -251,9 +247,6 @@ private fun GlyphPage(
             heightLimit
         ).coerceAtLeast(1f)
 
-        // The colored (tajweed) font should fill almost the whole
-        // width of the screen; do not restrict it by slot height
-        // (lines may overlap).
         val pageTextPx = if (pack.colored) {
             (availableTextWidthPx * 0.985f / widest).coerceAtLeast(1f)
         } else {
@@ -362,8 +355,6 @@ private fun GlyphPage(
                                             pageTextPx
                                         }
 
-                                    // Basmala must remain visibly smaller than
-                                    // the main Quran text.
                                     val basmalaTextPx = minOf(
                                         basmalaWidthLimit,
                                         basmalaHeightLimit,
@@ -373,8 +364,6 @@ private fun GlyphPage(
                                     AndroidView(
                                         factory = { ctx ->
                                             TextView(ctx).apply {
-                                                // Basmala calligraphic glyphs are
-                                                // ordered for right-to-left reading.
                                                 textDirection =
                                                     TextView.TEXT_DIRECTION_RTL
                                                 textAlignment =
@@ -435,8 +424,6 @@ private fun GlyphPage(
                                     update = { tv ->
                                         tv.typeface = pack.typeface
 
-                                        // Use the same centered alignment for
-                                        // both colored and plain QPC fonts.
                                         tv.gravity = Gravity.CENTER
                                         tv.textAlignment =
                                             TextView.TEXT_ALIGNMENT_CENTER
@@ -589,6 +576,24 @@ private fun GlyphPage(
     }
 }
 
+/**
+ * Model used by the Unicode fallback renderer.
+ *
+ * A leading marker is separate from the Quran words so it can
+ * be displayed at the beginning of its original printed line.
+ */
+private data class UnicodeLineModel(
+    val words: List<UnicodeWordModel>,
+    val leadingMarker: AnnotatedString?,
+    val leadingMarkerEm: Float
+)
+
+private data class UnicodeWordModel(
+    val ref: WordRef,
+    val text: AnnotatedString,
+    val em: Float
+)
+
 @Composable
 private fun UnicodeFallbackPage(
     page: Int,
@@ -652,18 +657,18 @@ private fun UnicodeFallbackPage(
         val slotPx = hPx / slotCount.toFloat()
         val basePx = with(density) { 100.sp.toPx() }
 
-        data class WM(
-            val ref: WordRef,
-            val text: AnnotatedString,
-            val em: Float
-        )
-
-        val models = remember(lines, tajweed, colorOf) {
+        val models = remember(
+            lines,
+            tajweed,
+            colorOf,
+            basePx,
+            density
+        ) {
             lines.map { line ->
                 if (line !is MushafLine.Words) {
                     null
                 } else {
-                    line.words.map { ref ->
+                    val wordModels = line.words.map { ref ->
                         val ia = index.get(ref.surah, ref.ayah)
                             ?: error(
                                 "Missing Unicode ayah at ${ref.location}"
@@ -690,8 +695,11 @@ private fun UnicodeFallbackPage(
                                 withStyle(
                                     SpanStyle(color = markerColor)
                                 ) {
-                                    append("۝")
-                                    append(ref.markerAfter)
+                                    val marker = ref.markerAfter
+                                    if (!marker.startsWith("۝")) {
+                                        append("۝")
+                                    }
+                                    append(marker)
                                 }
                             }
                         } else {
@@ -710,19 +718,60 @@ private fun UnicodeFallbackPage(
                             softWrap = false
                         ).size.width
 
-                        WM(
+                        UnicodeWordModel(
                             ref = ref,
                             text = text,
                             em = measured / basePx
                         )
                     }
+
+                    val leadingMarker = line.leadingMarker?.let { marker ->
+                        buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(color = markerColor)
+                            ) {
+                                if (!marker.startsWith("۝")) {
+                                    append("۝")
+                                }
+                                append(marker)
+                            }
+                        }
+                    }
+
+                    val leadingMarkerEm = leadingMarker?.let { marker ->
+                        val measured = measurer.measure(
+                            marker,
+                            TextStyle(
+                                fontFamily = serif,
+                                fontSize = with(density) {
+                                    basePx.toSp()
+                                }
+                            ),
+                            maxLines = 1,
+                            softWrap = false
+                        ).size.width
+
+                        measured / basePx
+                    } ?: 0f
+
+                    UnicodeLineModel(
+                        words = wordModels,
+                        leadingMarker = leadingMarker,
+                        leadingMarkerEm = leadingMarkerEm
+                    )
                 }
             }
         }
 
         val maxEm = models.filterNotNull().maxOfOrNull { row ->
-            row.sumOf { it.em.toDouble() }.toFloat() +
-                0.2f * (row.size - 1).coerceAtLeast(0)
+            row.words.sumOf {
+                it.em.toDouble()
+            }.toFloat() +
+                row.leadingMarkerEm +
+                0.2f * (
+                    row.words.size +
+                        if (row.leadingMarker != null) 1 else 0
+                ).minus(1).coerceAtLeast(0)
         } ?: 1f
 
         val fsPx = minOf(
@@ -782,16 +831,25 @@ private fun UnicodeFallbackPage(
                             }
 
                             is MushafLine.Words -> {
-                                val m = models[lineIdx]
+                                val model = models[lineIdx]
                                     ?: return@Box
 
-                                if (m.isEmpty()) {
+                                if (
+                                    model.words.isEmpty() &&
+                                    model.leadingMarker == null
+                                ) {
                                     return@Box
                                 }
 
-                                val em = m.sumOf {
-                                    it.em.toDouble()
-                                }.toFloat()
+                                val em =
+                                    model.words.sumOf {
+                                        it.em.toDouble()
+                                    }.toFloat() +
+                                        model.leadingMarkerEm
+
+                                val itemCount =
+                                    model.words.size +
+                                        if (model.leadingMarker != null) 1 else 0
 
                                 val lineFs = with(density) {
                                     minOf(
@@ -805,15 +863,10 @@ private fun UnicodeFallbackPage(
                                     (lineFs.toPx() * 0.12f).toDp()
                                 }
 
-                                // Non-opening lines still need a visible gap
-                                // between words so Arabic letters don't run
-                                // together (each word is its own Text).
                                 val wordGap = with(density) {
                                     (lineFs.toPx() * 0.15f).toDp()
                                 }
 
-                                // Under RTL, Start is the right edge (mushaf start).
-                                // End would pack to the left and look LTR.
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
@@ -828,7 +881,25 @@ private fun UnicodeFallbackPage(
                                     ),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    m.forEach { wm ->
+                                    /*
+                                     * RTL layout:
+                                     * The first child is placed at the right.
+                                     * Therefore the leading ayah marker appears
+                                     * at the beginning of this printed line.
+                                     */
+                                    model.leadingMarker?.let { marker ->
+                                        Text(
+                                            text = marker,
+                                            fontFamily = serif,
+                                            fontSize = lineFs,
+                                            color = Color.Unspecified,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            textAlign = TextAlign.Start
+                                        )
+                                    }
+
+                                    model.words.forEach { wm ->
                                         val key =
                                             wm.ref.surah * 1000 +
                                                 wm.ref.ayah
