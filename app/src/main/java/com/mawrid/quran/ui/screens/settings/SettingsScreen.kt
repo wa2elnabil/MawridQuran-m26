@@ -127,7 +127,10 @@ fun SettingsScreen(
 
     var catalogueLoading by remember { mutableStateOf(true) }
     var catalogueError by remember { mutableStateOf<String?>(null) }
-
+	val catalogueFallbackError = tr(
+	    "Unable to load the resource catalogue.",
+	    "تعذّر تحميل فهرس المحتوى."
+	)
     val wordsWork by wm.getWorkInfosForUniqueWorkFlow(WORK_WORDS)
         .collectAsState(initial = emptyList())
 
@@ -168,11 +171,7 @@ fun SettingsScreen(
                         .thenBy { it.name }
                 )
         } catch (error: Exception) {
-            catalogueError = error.message
-                ?: tr(
-                    "Unable to load the resource catalogue.",
-                    "تعذّر تحميل فهرس المحتوى."
-                )
+			catalogueError = error.message ?: catalogueFallbackError
         } finally {
             catalogueLoading = false
         }
@@ -574,11 +573,7 @@ fun SettingsScreen(
                                         }
                                         .distinctBy { it.id }
                             } catch (error: Exception) {
-                                catalogueError = error.message
-                                    ?: tr(
-                                        "Unable to load the catalogue.",
-                                        "تعذّر تحميل الفهرس."
-                                    )
+								catalogueError = error.message ?: catalogueFallbackError
                             } finally {
                                 catalogueLoading = false
                             }
