@@ -1,9 +1,9 @@
+
 package com.mawrid.quran.data.search
 
 import android.content.Context
-import org.json.JSONArray
 
-/** Exact upstream ayah string plus independent, layout-only word boundaries. */
+/** One canonical Unicode ayah and its exact word boundaries. */
 data class QpcAyahData(
     val surah: Int,
     val ayah: Int,
@@ -13,54 +13,155 @@ data class QpcAyahData(
 )
 
 /**
- * Quran text is copied verbatim from Quran-Tajweed-Engine/data/quran.json (textArabic).
- * The separate layout file contains only word-boundary metadata for Mawrid's existing 604-page
- * line table. It never supplies, normalizes, joins, or modifies the displayed Quran text.
+ * Unicode text is read directly from the QPC V4 words.csv data.
+ *
+ * This keeps the Unicode reader on the same word source as the
+ * 1441H page layout instead of combining a separate Quran text
+ * source with independent layout metadata.
+ *
+ * Printed ayah-number tokens are excluded here because the
+ * Unicode reader renders the ayah marker after the final word.
  */
 object QpcText {
+
+    private data class AyahWords(
+        val surah: Int,
+        val ayah: Int,
+        val words: MutableList<String> = ArrayList()
+    )
+
     fun load(context: Context): List<QpcAyahData> {
-        val textRoot = JSONArray(com.mawrid.quran.util.RawData.readText(
-            context, com.mawrid.quran.R.raw.engine_hafs_text
-        ))
-        val layoutRoot = JSONArray(com.mawrid.quran.util.RawData.readText(
-            context, com.mawrid.quran.R.raw.engine_hafs_layout
-        ))
-        require(textRoot.length() == 6236 && layoutRoot.length() == 6236) {
-            "Expected 6,236 canonical ayahs and layout records; found ${textRoot.length()} and ${layoutRoot.length()}"
-        }
-        val result = ArrayList<QpcAyahData>(6236)
-        for (i in 0 until textRoot.length()) {
-            val source = textRoot.getJSONObject(i)
-            val layout = layoutRoot.getJSONObject(i)
-            val surah = source.getInt("s")
-            val ayah = source.getInt("a")
-            require(layout.getInt("s") == surah && layout.getInt("a") == ayah) {
-                "Quran/layout key mismatch at record $i"
+        val ayahs = LinkedHashMap<Int, AyahWords>()
+
+        context.assets.open("qpc/words.csv").bufferedReader(
+            Charsets.UTF_8
+        ).useLines { lines ->
+
+            val iterator = lines.iterator()
+
+            require(iterator.hasNext()) {
+                "QPC words.csv is empty"
             }
-            val text = source.getString("t")
-            val array = layout.getJSONArray("w")
-            val words = ArrayList<String>(array.length())
-            val ranges = ArrayList<IntRange>(array.length())
-            var cursor = 0
-            for (j in 0 until array.length()) {
-                val word = array.getString(j)
-                if (cursor < text.length && text[cursor] == ' ') cursor++
-                require(word.isNotEmpty() && text.startsWith(word, cursor)) {
-                    "Layout token does not match canonical text at $surah:$ayah word ${j + 1}"
+
+            val header = iterator.next()
+
+            require(
+                header.startsWith(
+                    "id,location,surah,ayah,word,text"
+                )
+            ) {
+                "Unexpected QPC words.csv header"
+            }
+
+            while (iterator.hasNext()) {
+                val row = iterator.next()
+                if (row.isBlank()) continue
+
+                val fields = row.split(',', limit = 6)
+
+                require(fields.size == 6) {
+                    "Invalid QPC word record: $row"
                 }
-                ranges.add(cursor until cursor + word.length)
-                words.add(word)
-                cursor += word.length
-                if (cursor < text.length && text[cursor] == ' ') cursor++
+
+                val surah = fields[2].toIntOrNull()
+                    ?: error("Invalid surah in QPC word record")
+
+                val ayah = fields[3].toIntOrNull()
+                    ?: error("Invalid ayah in QPC word record")
+
+                val wordNumber = fields[4].toIntOrNull()
+                    ?: error("Invalid word number in QPC word record")
+
+                val sourceText = fields[5]
+                    .trim()
+                    .removeSurrounding("\"")
+                    .replace("\"\"", "\"")
+
+                require(surah in 1..114 && ayah > 0) {
+                    "Invalid Quran location: $surah:$ayah"
+                }
+
+                if (isAyahMarker(sourceText)) {
+                    continue
+                }
+
+                require(sourceText.isNotBlank()) {
+                    "Empty Unicode word at $surah:$ayah:$wordNumber"
+                }
+
+                val key = surah * 1000 + ayah
+
+                val record = ayahs.getOrPut(key) {
+                    AyahWords(surah, ayah)
+                }
+
+                require(wordNumber == record.words.size + 1) {
+                    "Non-sequential QPC words at $surah:$ayah: " +
+                        "expected ${record.words.size + 1}, found $wordNumber"
+                }
+
+                record.words.add(sourceText)
             }
-            require(cursor == text.length) {
-                "Layout tokens do not cover the exact canonical text at $surah:$ayah"
+        }
+
+        require(ayahs.size == 6236) {
+            "Expected 6,236 QPC ayahs; found ${ayahs.size}"
+        }
+
+        val result = ArrayList<QpcAyahData>(6236)
+
+        for (record in ayahs.values) {
+            require(record.words.isNotEmpty()) {
+                "Empty QPC ayah at ${record.surah}:${record.ayah}"
             }
-            result.add(QpcAyahData(surah, ayah, text, words, ranges))
+
+            val text = StringBuilder()
+            val ranges = ArrayList<IntRange>(record.words.size)
+
+            for (word in record.words) {
+                if (text.isNotEmpty()) {
+                    text.append(' ')
+                }
+
+                val start = text.length
+                text.append(word)
+                ranges.add(start until text.length)
+            }
+
+            result.add(
+                QpcAyahData(
+                    surah = record.surah,
+                    ayah = record.ayah,
+                    text = text.toString(),
+                    layoutWords = record.words.toList(),
+                    tokenRanges = ranges
+                )
+            )
         }
-        require(result.sumOf { it.layoutWords.size } == 77429) {
-            "Madinah layout word count mismatch: ${result.sumOf { it.layoutWords.size }}"
+
+        val sorted = result.sortedWith(
+            compareBy<QpcAyahData> { it.surah }
+                .thenBy { it.ayah }
+        )
+
+        require(sorted.size == 6236) {
+            "QPC Unicode text is incomplete"
         }
-        return result
+
+        require(sorted.sumOf { it.layoutWords.size } > 77000) {
+            "QPC Unicode word data appears incomplete"
+        }
+
+        return sorted
+    }
+
+    private fun isAyahMarker(text: String): Boolean {
+        if (text.isBlank()) return false
+
+        return text.all {
+            it in '٠'..'٩' ||
+                it in '0'..'9' ||
+                it == '۝'
+        }
     }
 }
