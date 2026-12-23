@@ -147,8 +147,8 @@ class AudioDownloadWorker(
         url: String,
         target: File,
         part: File,
-        onFraction: suspend (Float) -> Unit,
         allowResume: Boolean = true
+        onFraction: suspend (Float) -> Unit,
     ): Boolean {
         target.parentFile?.mkdirs()
         part.parentFile?.mkdirs()
