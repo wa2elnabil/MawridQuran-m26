@@ -21,12 +21,13 @@
         android:theme="@style/Theme.MawridQuran"
         tools:targetApi="35">
 
-        <activity
-            android:name=".ui.MainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.MawridQuran">
+		<activity
+		    android:name=".ui.MainActivity"
+		    android:icon="@mipmap/ic_launcher"
+		    android:exported="true"
+		    android:launchMode="singleTask"
+		    android:windowSoftInputMode="adjustResize"
+		    android:theme="@style/Theme.MawridQuran">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
