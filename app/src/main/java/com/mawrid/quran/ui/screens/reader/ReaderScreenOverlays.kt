@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import android.content.ClipData
@@ -51,7 +52,7 @@ internal fun ReaderScreenOverlays(
     surahTitle: (Int) -> String,
     selectedTafsirId: String?,
     translationOn: Boolean,
-    translationId: String,
+    translationId: Int,
     reciterId: String,
     speed: Float,
     repeat: RepeatSettings,
