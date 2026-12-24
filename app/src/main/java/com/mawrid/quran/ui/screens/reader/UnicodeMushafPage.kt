@@ -1,10 +1,11 @@
 
 package com.mawrid.quran.ui.screens.reader
 
-import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.Layout
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -24,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +34,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MushafLayout
@@ -42,6 +45,7 @@ import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.data.tajweed.readableTajweed
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.SurahBanner
+import kotlin.math.ceil
 
 private data class UnicodeWordHit(
     val start: Int,
@@ -143,8 +147,7 @@ private fun buildUnicodeLine(
             )
         )
 
-        // Apply the original Tajweed offsets directly to the
-        // corresponding exact Unicode word substring.
+        // Apply original Tajweed offsets to the exact Unicode word.
         if (tajweed) {
             for (span in tajweedRepo.spansFor(ayah)) {
                 val overlapStart = maxOf(
@@ -177,7 +180,7 @@ private fun buildUnicodeLine(
 
         val ayahKey = ref.surah * 1000 + ref.ayah
 
-        // Playback highlighting takes priority over bookmark/tint colors.
+        // Playback highlighting takes priority over ayah tint.
         if (ayahKey == playingAyahKey && playingAyahKey > 0) {
             output.setSpan(
                 BackgroundColorSpan(highlightArgb),
@@ -213,7 +216,10 @@ private fun buildUnicodeLine(
  * QPC V4 supplies the page and line geometry.
  * QuranIndex supplies the exact Unicode Quranic words.
  *
- * The renderer does not load page-specific QPC glyph fonts.
+ * Every Quran text line uses ONE common font size per page.
+ * The widest line determines that size.
+ *
+ * Individual lines are never horizontally scaled.
  */
 @Composable
 internal fun UnicodeMushafPage(
@@ -287,6 +293,7 @@ internal fun UnicodeMushafPage(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .clipToBounds()
             .padding(vertical = 3.dp)
     ) {
         val heightPx = with(density) {
@@ -299,14 +306,26 @@ internal fun UnicodeMushafPage(
 
         val slotPx = heightPx / slotCount.toFloat()
 
+        // Account for the horizontal padding around each AndroidView.
         val availableTextWidthPx = (
             widthPx - with(density) {
                 8.dp.toPx()
             }
         ).coerceAtLeast(1f)
 
-        val unitPaint = remember(typeface) {
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        /*
+         * Measure all complete shaped Unicode lines using the same
+         * Typeface and text measurement engine used by QpcLineView.
+         *
+         * Spannable metric spans, including the smaller verse markers,
+         * are included in the width calculation.
+         */
+        val measurePaint = remember(typeface) {
+            TextPaint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG or
+                    android.graphics.Paint.SUBPIXEL_TEXT_FLAG or
+                    android.graphics.Paint.LINEAR_TEXT_FLAG
+            ).apply {
                 this.typeface = typeface
                 textSize = 1f
             }
@@ -315,11 +334,22 @@ internal fun UnicodeMushafPage(
         val widestLine = renderedLines
             .filterNotNull()
             .maxOfOrNull { line ->
-                unitPaint.measureText(line.text.toString())
+                ceil(
+                    Layout.getDesiredWidth(
+                        line.text,
+                        measurePaint
+                    )
+                ).toFloat() + 2f
             }
-            ?.coerceAtLeast(0.001f)
+            ?.coerceAtLeast(1f)
             ?: 1f
 
+        /*
+         * One common font size for every Quran text line.
+         *
+         * No per-line scaling.
+         * No per-line font-size adjustment.
+         */
         val pageTextPx = (
             availableTextWidthPx * 0.985f / widestLine
         ).coerceAtLeast(1f)
@@ -328,7 +358,9 @@ internal fun UnicodeMushafPage(
             LocalLayoutDirection provides LayoutDirection.Rtl
         ) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clipToBounds(),
                 verticalArrangement = if (isOpeningPage) {
                     Arrangement.Center
                 } else {
@@ -344,7 +376,8 @@ internal fun UnicodeMushafPage(
                                 with(density) {
                                     slotPx.toDp()
                                 }
-                            ),
+                            )
+                            .clipToBounds(),
                         contentAlignment = Alignment.Center
                     ) {
                         when (line) {
@@ -445,6 +478,7 @@ internal fun UnicodeMushafPage(
                                             unbounded = true
                                         )
                                         .padding(horizontal = 4.dp)
+                                        .clipToBounds()
                                 )
                             }
                         }
