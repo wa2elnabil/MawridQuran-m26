@@ -17,9 +17,11 @@ import java.io.IOException
  * Tajweed mode replaces only very dark, near-neutral colors,
  * preserving the original Tajweed color palette and alpha values.
  *
- * Marker mode preserves chromatic RGB colors, retints dark neutral
- * layers to the active theme foreground, and forces every CPAL layer
- * to full opacity.
+ * Marker mode keeps medallion contrast:
+ *   light themes — only true dark inks follow the theme foreground;
+ *   dark themes  — dark inks become light digits, light fills become a
+ *                  dark disc so numbers never share the fill colour.
+ * All marker layers are forced fully opaque.
  */
 internal object QpcFontPalette {
 
@@ -74,9 +76,10 @@ internal object QpcFontPalette {
     /**
      * Creates a marker-safe font for ayah-number medallions.
      *
-     * Preserves the original chromatic RGB colours, retints dark
-     * neutral layers to the active theme foreground, and forces
-     * all CPAL layers to full opacity.
+     * Light themes: only near-black / dark-brown digit inks are
+     * retinted to [foregroundArgb]; fills and gold rings stay as-is.
+     * Dark themes: dark inks → light digits, near-white fills → dark
+     * disc so the number never blends into its background.
      */
     @Synchronized
     fun markerTypeface(
@@ -132,7 +135,7 @@ internal object QpcFontPalette {
             // Use separate filenames for monochrome, Tajweed, and
             // marker fonts so generated fonts cannot be mixed up.
             val suffix = when {
-                forceOpaque -> "marker-v2"
+                forceOpaque -> "marker-v3"
                 monochrome -> "mono-opaque"
                 else -> "tajweed"
             }
@@ -206,10 +209,9 @@ internal object QpcFontPalette {
      *     Replace only very dark neutral colors.
      *     Preserve original alpha and chromatic Tajweed colors.
      *
-     * forceOpaque=true:
-     *     Replace only very dark neutral colors.
-     *     Preserve chromatic RGB colors but force every layer
-     *     to full opacity for reliable marker visibility.
+     * forceOpaque=true (ayah markers):
+     *     Theme-aware dual path (see patchMarkerColor).
+     *     Force every layer to full opacity.
      */
     private fun patchCpal(
         source: ByteArray,
@@ -336,9 +338,18 @@ internal object QpcFontPalette {
             "Invalid CPAL color records"
         }
 
-        val targetRed = Color.red(foregroundArgb).toByte()
-        val targetGreen = Color.green(foregroundArgb).toByte()
-        val targetBlue = Color.blue(foregroundArgb).toByte()
+        val targetRed = Color.red(foregroundArgb)
+        val targetGreen = Color.green(foregroundArgb)
+        val targetBlue = Color.blue(foregroundArgb)
+        val fgLuminance =
+            (targetRed * 299 + targetGreen * 587 + targetBlue * 114) / 1000
+        // Light ink on screen ⇒ dark page theme.
+        val darkTheme = fgLuminance >= 160
+
+        // Dark disc behind light digits on night themes.
+        val discRed = 0x1A
+        val discGreen = 0x1A
+        val discBlue = 0x1A
 
         for (index in 0 until colorRecordCount) {
             val offset =
@@ -348,28 +359,43 @@ internal object QpcFontPalette {
             val green = bytes[offset + 1].toInt() and 0xFF
             val red = bytes[offset + 2].toInt() and 0xFF
 
-            val shouldReplace = monochrome ||
-                if (forceOpaque) {
-                    // Ayah medallions use dark browns that fail the
-                    // strict neutral check; on dark themes those layers
-                    // vanish. Marker mode retints any dark-ish ink.
-                    isDarkForMarker(
-                        red = red,
-                        green = green,
-                        blue = blue
-                    )
-                } else {
-                    isDarkNeutral(
-                        red = red,
-                        green = green,
-                        blue = blue
-                    )
+            when {
+                monochrome -> {
+                    bytes[offset] = targetBlue.toByte()
+                    bytes[offset + 1] = targetGreen.toByte()
+                    bytes[offset + 2] = targetRed.toByte()
                 }
-
-            if (shouldReplace) {
-                bytes[offset] = targetBlue
-                bytes[offset + 1] = targetGreen
-                bytes[offset + 2] = targetRed
+                forceOpaque -> {
+                    // Marker dual-path: never paint fill and digit
+                    // the same colour (that was the v2 bug).
+                    when (classifyMarkerLayer(red, green, blue)) {
+                        MarkerLayer.INK -> {
+                            bytes[offset] = targetBlue.toByte()
+                            bytes[offset + 1] = targetGreen.toByte()
+                            bytes[offset + 2] = targetRed.toByte()
+                        }
+                        MarkerLayer.FILL -> {
+                            if (darkTheme) {
+                                // Light/cream disc → dark disc so light
+                                // digits stay readable on night themes.
+                                bytes[offset] = discBlue.toByte()
+                                bytes[offset + 1] = discGreen.toByte()
+                                bytes[offset + 2] = discRed.toByte()
+                            }
+                            // Light themes: leave original cream/white fill.
+                        }
+                        MarkerLayer.ORNAMENT -> {
+                            // Gold / chromatic rings unchanged.
+                        }
+                    }
+                }
+                else -> {
+                    if (isDarkNeutral(red, green, blue)) {
+                        bytes[offset] = targetBlue.toByte()
+                        bytes[offset + 1] = targetGreen.toByte()
+                        bytes[offset + 2] = targetRed.toByte()
+                    }
+                }
             }
 
             if (forceOpaque || monochrome) {
@@ -449,30 +475,51 @@ internal object QpcFontPalette {
         return luminance <= 150 && saturation <= 28
     }
 
+    private enum class MarkerLayer {
+        /** Near-black / dark-brown digit and outline inks. */
+        INK,
+        /** Cream / white / light-gray medallion disc fills. */
+        FILL,
+        /** Gold and other chromatic ornament layers. */
+        ORNAMENT
+    }
+
     /**
-     * Broader dark detection for ayah-number medallions.
+     * Classifies one CPAL entry inside an ayah medallion.
      *
-     * Includes dark brown/gray inks that are not pure neutrals so
-     * markers stay visible on Emerald Night, Slate, and AMOLED.
-     * Bright golds and chromatic Tajweed layers stay untouched.
+     * Strict on ink so mid-tone fills are not turned into the same
+     * colour as the digits (that made numbers vanish on light themes).
      */
-    private fun isDarkForMarker(
+    private fun classifyMarkerLayer(
         red: Int,
         green: Int,
         blue: Int
-    ): Boolean {
+    ): MarkerLayer {
         val maximum = maxOf(red, green, blue)
         val minimum = minOf(red, green, blue)
-
         val luminance =
             (red * 299 + green * 587 + blue * 114) / 1000
-
         val saturation = maximum - minimum
 
-        // Any low-luminance ink, or medium-dark near-neutral.
-        return luminance <= 200 ||
-            (luminance <= 230 && saturation <= 48) ||
-            maximum <= 96
+        // True dark ink / dark brown outlines (digits).
+        // Keep this tight — wider thresholds painted the disc the
+        // same colour as the number.
+        if (luminance <= 90 && saturation <= 40) {
+            return MarkerLayer.INK
+        }
+        if (luminance <= 70) {
+            return MarkerLayer.INK
+        }
+
+        // Near-white / cream disc fill (low chroma, high luminance).
+        if (luminance >= 200 && saturation <= 40) {
+            return MarkerLayer.FILL
+        }
+        if (luminance >= 220) {
+            return MarkerLayer.FILL
+        }
+
+        return MarkerLayer.ORNAMENT
     }
 
     private fun checksum(
