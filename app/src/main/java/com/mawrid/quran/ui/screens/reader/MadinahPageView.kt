@@ -305,8 +305,7 @@ private fun GlyphPage(
         (activeColor.blue * 255).toInt().coerceIn(0, 255)
     )
 
-    val lineCount = pack.lines.size.coerceIn(1, 15)
-    val slotCount = if (pack.page <= 2) lineCount else 15
+    val slotCount = 15
     val isOpening = pack.page <= 2
 
     BoxWithConstraints(

@@ -281,11 +281,7 @@ internal fun UnicodeMushafPage(
         }
     }
 
-    val slotCount = if (page <= 2) {
-        pageLines.size.coerceAtLeast(1)
-    } else {
-        15
-    }
+    val slotCount = 15
 
     val isOpeningPage = page <= 2
 
