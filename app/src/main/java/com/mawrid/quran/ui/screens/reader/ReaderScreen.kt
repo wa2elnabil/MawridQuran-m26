@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -138,8 +139,9 @@ fun ReaderScreen(
     val pageFontOn = true
 
     val follow by prefsStore.followAlong.collectAsState(initial = true)
-    val playerVisible by prefsStore.playerVisible.collectAsState(initial = true)
-    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "always")
+    val playerVisible by prefsStore.playerVisible.collectAsState(initial = false)
+    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
+    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
     val playerExpanded by prefsStore.playerExpanded.collectAsState(initial = false)
     val translationOn by prefsStore.translationOn.collectAsState(initial = false)
     val translationId by prefsStore.translationId.collectAsState(
@@ -268,33 +270,6 @@ fun ReaderScreen(
         }
     }
 
-    /*
-     * Keep a stable reservation for the collapsed controls.
-     *
-     * The initial values match the standard Material 3 top app bar and
-     * a compact player row. Actual measured values can increase these
-     * reservations for larger font scales or different device layouts.
-     *
-     * We intentionally do not reduce the values when controls are hidden
-     * or when the player expands. This prevents the Mushaf viewport from
-     * moving during those interactions.
-     */
-    var topChromeHeightPx by remember(density) {
-        mutableIntStateOf(
-            with(density) {
-                64.dp.roundToPx()
-            }
-        )
-    }
-
-    var playerCollapsedHeightPx by remember(density) {
-        mutableIntStateOf(
-            with(density) {
-                56.dp.roundToPx()
-            }
-        )
-    }
-
     LaunchedEffect(surahId, initialAyah) {
         if (anchorSurah != surahId || anchorAyah != initialAyah) {
             anchorSurah = surahId
@@ -311,15 +286,26 @@ fun ReaderScreen(
     }
 
     /*
-     * Immersive chrome: after idle, hide toolbar (and optionally the player)
-     * according to chromeMode. Geometry stays reserved either way.
+     * Immersive chrome: after idle, hide the top toolbar.
+     * auto_toolbar keeps the bottom player (listening / hifz).
+     * auto_all also hides the player for seamless reading.
+     * Bars overlay the Mushaf; they never reserve layout height.
      */
-    LaunchedEffect(chromeMode, chromeVisible, chromeActivityTick, menu, showJump, showLegend, showFontSlider) {
+    LaunchedEffect(
+        chromeMode,
+        chromeHideSeconds,
+        chromeVisible,
+        chromeActivityTick,
+        menu,
+        showJump,
+        showLegend,
+        showFontSlider
+    ) {
         if (chromeMode == "always") return@LaunchedEffect
         if (!chromeVisible) return@LaunchedEffect
         if (menu || showJump || showLegend || showFontSlider) return@LaunchedEffect
 
-        delay(4_500)
+        delay(chromeHideSeconds.coerceIn(2, 30) * 1_000L)
         chromeVisible = false
         if (chromeMode == "auto_all") {
             prefsStore.setPlayerVisible(false)
@@ -392,6 +378,11 @@ fun ReaderScreen(
     ) {
         val selectedSurah = surahs[surah] ?: return
 
+        // Listening / hifz: surface the bottom player without touching the toolbar.
+        scope.launch {
+            prefsStore.setPlayerVisible(true)
+        }
+
         audioController.play(
             PlayRequest(
                 surah,
@@ -452,18 +443,16 @@ fun ReaderScreen(
         ) {
             if (!chromeVisible) {
                 Surface(
-                    onClick = {
-                        bumpChromeActivity()
-                    },
+                    onClick = { bumpChromeActivity() },
                     shape = CircleShape,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 6.dp,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 6.dp)
+                        .padding(top = 8.dp)
                         .zIndex(20f)
-                        .size(48.dp)
+                        .size(40.dp)
                 ) {
                     Box(
                         Modifier.fillMaxSize(),
@@ -472,10 +461,10 @@ fun ReaderScreen(
                         Icon(
                             Icons.Default.KeyboardArrowDown,
                             contentDescription = tr(
-                                "Show bars",
-                                "إظهار الشريطين"
+                                "Show toolbar",
+                                "إظهار الشريط"
                             ),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -495,14 +484,6 @@ fun ReaderScreen(
                     val currentHizb = anchorAyahEntity?.hizb ?: 0
 
                     TopAppBar(
-                        modifier = Modifier.onSizeChanged { size ->
-                            if (size.height > 0) {
-                                topChromeHeightPx = maxOf(
-                                    topChromeHeightPx,
-                                    size.height
-                                )
-                            }
-                        },
                         title = {
                             ReaderLocationHeader(
                                 surahName = surahTitle(anchorSurah),
@@ -541,6 +522,24 @@ fun ReaderScreen(
                                 Icon(
                                     Icons.Default.FormatListNumbered,
                                     contentDescription = tr("Navigate", "انتقال")
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    chromeVisible = false
+                                    menu = false
+                                    scope.launch {
+                                        prefsStore.setPlayerVisible(false)
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    Icons.Default.Fullscreen,
+                                    contentDescription = tr(
+                                        "Seamless reading",
+                                        "قراءة بدون شريط"
+                                    )
                                 )
                             }
 
@@ -759,7 +758,18 @@ fun ReaderScreen(
                         }
                     )
 
-                    if (playerVisible) {
+                }
+            }
+
+            // Bottom player — separate from the top toolbar. Overlay only;
+            // never resizes the Mushaf. Headphones toggles it; seamless hides it.
+            if (playerVisible) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .zIndex(8f)
+                ) {
                         PlayerPanel(
                             state = playback,
                             surahTitle = surahTitle(
@@ -982,37 +992,15 @@ fun ReaderScreen(
                                     prefsStore.setFollowAlong(value)
                                 }
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onSizeChanged { size ->
-                                    /*
-                                     * Only learn the collapsed player height.
-                                     * Expanded content must never change the
-                                     * reserved Mushaf viewport height.
-                                     */
-                                    if (
-                                        !playerExpanded &&
-                                        size.height > 0
-                                    ) {
-                                        playerCollapsedHeightPx = maxOf(
-                                            playerCollapsedHeightPx,
-                                            size.height
-                                        )
-                                    }
-                                }
+                            modifier = Modifier.fillMaxWidth()
                         )
-                    }
                 }
             }
 
-            val reservedTop = with(density) {
-                (topChromeHeightPx + playerCollapsedHeightPx).toDp()
-            }
-
+            // Mushaf uses the full viewport. Top toolbar and player overlay
+            // the page (zIndex) so line pitch is never tied to chrome height.
             Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = reservedTop)
+                Modifier.fillMaxSize()
             ) {
                 if (
                     showFontSlider &&

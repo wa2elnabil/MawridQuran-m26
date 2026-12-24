@@ -49,7 +49,8 @@ internal fun SettingsAppearanceSection(
 ) {
     val scope = rememberCoroutineScope()
     var legend by remember { mutableStateOf(false) }
-    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "always")
+    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
+    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
 
     Column {
         // =============================================================
@@ -203,8 +204,8 @@ internal fun SettingsAppearanceSection(
         )
         Text(
             tr(
-                "Choose whether the toolbar stays visible or hides while reading.",
-                "اختر إن كان شريط الأدوات يبقى ظاهراً أو يُخفى أثناء القراءة."
+                "Toolbar is at the top; the audio player stays at the bottom and is separate. Auto-hide can leave the player visible for memorization.",
+                "الشريط أعلى الشاشة، ومشغّل الصوت أسفلها منفصل عنه. الإخفاء التلقائي يمكن أن يُبقي المشغّل ظاهراً للحفظ."
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -212,7 +213,7 @@ internal fun SettingsAppearanceSection(
         )
         listOf(
             "always" to tr("Always show", "إظهار دائم"),
-            "auto_toolbar" to tr("Auto-hide toolbar", "إخفاء الشريط تلقائياً"),
+            "auto_toolbar" to tr("Auto-hide toolbar (keep player)", "إخفاء الشريط وإبقاء المشغّل"),
             "auto_all" to tr("Auto-hide toolbar and player", "إخفاء الشريط والمشغّل")
         ).forEach { (value, label) ->
             Row(
@@ -235,6 +236,44 @@ internal fun SettingsAppearanceSection(
                     }
                 )
                 Text(label)
+            }
+        }
+
+        if (chromeMode != "always") {
+            Text(
+                tr("Hide after", "الإخفاء بعد"),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(2, 5, 10, 20, 30).forEach { sec ->
+                    FilterChip(
+                        selected = chromeHideSeconds == sec,
+                        onClick = {
+                            scope.launch {
+                                prefsStore.setChromeHideSeconds(sec)
+                            }
+                        },
+                        label = {
+                            Text(
+                                if (language == "ar") {
+                                    when (sec) {
+                                        2 -> "٢ ث"
+                                        5 -> "٥ ث"
+                                        10 -> "١٠ ث"
+                                        20 -> "٢٠ ث"
+                                        else -> "٣٠ ث"
+                                    }
+                                } else {
+                                    "${sec}s"
+                                }
+                            )
+                        }
+                    )
+                }
             }
         }
 
