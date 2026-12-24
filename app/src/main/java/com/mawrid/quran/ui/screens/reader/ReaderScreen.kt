@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.layout.Box
@@ -34,6 +33,7 @@ import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
+import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.BookmarkColors
@@ -108,6 +108,7 @@ fun ReaderScreen(
         initial = null
     )
     val keepScreenOn by prefsStore.keepScreenOn.collectAsState(initial = false)
+    val savedSession by prefsStore.savedSession.collectAsState(initial = null)
 
     val playback by audioController.state.collectAsState()
     val bookmarks by repository.observeBookmarks().collectAsState(
@@ -187,6 +188,61 @@ fun ReaderScreen(
 
         if (showPlayer) {
             prefsStore.setPlayerVisible(true)
+        }
+    }
+
+    // Restore a previously saved session without autoplaying.
+    LaunchedEffect(savedSession, surahList) {
+        if (playback.hasSession) return@LaunchedEffect
+        val saved = savedSession ?: return@LaunchedEffect
+        val surah = surahs[saved.surah] ?: return@LaunchedEffect
+
+        val restoredRepeat = RepeatSettings(
+            scope = saved.repeatScope,
+            count = saved.repeatCount,
+            pauseMs = saved.repeatPauseMs,
+            rangeStart = saved.startAyah,
+            rangeEnd = saved.endAyah
+        )
+        repeat = restoredRepeat
+
+        audioController.restoreSession(
+            surah = saved.surah,
+            surahTitle = surahTitle(saved.surah),
+            ayahCount = surah.ayahCount,
+            ayah = saved.ayah,
+            startAyah = saved.startAyah,
+            endAyah = saved.endAyah,
+            reciterId = saved.reciterId,
+            speed = saved.speed,
+            positionMs = saved.positionMs,
+            repeat = restoredRepeat
+        )
+    }
+
+    // Persist the current session whenever meaningful playback state changes.
+    LaunchedEffect(
+        playback.hasSession,
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        playback.speed,
+        playback.currentPositionMs,
+        repeat
+    ) {
+        if (playback.hasSession) {
+            prefsStore.saveSession(
+                surah = playback.surahId,
+                ayah = playback.ayahNumber,
+                startAyah = playback.rangeStartAyah,
+                endAyah = playback.rangeEndAyah,
+                reciterId = playback.reciterId,
+                speed = playback.speed,
+                positionMs = playback.currentPositionMs,
+                repeatScope = repeat.scope,
+                repeatCount = repeat.count,
+                repeatPauseMs = repeat.pauseMs
+            )
         }
     }
 
@@ -599,7 +655,10 @@ fun ReaderScreen(
                     startPlayback(surah, ayah)
                     jumpTo(surah, ayah, flash = false)
                 },
-                onStop = { audioController.stop() },
+                onStop = {
+                    audioController.stop()
+                    scope.launch { prefsStore.clearSession() }
+                },
                 onToggleExpand = {
                     scope.launch {
                         prefsStore.setPlayerExpanded(!playerExpanded)
@@ -648,9 +707,11 @@ fun ReaderScreen(
                 },
                 onFollow = { value ->
                     scope.launch { prefsStore.setFollowAlong(value) }
+                },
+                onSeek = { positionMs ->
+                    audioController.seekTo(positionMs)
                 }
             )
-
         }
     }
 

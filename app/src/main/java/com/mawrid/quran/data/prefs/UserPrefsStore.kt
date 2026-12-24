@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.mawrid.quran.domain.model.AppTheme
@@ -33,6 +34,23 @@ data class LastPosition(
     val page: Int,
     val surah: Int,
     val ayah: Int
+)
+
+/**
+ * Saved playback session, used to restore the player after Activity
+ * recreation or process death without unexpectedly autoplaying.
+ */
+data class SavedSession(
+    val surah: Int,
+    val ayah: Int,
+    val startAyah: Int,
+    val endAyah: Int,
+    val reciterId: String,
+    val speed: Float,
+    val positionMs: Long,
+    val repeatScope: RepeatScope,
+    val repeatCount: Int,
+    val repeatPauseMs: Int
 )
 
 class UserPrefsStore(private val context: Context) {
@@ -62,6 +80,19 @@ class UserPrefsStore(private val context: Context) {
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
+
+        // Playback session persistence.
+        val SESSION_ACTIVE = booleanPreferencesKey("session_active")
+        val SESSION_SURAH = intPreferencesKey("session_surah")
+        val SESSION_AYAH = intPreferencesKey("session_ayah")
+        val SESSION_START_AYAH = intPreferencesKey("session_start_ayah")
+        val SESSION_END_AYAH = intPreferencesKey("session_end_ayah")
+        val SESSION_RECITER = stringPreferencesKey("session_reciter")
+        val SESSION_SPEED = floatPreferencesKey("session_speed")
+        val SESSION_POSITION = longPreferencesKey("session_position")
+        val SESSION_REPEAT_SCOPE = stringPreferencesKey("session_repeat_scope")
+        val SESSION_REPEAT_COUNT = intPreferencesKey("session_repeat_count")
+        val SESSION_REPEAT_PAUSE = intPreferencesKey("session_repeat_pause")
 
         // Translation preferences.
         val TRANSLATION_ON = booleanPreferencesKey("translation_on")
@@ -174,11 +205,6 @@ class UserPrefsStore(private val context: Context) {
         data.map { it[Keys.TAJWEED] ?: true }
 
     /**
-     * Page-font consent:
-     * "ask" (default), "yes" (download + use), "no" (Unicode only).
-     */
-
-    /**
      * When true, the mushaf path tries QPC page fonts first.
      * When false, the reader uses Unicode Uthmani only (useful for testing fallback).
      */
@@ -244,6 +270,85 @@ class UserPrefsStore(private val context: Context) {
         data.map { (it[Keys.REPEAT_PAUSE_MS] ?: 0).coerceAtLeast(0) }
 
     // -------------------------------------------------------------------------
+    // Playback session
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns the saved playback session if one is active, or null.
+     *
+     * The reader uses this to restore the player UI without autoplaying.
+     */
+    val savedSession: Flow<SavedSession?> =
+        data.map { preferences ->
+            if (preferences[Keys.SESSION_ACTIVE] == true) {
+                val surah = preferences[Keys.SESSION_SURAH]
+                if (surah == null) {
+                    null
+                } else {
+                    SavedSession(
+                        surah = surah.coerceIn(1, 114),
+                        ayah = (preferences[Keys.SESSION_AYAH] ?: 1)
+                            .coerceAtLeast(1),
+                        startAyah = (preferences[Keys.SESSION_START_AYAH] ?: 1)
+                            .coerceAtLeast(1),
+                        endAyah = (preferences[Keys.SESSION_END_AYAH] ?: 1)
+                            .coerceAtLeast(1),
+                        reciterId = preferences[Keys.SESSION_RECITER]
+                            ?: Reciter.ALL.first().id,
+                        speed = (preferences[Keys.SESSION_SPEED] ?: 1f)
+                            .coerceIn(0.5f, 2f),
+                        positionMs = (preferences[Keys.SESSION_POSITION] ?: 0L)
+                            .coerceAtLeast(0L),
+                        repeatScope = runCatching {
+                            RepeatScope.valueOf(
+                                preferences[Keys.SESSION_REPEAT_SCOPE] ?: "OFF"
+                            )
+                        }.getOrDefault(RepeatScope.OFF),
+                        repeatCount = (preferences[Keys.SESSION_REPEAT_COUNT] ?: 1)
+                            .coerceAtLeast(1),
+                        repeatPauseMs = (preferences[Keys.SESSION_REPEAT_PAUSE] ?: 0)
+                            .coerceAtLeast(0)
+                    )
+                }
+            } else {
+                null
+            }
+        }
+
+    suspend fun saveSession(
+        surah: Int,
+        ayah: Int,
+        startAyah: Int,
+        endAyah: Int,
+        reciterId: String,
+        speed: Float,
+        positionMs: Long,
+        repeatScope: RepeatScope,
+        repeatCount: Int,
+        repeatPauseMs: Int
+    ) {
+        context.dataStore.edit { preferences ->
+            preferences[Keys.SESSION_ACTIVE] = true
+            preferences[Keys.SESSION_SURAH] = surah.coerceIn(1, 114)
+            preferences[Keys.SESSION_AYAH] = ayah.coerceAtLeast(1)
+            preferences[Keys.SESSION_START_AYAH] = startAyah.coerceAtLeast(1)
+            preferences[Keys.SESSION_END_AYAH] = endAyah.coerceAtLeast(1)
+            preferences[Keys.SESSION_RECITER] = reciterId
+            preferences[Keys.SESSION_SPEED] = speed.coerceIn(0.5f, 2f)
+            preferences[Keys.SESSION_POSITION] = positionMs.coerceAtLeast(0L)
+            preferences[Keys.SESSION_REPEAT_SCOPE] = repeatScope.name
+            preferences[Keys.SESSION_REPEAT_COUNT] = repeatCount.coerceAtLeast(1)
+            preferences[Keys.SESSION_REPEAT_PAUSE] = repeatPauseMs.coerceAtLeast(0)
+        }
+    }
+
+    suspend fun clearSession() {
+        context.dataStore.edit { preferences ->
+            preferences[Keys.SESSION_ACTIVE] = false
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Translations
     // -------------------------------------------------------------------------
 
@@ -305,7 +410,6 @@ class UserPrefsStore(private val context: Context) {
     @Deprecated("Legacy preference; QPC V4 sources are fixed in MadinahPack")
     val fontPlainUrl: Flow<String> =
         data.map { it[Keys.FONT_PLAIN_URL] ?: DEFAULT_FONT_PLAIN_URL }
-
 
     // -------------------------------------------------------------------------
     // General setters
@@ -444,7 +548,6 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
-
     // -------------------------------------------------------------------------
     // Translation setters
     // -------------------------------------------------------------------------
@@ -487,7 +590,6 @@ class UserPrefsStore(private val context: Context) {
                 current.sorted().joinToString(",")
         }
     }
-
 
     // -------------------------------------------------------------------------
     // Tafsir setters
@@ -534,7 +636,6 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
-
     // -------------------------------------------------------------------------
     // Legacy setter
     // -------------------------------------------------------------------------
@@ -553,7 +654,6 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
-
     // -------------------------------------------------------------------------
     // Parsing helpers
     // -------------------------------------------------------------------------
@@ -571,7 +671,6 @@ class UserPrefsStore(private val context: Context) {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .toSet()
-
 
     companion object {
 
