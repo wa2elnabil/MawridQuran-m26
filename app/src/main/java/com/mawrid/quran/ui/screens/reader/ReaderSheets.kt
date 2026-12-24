@@ -1,7 +1,6 @@
 
 package com.mawrid.quran.ui.screens.reader
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,11 +37,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +56,7 @@ import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
+import kotlinx.coroutines.launch
 
 class WordInfo(
     val arabic: String,
@@ -123,6 +122,12 @@ fun AyahSheet(
                         Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Text(
+                            tr("Word meaning", "معنى الكلمة"),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() }
+                        )
+
                         Text(
                             word.arabic,
                             fontSize = 30.sp,
@@ -197,7 +202,8 @@ fun AyahSheet(
             if (!translation.isNullOrBlank()) {
                 Text(
                     tr("Translation", "الترجمة"),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Text(
@@ -209,7 +215,8 @@ fun AyahSheet(
             if (!tafsir.isNullOrBlank()) {
                 Text(
                     tr("Tafsir", "التفسير"),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Card(Modifier.fillMaxWidth()) {
@@ -223,7 +230,8 @@ fun AyahSheet(
 
             Text(
                 tr("Bookmark", "علامة"),
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() }
             )
 
             Row(

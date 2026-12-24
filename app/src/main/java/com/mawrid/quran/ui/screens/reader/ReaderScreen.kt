@@ -452,7 +452,7 @@ fun ReaderScreen(
                                 IconButton(onClick = { menu = true }) {
                                     Icon(
                                         Icons.Default.MoreVert,
-                                        contentDescription = null
+                                        contentDescription = tr("More options", "خيارات إضافية")
                                     )
                                 }
 

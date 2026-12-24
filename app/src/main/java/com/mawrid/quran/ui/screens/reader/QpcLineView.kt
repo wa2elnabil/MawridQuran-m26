@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import android.content.Context
@@ -20,6 +21,9 @@ import kotlin.math.ceil
  * right before drawing, so pages composed off-screen during fast swiping could show blank lines.
  * This view never scrolls. It does not wrap, reorder or edit the text; [scaleX] stretches the whole
  * line uniformly (words, spaces and marks alike) so justified lines end flush.
+ *
+ * The complete line is exposed as an accessibility description. This preserves the custom
+ * QPC rendering while allowing screen readers to identify and read the Quran text.
  */
 class QpcLineView(context: Context) : View(context) {
 
@@ -33,6 +37,10 @@ class QpcLineView(context: Context) : View(context) {
     private var downX = 0f
     private var downY = 0f
 
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
     fun bind(
         text: CharSequence,
         face: Typeface?,
@@ -43,10 +51,15 @@ class QpcLineView(context: Context) : View(context) {
     ) {
         this.text = text
         this.onTapOffset = onTapOffset
+
+        // Keep the actual Quran text available to TalkBack even though this is a custom View.
+        contentDescription = text.toString()
+
         paint.typeface = face
         paint.textSize = textPx
         paint.textScaleX = scaleX
         paint.color = color // colour fonts keep their palette; this only inks the foreground layers
+
         textLayout = null
         requestLayout()
         invalidate()
@@ -54,8 +67,16 @@ class QpcLineView(context: Context) : View(context) {
 
     private fun ensureLayout(): Layout {
         textLayout?.let { return it }
+
         val natural = ceil(Layout.getDesiredWidth(text, paint)).toInt() + 2
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, natural.coerceAtLeast(1))
+
+        return StaticLayout.Builder.obtain(
+            text,
+            0,
+            text.length,
+            paint,
+            natural.coerceAtLeast(1)
+        )
             .setTextDirection(TextDirectionHeuristics.RTL)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(false)
@@ -65,6 +86,7 @@ class QpcLineView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val l = ensureLayout()
+
         setMeasuredDimension(
             resolveSize(l.width, widthMeasureSpec),
             resolveSize(l.height, heightMeasureSpec)
@@ -75,6 +97,7 @@ class QpcLineView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val l = ensureLayout()
+
         canvas.save()
         canvas.translate(lineLeft(l), (height - l.height) / 2f)
         l.draw(canvas)
@@ -83,23 +106,30 @@ class QpcLineView(context: Context) : View(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (onTapOffset == null) return false
+
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
                 return true
             }
+
             MotionEvent.ACTION_UP -> {
                 val dx = event.x - downX
                 val dy = event.y - downY
+
                 if (dx * dx + dy * dy <= slop * slop) {
                     val l = ensureLayout()
-                    onTapOffset?.invoke(l.getOffsetForHorizontal(0, event.x - lineLeft(l)))
+                    onTapOffset?.invoke(
+                        l.getOffsetForHorizontal(0, event.x - lineLeft(l))
+                    )
                     performClick()
                 }
+
                 return true
             }
         }
+
         return true
     }
 

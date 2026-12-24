@@ -612,26 +612,40 @@ internal fun AyahListReader(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                OutlinedButton(
-                    onClick = {
-                        if (anchorSurah < 114) {
-                            onGoSurah(anchorSurah + 1)
-                        }
-                    },
-                    enabled = anchorSurah < 114
-                ) {
-                    Text(tr("Next surah", "السورة التالية"))
+                @Composable
+                fun PreviousSurahButton() {
+                    OutlinedButton(
+                        onClick = {
+                            if (anchorSurah > 1) {
+                                onGoSurah(anchorSurah - 1)
+                            }
+                        },
+                        enabled = anchorSurah > 1
+                    ) {
+                        Text(tr("Previous surah", "السورة السابقة"))
+                    }
                 }
 
-                OutlinedButton(
-                    onClick = {
-                        if (anchorSurah > 1) {
-                            onGoSurah(anchorSurah - 1)
-                        }
-                    },
-                    enabled = anchorSurah > 1
-                ) {
-                    Text(tr("Previous surah", "السورة السابقة"))
+                @Composable
+                fun NextSurahButton() {
+                    OutlinedButton(
+                        onClick = {
+                            if (anchorSurah < 114) {
+                                onGoSurah(anchorSurah + 1)
+                            }
+                        },
+                        enabled = anchorSurah < 114
+                    ) {
+                        Text(tr("Next surah", "السورة التالية"))
+                    }
+                }
+
+                if (language == "ar") {
+                    NextSurahButton()
+                    PreviousSurahButton()
+                } else {
+                    PreviousSurahButton()
+                    NextSurahButton()
                 }
             }
         }
