@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,16 @@ internal fun ReaderFontSizeControl(
     onFontSizeChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val decreaseDescription = tr(
+        "Decrease Quran text size",
+        "تصغير حجم خط القرآن"
+    )
+
+    val increaseDescription = tr(
+        "Increase Quran text size",
+        "تكبير حجم خط القرآن"
+    )
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -54,10 +63,7 @@ internal fun ReaderFontSizeControl(
                     )
                 },
                 modifier = Modifier.semantics {
-                    contentDescription = tr(
-                        "Decrease Quran text size",
-                        "تصغير حجم خط القرآن"
-                    )
+                    contentDescription = decreaseDescription
                 }
             ) {
                 Text(
@@ -86,10 +92,7 @@ internal fun ReaderFontSizeControl(
                     )
                 },
                 modifier = Modifier.semantics {
-                    contentDescription = tr(
-                        "Increase Quran text size",
-                        "تكبير حجم خط القرآن"
-                    )
+                    contentDescription = increaseDescription
                 }
             ) {
                 Text(
