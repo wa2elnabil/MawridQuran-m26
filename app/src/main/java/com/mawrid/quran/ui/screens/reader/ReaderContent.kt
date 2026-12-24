@@ -463,7 +463,7 @@ internal fun AyahListReader(
 
     val colorOf = remember(listBackground) {
         { rule: String ->
-            com.mawrid.quran.data.tajweed.colorForRule(
+            com.mawrid.quran.data.tajweed.readableTajweed(
                 rule,
                 listBackground
             )
