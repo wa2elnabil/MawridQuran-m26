@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,8 +21,7 @@ import com.mawrid.quran.ui.components.tr
  *
  * One line for the surah name, one for page · juz · hizb.
  * Tap opens the jump sheet (caller wires [onOpenNavigation]).
- * Layout direction follows the ambient Compose layout (LTR/RTL);
- * do not mirror this header manually.
+ * Arabic content is explicitly aligned to the right.
  */
 @Composable
 fun ReaderLocationHeader(
@@ -42,6 +42,7 @@ fun ReaderLocationHeader(
         append(tr("Juz", "جزء"))
         append('\u00A0')
         append(digits(juz, ar))
+
         if (hizb > 0) {
             append(" · ")
             append(tr("Hizb", "حزب"))
@@ -57,7 +58,12 @@ fun ReaderLocationHeader(
                 role = Role.Button,
                 onClick = onOpenNavigation
             )
-            .padding(horizontal = 2.dp, vertical = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalAlignment = if (ar) {
+            Alignment.End
+        } else {
+            Alignment.Start
+        }
     ) {
         Text(
             text = surahName,
@@ -65,6 +71,7 @@ fun ReaderLocationHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+
         Text(
             text = meta,
             style = MaterialTheme.typography.labelSmall,

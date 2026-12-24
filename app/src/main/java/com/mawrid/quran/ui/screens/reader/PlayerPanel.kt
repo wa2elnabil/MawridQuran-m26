@@ -105,8 +105,9 @@ fun PlayerPanel(
         ) {
             Column(Modifier.fillMaxWidth()) {
 
-                // Transport controls stay LTR:
+                // Transport controls stay in a stable visual order:
                 // previous | play | next.
+                // Arabic uses the opposite skip-arrow artwork.
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -118,7 +119,11 @@ fun PlayerPanel(
                     ) {
                         IconButton(onClick = onPrev) {
                             Icon(
-                                Icons.Default.SkipPrevious,
+                                imageVector = if (ar) {
+                                    Icons.Default.SkipNext
+                                } else {
+                                    Icons.Default.SkipPrevious
+                                },
                                 contentDescription = tr(
                                     "Previous ayah",
                                     "الآية السابقة"
@@ -150,7 +155,11 @@ fun PlayerPanel(
 
                         IconButton(onClick = onNext) {
                             Icon(
-                                Icons.Default.SkipNext,
+                                imageVector = if (ar) {
+                                    Icons.Default.SkipPrevious
+                                } else {
+                                    Icons.Default.SkipNext
+                                },
                                 contentDescription = tr(
                                     "Next ayah",
                                     "الآية التالية"
@@ -292,6 +301,7 @@ fun PlayerPanel(
                                 }
                             }
                         }
+
                         Label(tr("Speed", "السرعة"))
 
                         ChipRow {
@@ -642,4 +652,4 @@ private fun Stepper(
             )
         }
     }
-}                        
+}
