@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -65,6 +66,7 @@ import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
+import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.QuranIndex
@@ -113,6 +115,9 @@ fun ReaderScreen(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val readingProgressStore = remember(ctx) {
+        ReadingProgressStore(ctx)
+    }
     val language = LocalAppLanguage.current
     val ar = language == "ar"
     val density = LocalDensity.current
@@ -251,14 +256,10 @@ fun ReaderScreen(
         mutableStateOf(true)
     }
 
-    // Permanent reservation for the combined toolbar + collapsed player.
-    // Update it only when both are visible and the player is collapsed.
-    // Hiding either one or expanding the player must not change this value.
     var topChromeHeightPx by remember {
         mutableIntStateOf(0)
     }
 
-    // New navigation args (another surah from Home or Search) must move the reader.
     LaunchedEffect(surahId, initialAyah) {
         if (anchorSurah != surahId || anchorAyah != initialAyah) {
             anchorSurah = surahId
@@ -277,18 +278,21 @@ fun ReaderScreen(
     LaunchedEffect(anchorSurah, anchorAyah, index) {
         val idx = index ?: return@LaunchedEffect
 
+        val currentPage = idx.pageOf(anchorSurah, anchorAyah)
+
         prefsStore.setLastPosition(
-            idx.pageOf(anchorSurah, anchorAyah),
+            currentPage,
             anchorSurah,
             anchorAyah
         )
+
+        readingProgressStore.recordPageVisited(currentPage)
 
         onAnchorPersist(anchorSurah, anchorAyah)
     }
 
     val view = LocalView.current
 
-    // Keep the display awake during playback as well as when explicitly requested.
     DisposableEffect(view, keepOn, playback.isPlaying) {
         view.keepScreenOn = keepOn || playback.isPlaying
         onDispose {
@@ -391,8 +395,6 @@ fun ReaderScreen(
 
     Scaffold(topBar = {}) {
         Box(Modifier.fillMaxSize()) {
-
-            // Restore button when the toolbar/player are hidden.
             if (!chromeVisible) {
                 Surface(
                     onClick = {
@@ -425,16 +427,13 @@ fun ReaderScreen(
                 }
             }
 
-            // Toolbar and player are stacked together as one visual unit.
             if (chromeVisible) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .zIndex(7f)
-                        .then(
-                            Modifier
-                        )
+                        .then(Modifier)
                 ) {
                     TopAppBar(
                         title = {},
@@ -664,7 +663,6 @@ fun ReaderScreen(
                             expanded = playerExpanded,
                             repeat = repeat,
                             followAlong = follow,
-
                             onPlayPause = {
                                 if (playback.hasSession) {
                                     audioController.playPause()
@@ -675,7 +673,6 @@ fun ReaderScreen(
                                     )
                                 }
                             },
-
                             onPrev = {
                                 if (playback.hasSession) {
                                     val surah = playback.surahId
@@ -726,7 +723,6 @@ fun ReaderScreen(
                                     )
                                 }
                             },
-
                             onNext = {
                                 if (playback.hasSession) {
                                     val surah = playback.surahId
@@ -773,7 +769,6 @@ fun ReaderScreen(
                                     }
                                 }
                             },
-
                             onReplay = {
                                 val surah =
                                     if (playback.hasSession) {
@@ -792,11 +787,9 @@ fun ReaderScreen(
                                 startPlayback(surah, ayah)
                                 jumpTo(surah, ayah, flash = false)
                             },
-
                             onStop = {
                                 audioController.stop()
                             },
-
                             onToggleExpand = {
                                 scope.launch {
                                     prefsStore.setPlayerExpanded(
@@ -804,13 +797,11 @@ fun ReaderScreen(
                                     )
                                 }
                             },
-
                             onHide = {
                                 scope.launch {
                                     prefsStore.setPlayerVisible(false)
                                 }
                             },
-
                             onReciter = { id ->
                                 scope.launch {
                                     prefsStore.setReciterId(id)
@@ -835,21 +826,16 @@ fun ReaderScreen(
                                             )
                                         }
                                     } else {
-                                        // A paused session retains its original
-                                        // reciter. Clear it so the next Play
-                                        // starts a fresh session with the new reciter.
                                         audioController.stop()
                                     }
                                 }
                             },
-
                             onSpeed = { value ->
                                 scope.launch {
                                     prefsStore.setPlaybackSpeed(value)
                                 }
                                 audioController.setSpeed(value)
                             },
-
                             onRepeat = { settings ->
                                 scope.launch {
                                     prefsStore.setRepeat(
@@ -859,22 +845,17 @@ fun ReaderScreen(
                                     )
                                 }
                             },
-
                             onFollow = { value ->
                                 scope.launch {
                                     prefsStore.setFollowAlong(value)
                                 }
                             },
-
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
 
-            // The Quran content always reserves the same combined height.
-            // This value is not affected by player visibility, expansion,
-            // or toolbar visibility.
             val reservedTop = with(density) {
                 if (topChromeHeightPx > 0) {
                     topChromeHeightPx.toDp()

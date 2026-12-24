@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui.screens.settings
 
 import androidx.compose.foundation.clickable
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.mawrid.quran.R
 import com.mawrid.quran.data.mushaf.MadinahPack
+import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
@@ -77,6 +77,9 @@ fun SettingsScreen(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val readingProgressStore = remember(ctx) {
+        ReadingProgressStore(ctx)
+    }
     val wm = remember { WorkManager.getInstance(ctx) }
 
     val language by prefsStore.language.collectAsState(initial = "ar")
@@ -248,7 +251,6 @@ fun SettingsScreen(
         it.id == selectedTafsirId
     }
 
-    // Selected editions first, then favourites, then the rest.
     val orderedTranslations = translations.sortedWith(
         compareBy<ContentResource> {
             when {
@@ -310,6 +312,12 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
 
+            ReadingGoalSection(
+                progressStore = readingProgressStore
+            )
+
+            Gap()
+
             SettingsAppearanceSection(
                 prefsStore = prefsStore,
                 language = language,
@@ -318,10 +326,6 @@ fun SettingsScreen(
                 tajweed = tajweed,
                 keepOn = keepOn
             )
-
-            // =============================================================
-            // TRANSLATIONS
-            // =============================================================
 
             SectionTitle(
                 tr("Translations", "الترجمات")
@@ -611,10 +615,6 @@ fun SettingsScreen(
 
             Gap()
 
-            // =============================================================
-            // TAFSIR
-            // =============================================================
-
             SectionTitle(
                 tr("Tafsir", "التفسير")
             )
@@ -820,10 +820,6 @@ fun SettingsScreen(
 
             Gap()
 
-            // =============================================================
-            // WORD MEANINGS
-            // =============================================================
-
             SectionTitle(
                 tr("Word-by-word meanings", "معاني الكلمات كلمة بكلمة")
             )
@@ -874,10 +870,6 @@ fun SettingsScreen(
             }
 
             Gap()
-
-            // =============================================================
-            // ABOUT
-            // =============================================================
 
             SectionTitle(
                 tr("About", "حول التطبيق")

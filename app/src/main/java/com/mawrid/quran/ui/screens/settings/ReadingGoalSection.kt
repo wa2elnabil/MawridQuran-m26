@@ -14,9 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.data.prefs.ReadingProgressStore
@@ -36,7 +40,15 @@ internal fun ReadingGoalSection(
     val goal = progress?.dailyGoal
         ?: ReadingProgressStore.DEFAULT_DAILY_GOAL
 
-    val visited = progress?.todayVisitedPages ?: 0
+    val visited = progress?.todayPagesRead ?: 0
+
+    var sliderValue by remember {
+        mutableFloatStateOf(goal.toFloat())
+    }
+
+    LaunchedEffect(goal) {
+        sliderValue = goal.toFloat()
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -84,11 +96,12 @@ internal fun ReadingGoalSection(
                 }
 
                 Slider(
-                    value = goal.toFloat(),
-                    onValueChange = { value ->
+                    value = sliderValue,
+                    onValueChange = { sliderValue = it },
+                    onValueChangeFinished = {
                         scope.launch {
                             progressStore.setDailyGoal(
-                                value.toInt()
+                                sliderValue.toInt().coerceIn(1, 100)
                             )
                         }
                     },
@@ -98,16 +111,15 @@ internal fun ReadingGoalSection(
 
                 Text(
                     tr(
-                        "Today's pages visited: $visited / $goal",
-                        "الصفحات التي زرتها اليوم: $visited / $goal"
+                        "Today's distinct pages visited: $visited / $goal",
+                        "الصفحات المختلفة التي زرتها اليوم: $visited / $goal"
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
                 LinearProgressIndicator(
                     progress = {
-                        (visited.toFloat() / goal.coerceAtLeast(1))
-                            .coerceIn(0f, 1f)
+                        progress?.todayProgress ?: 0f
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
