@@ -504,7 +504,7 @@ fun ReaderScreen(
                         tonalElevation = 2.dp,
                         shadowElevation = 1.dp
                     ) {
-                        Column(Modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             // Compact ~56dp reader bar: Back | Location | Search | Audio | Bookmark | More
                             Row(
                                 modifier = Modifier
