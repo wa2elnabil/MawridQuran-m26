@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -20,15 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.ViewDay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -409,7 +406,7 @@ fun ReaderScreen(
                         .statusBarsPadding()
                         .padding(top = 6.dp)
                         .zIndex(20f)
-                        .size(36.dp)
+                        .size(48.dp)
                 ) {
                     Box(
                         Modifier.fillMaxSize(),
@@ -421,7 +418,7 @@ fun ReaderScreen(
                                 "Show bars",
                                 "إظهار الشريطين"
                             ),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -435,159 +432,142 @@ fun ReaderScreen(
                         .zIndex(7f)
                         .then(Modifier)
                 ) {
+                    val currentJuz = idx
+                        ?.get(anchorSurah, anchorAyah)
+                        ?.ayah
+                        ?.juz
+                        ?: 1
+
                     TopAppBar(
-                        title = {},
-                        navigationIcon = {},
+                        title = {
+                            Column(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = surahTitle(anchorSurah),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "${tr("Page", "صفحة")} ${digits(anchorPage, ar)} · " +
+                                        "${tr("Juz", "جزء")} ${digits(currentJuz, ar)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.Default.ArrowBack,
+                                    contentDescription = tr("Back", "رجوع"),
+                                    modifier = Modifier.rotate(if (ar) 180f else 0f)
+                                )
+                            }
+                        },
                         actions = {
                             IconButton(onClick = onOpenSearch) {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = tr(
-                                        "Search",
-                                        "بحث"
-                                    )
-                                )
+                                Icon(Icons.Default.Search, contentDescription = tr("Search", "بحث"))
                             }
 
-                            IconButton(
-                                onClick = {
-                                    showJump = true
-                                }
-                            ) {
+                            IconButton(onClick = { showJump = true }) {
                                 Icon(
                                     Icons.Default.FormatListNumbered,
-                                    contentDescription = tr(
-                                        "Go to",
-                                        "انتقال"
-                                    )
+                                    contentDescription = tr("Navigate", "انتقال")
                                 )
                             }
 
                             IconButton(
                                 onClick = {
                                     scope.launch {
-                                        prefsStore.setReaderMode(
-                                            if (mode == ReaderMode.AYAH_SCROLL) {
-                                                ReaderMode.MUSHAF_PAGE
-                                            } else {
-                                                ReaderMode.AYAH_SCROLL
-                                            }
-                                        )
-                                    }
-                                    jumpTick++
-                                }
-                            ) {
-                                Icon(
-                                    if (mode == ReaderMode.MUSHAF_PAGE) {
-                                        Icons.Default.ViewAgenda
-                                    } else {
-                                        Icons.Default.ViewDay
-                                    },
-                                    contentDescription = tr(
-                                        "Switch mushaf",
-                                        "تبديل المصحف"
-                                    )
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    scope.launch {
-                                        prefsStore.setPlayerVisible(
-                                            !playerVisible
-                                        )
+                                        prefsStore.setPlayerVisible(!playerVisible)
                                     }
                                 }
                             ) {
                                 Icon(
                                     Icons.Default.Headphones,
-                                    contentDescription = tr(
-                                        "Player",
-                                        "المشغّل"
-                                    ),
-                                    tint = if (playerVisible) {
+                                    contentDescription = tr("Audio player", "مشغّل التلاوة"),
+                                    tint = if (playback.hasSession) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
-                                        MaterialTheme.colorScheme.onSurface
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     }
-                                )
-                            }
-
-                            IconButton(onClick = onOpenSettings) {
-                                Icon(
-                                    Icons.Default.Settings,
-                                    contentDescription = tr(
-                                        "Settings",
-                                        "الإعدادات"
-                                    )
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    chromeVisible = false
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.KeyboardArrowUp,
-                                    contentDescription = tr(
-                                        "Hide bars",
-                                        "إخفاء الشريطين"
-                                    )
                                 )
                             }
 
                             Box {
-                                IconButton(
-                                    onClick = {
-                                        menu = true
-                                    }
-                                ) {
+                                IconButton(onClick = { menu = true }) {
                                     Icon(
                                         Icons.Default.MoreVert,
-                                        contentDescription = tr(
-                                            "More options",
-                                            "خيارات إضافية"
-                                        )
+                                        contentDescription = tr("More options", "المزيد")
                                     )
                                 }
 
                                 DropdownMenu(
                                     expanded = menu,
-                                    onDismissRequest = {
-                                        menu = false
-                                    }
+                                    onDismissRequest = { menu = false }
                                 ) {
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                "${tr("Tajweed colours", "ألوان التجويد")}: " +
-                                                    if (tajweed) {
-                                                        tr("on", "تشغيل")
+                                                tr("Reading mode: ", "وضع القراءة: ") +
+                                                    if (mode == ReaderMode.MUSHAF_PAGE) {
+                                                        tr("Mushaf pages", "صفحات المصحف")
                                                     } else {
-                                                        tr("off", "إيقاف")
+                                                        tr("Continuous reading", "القراءة المتصلة")
                                                     }
                                             )
                                         },
                                         onClick = {
                                             scope.launch {
-                                                prefsStore.setTajweedEnabled(
-                                                    !tajweed
+                                                prefsStore.setReaderMode(
+                                                    if (mode == ReaderMode.AYAH_SCROLL) {
+                                                        ReaderMode.MUSHAF_PAGE
+                                                    } else {
+                                                        ReaderMode.AYAH_SCROLL
+                                                    }
                                                 )
                                             }
+                                            jumpTick++
                                             menu = false
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = { Text(tr("Settings", "الإعدادات")) },
+                                        onClick = {
+                                            menu = false
+                                            onOpenSettings()
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = { Text(tr("Hide reader controls", "إخفاء أدوات القراءة")) },
+                                        onClick = {
+                                            menu = false
+                                            chromeVisible = false
                                         }
                                     )
 
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                tr(
-                                                    "Tajweed legend",
-                                                    "دليل الألوان"
-                                                )
+                                                "${tr("Tajweed colours", "ألوان التجويد")}: " +
+                                                    if (tajweed) tr("on", "تشغيل")
+                                                    else tr("off", "إيقاف")
                                             )
                                         },
+                                        onClick = {
+                                            scope.launch {
+                                                prefsStore.setTajweedEnabled(!tajweed)
+                                            }
+                                            menu = false
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = { Text(tr("Tajweed legend", "دليل الألوان")) },
                                         onClick = {
                                             showLegend = true
                                             menu = false
@@ -598,18 +578,13 @@ fun ReaderScreen(
                                         text = {
                                             Text(
                                                 "${tr("Translation", "الترجمة")}: " +
-                                                    if (translationOn) {
-                                                        tr("on", "تشغيل")
-                                                    } else {
-                                                        tr("off", "إيقاف")
-                                                    }
+                                                    if (translationOn) tr("on", "تشغيل")
+                                                    else tr("off", "إيقاف")
                                             )
                                         },
                                         onClick = {
                                             scope.launch {
-                                                prefsStore.setTranslationOn(
-                                                    !translationOn
-                                                )
+                                                prefsStore.setTranslationOn(!translationOn)
                                             }
                                             menu = false
                                         }
@@ -617,17 +592,9 @@ fun ReaderScreen(
 
                                     if (mode == ReaderMode.AYAH_SCROLL) {
                                         DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    tr(
-                                                        "Text size",
-                                                        "حجم الخط"
-                                                    )
-                                                )
-                                            },
+                                            text = { Text(tr("Text size", "حجم الخط")) },
                                             onClick = {
-                                                showFontSlider =
-                                                    !showFontSlider
+                                                showFontSlider = !showFontSlider
                                                 menu = false
                                             }
                                         )
@@ -1071,4 +1038,4 @@ fun ReaderScreen(
             showLegend = false
         }
     )
-}
+}                            

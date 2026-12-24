@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.clickable
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -62,9 +60,9 @@ import com.mawrid.quran.ui.components.tr
 /**
  * Player docked on the Quran page.
  *
- * The current reciter can be changed directly from the collapsed player.
- * Expanding the player exposes the full controls: reciter selection, speed,
- * repeat settings, and follow-along.
+ * Tapping the now-playing context or expand control opens the full player.
+ * Expanded controls include reciter selection, speed, repeat settings,
+ * and follow-along.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,7 +92,6 @@ fun PlayerPanel(
     val reciter = Reciter.byId(reciterId)
 
     var menu by remember { mutableStateOf(false) }
-    var quickReciterMenu by remember { mutableStateOf(false) }
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -170,9 +167,8 @@ fun PlayerPanel(
                         )
                     }
 
-                    // The reciter/status line is also the quick selector.
-                    // This keeps reciter selection available when the player
-                    // is collapsed, without adding another button to the bar.
+                    // Tapping the now-playing context expands the player.
+                    // Reciter selection remains available in the expanded controls.
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -181,9 +177,7 @@ fun PlayerPanel(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    quickReciterMenu = true
-                                }
+                                .clickable(onClick = onToggleExpand)
                         ) {
                             Text(
                                 text = if (state.hasSession) {
@@ -203,28 +197,6 @@ fun PlayerPanel(
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1
                             )
-                        }
-
-                        DropdownMenu(
-                            expanded = quickReciterMenu,
-                            onDismissRequest = {
-                                quickReciterMenu = false
-                            }
-                        ) {
-                            Reciter.ALL.forEach { item ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            if (ar) item.nameAr
-                                            else item.nameEn
-                                        )
-                                    },
-                                    onClick = {
-                                        onReciter(item.id)
-                                        quickReciterMenu = false
-                                    }
-                                )
-                            }
                         }
                     }
 
@@ -305,7 +277,6 @@ fun PlayerPanel(
                                 }
                             }
                         }
-
                         Label(tr("Speed", "السرعة"))
 
                         ChipRow {
@@ -645,4 +616,4 @@ private fun Stepper(
             )
         }
     }
-}
+}                        
