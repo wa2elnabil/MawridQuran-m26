@@ -77,6 +77,15 @@ private fun settingsSectionVisible(
     return keywords.any { it.lowercase().contains(q) || q in it.lowercase() }
 }
 
+/**
+ * Settings, grouped for humans:
+ * 1. Language, theme, chrome, reading mode, page fonts, tajweed
+ * 2. Daily goal
+ * 3. Translation → tafsir → word meanings
+ * 4. About
+ *
+ * Search filters sections by keyword (Arabic and English).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -343,23 +352,13 @@ fun SettingsScreen(
 
             Gap()
 
-            if (
-                settingsSectionVisible(
-                    settingsQuery,
-                    "goal", "reading", "هدف", "قراءة", "daily", "streak"
-                )
-            ) {
-                ReadingGoalSection(
-                    progressStore = readingProgressStore
-                )
-                Gap()
-            }
-
+            // 1) Look & reading behaviour first
             if (
                 settingsSectionVisible(
                     settingsQuery,
                     "theme", "language", "appearance", "tajweed",
-                    "chrome", "toolbar", "سمة", "لغة", "مظهر", "تجويد", "شريط"
+                    "chrome", "toolbar", "page", "font", "unicode",
+                    "سمة", "لغة", "مظهر", "تجويد", "شريط", "خط", "يونيكود"
                 )
             ) {
                 SettingsAppearanceSection(
@@ -369,6 +368,19 @@ fun SettingsScreen(
                     mode = mode,
                     tajweed = tajweed,
                     keepOn = keepOn
+                )
+                Gap()
+            }
+
+            // 2) Daily reading goal
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "goal", "reading", "هدف", "قراءة", "daily", "streak"
+                )
+            ) {
+                ReadingGoalSection(
+                    progressStore = readingProgressStore
                 )
                 Gap()
             }

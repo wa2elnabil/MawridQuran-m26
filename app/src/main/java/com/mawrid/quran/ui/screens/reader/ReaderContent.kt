@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.mawrid.quran.data.entity.AyahEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
+import com.mawrid.quran.util.MawridDebug
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.PagePack
@@ -228,6 +229,15 @@ internal fun MadinahPager(
 
             var retryCount by remember(page) {
                 mutableIntStateOf(0)
+            }
+
+            LaunchedEffect(pack, pageFontOn, page, pageLoadFailed) {
+                when {
+                    !pageFontOn -> MawridDebug.setEngine("unicode")
+                    pack != null -> MawridDebug.setEngine("qpc")
+                    pageLoadFailed -> MawridDebug.setEngine("unicode-fallback")
+                    else -> MawridDebug.setEngine("loading")
+                }
             }
 
             LaunchedEffect(

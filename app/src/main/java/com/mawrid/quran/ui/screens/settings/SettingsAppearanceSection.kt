@@ -51,6 +51,8 @@ internal fun SettingsAppearanceSection(
     var legend by remember { mutableStateOf(false) }
     val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
     val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
 
     Column {
         // =============================================================
@@ -360,10 +362,54 @@ internal fun SettingsAppearanceSection(
 
         Text(
             tr(
-                "QPC V4 page layout with bundled Tajweed-coloured page fonts. Fonts and page metadata are included in the app and work offline. If a page pack cannot be rendered, the reader uses the Unicode Uthmani fallback.",
-                "تخطيط صفحات QPC V4 بخطوط التجويد المرفقة بالتطبيق. الخطوط وبيانات الصفحات مدمجة وتعمل دون إنترنت. إذا تعذّر عرض حزمة الصفحة، يستخدم القارئ النص العثماني البديل."
+                "QPC V4 page fonts follow the Madinah 15-line layout. Turn them off to force the Unicode Uthmani path (same letters, different layout).",
+                "خطوط صفحات QPC V4 تتبع مصحف المدينة ١٥ سطرًا. أوقفها لفرض المسار اليونيكود العثماني (نفس الحروف بتخطيط مختلف)."
             ),
             style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SettingsSwitch(
+            title = tr(
+                "Page fonts (QPC / خط الصفحات)",
+                "خطوط الصفحات (QPC)"
+            ),
+            checked = pageFontOn,
+            onCheckedChange = { on ->
+                scope.launch {
+                    prefsStore.setPageFontOn(on)
+                }
+            }
+        )
+
+        Text(
+            tr(
+                "Off = Unicode fallback only. Use this to test the fallback path without deleting fonts.",
+                "إيقاف = يونيكود فقط. مفيد لاختبار المسار البديل دون حذف الخطوط."
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SettingsSwitch(
+            title = tr(
+                "Debug strip on reader",
+                "شريط التشخيص في القارئ"
+            ),
+            checked = debugOverlay,
+            onCheckedChange = { on ->
+                scope.launch {
+                    prefsStore.setDebugOverlay(on)
+                }
+            }
+        )
+
+        Text(
+            tr(
+                "Shows engine (qpc / unicode) and recent log lines. Also filter Logcat by MawridQuran.",
+                "يعرض المحرك (qpc / unicode) وآخر السجلات. في Logcat صفِّ على MawridQuran."
+            ),
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 

@@ -77,6 +77,7 @@ class UserPrefsStore(private val context: Context) {
         // Legacy keys: intentionally retained; QPC V4 MadinahPack ignores them.
         val GLYPH_URL = stringPreferencesKey("madinah_glyph_url_v3")
         val PAGE_FONT_ON = booleanPreferencesKey("page_font_on")
+        val DEBUG_OVERLAY = booleanPreferencesKey("debug_overlay")
 
         /** ask | yes | no — user must opt in before page fonts download. */
         val PAGE_FONTS_CONSENT =
@@ -176,6 +177,18 @@ class UserPrefsStore(private val context: Context) {
      * Page-font consent:
      * "ask" (default), "yes" (download + use), "no" (Unicode only).
      */
+
+    /**
+     * When true, the mushaf path tries QPC page fonts first.
+     * When false, the reader uses Unicode Uthmani only (useful for testing fallback).
+     */
+    val pageFontOn: Flow<Boolean> =
+        data.map { it[Keys.PAGE_FONT_ON] ?: true }
+
+    /** Show a compact engine/debug strip while reading (testing aid). */
+    val debugOverlay: Flow<Boolean> =
+        data.map { it[Keys.DEBUG_OVERLAY] ?: false }
+
     val pageFontsConsent: Flow<String> =
         data.map {
             when (it[Keys.PAGE_FONTS_CONSENT]) {
@@ -356,6 +369,14 @@ class UserPrefsStore(private val context: Context) {
         context.dataStore.edit {
             it[Keys.TAJWEED] = enabled
         }
+    }
+
+    suspend fun setPageFontOn(on: Boolean) {
+        edit { it[Keys.PAGE_FONT_ON] = on }
+    }
+
+    suspend fun setDebugOverlay(on: Boolean) {
+        edit { it[Keys.DEBUG_OVERLAY] = on }
     }
 
     suspend fun setPageFontsConsent(value: String) {

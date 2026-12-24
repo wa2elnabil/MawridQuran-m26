@@ -82,6 +82,7 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.theme.highlightColorFor
+import com.mawrid.quran.util.MawridDebug
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -136,8 +137,9 @@ fun ReaderScreen(
     )
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
 
-    // QPC V4 fonts are bundled in the APK and installed automatically offline.
-    val pageFontOn = true
+    // Prefer QPC page fonts when enabled; false forces Unicode Uthmani fallback.
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
 
     val follow by prefsStore.followAlong.collectAsState(initial = true)
     val playerVisible by prefsStore.playerVisible.collectAsState(initial = false)
@@ -759,6 +761,36 @@ fun ReaderScreen(
                         }
                     )
 
+                }
+            }
+
+
+            if (debugOverlay) {
+                val engine by MawridDebug.engine.collectAsState()
+                val logs by MawridDebug.lines.collectAsState()
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(8.dp)
+                        .zIndex(9f)
+                ) {
+                    Column(Modifier = Modifier.padding(8.dp)) {
+                        Text(
+                            "engine=$engine  pageFont=$pageFontOn",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        logs.takeLast(6).forEach { line ->
+                            Text(
+                                line,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
 
