@@ -776,7 +776,7 @@ fun ReaderScreen(
                         .padding(8.dp)
                         .zIndex(9f)
                 ) {
-                    Column(Modifier = Modifier.padding(8.dp)) {
+                    Column(modifier = Modifier.padding(8.dp)) {
                         Text(
                             "engine=$engine  pageFont=$pageFontOn",
                             style = MaterialTheme.typography.labelSmall,

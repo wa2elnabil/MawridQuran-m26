@@ -372,11 +372,15 @@ class UserPrefsStore(private val context: Context) {
     }
 
     suspend fun setPageFontOn(on: Boolean) {
-        edit { it[Keys.PAGE_FONT_ON] = on }
+        context.dataStore.edit {
+            it[Keys.PAGE_FONT_ON] = on
+        }
     }
 
     suspend fun setDebugOverlay(on: Boolean) {
-        edit { it[Keys.DEBUG_OVERLAY] = on }
+        context.dataStore.edit {
+            it[Keys.DEBUG_OVERLAY] = on
+        }
     }
 
     suspend fun setPageFontsConsent(value: String) {
