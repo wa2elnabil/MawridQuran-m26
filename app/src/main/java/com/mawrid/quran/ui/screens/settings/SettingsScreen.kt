@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.settings
 
 import androidx.compose.foundation.clickable
@@ -59,7 +58,6 @@ import com.mawrid.quran.domain.model.ContentResource
 import com.mawrid.quran.domain.model.ContentResourceType
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
-import com.mawrid.quran.ui.screens.reader.TajweedLegendDialog
 import kotlinx.coroutines.launch
 
 private const val WORK_WORDS = "res_words"
@@ -112,8 +110,6 @@ fun SettingsScreen(
     val favoriteTafsirIds by prefsStore.favoriteTafsirIds.collectAsState(
         initial = emptySet()
     )
-
-    var legend by remember { mutableStateOf(false) }
 
     var wordSurahs by remember { mutableIntStateOf(0) }
     var transSurahs by remember { mutableIntStateOf(0) }
@@ -314,251 +310,14 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
 
-            // =============================================================
-            // LANGUAGE
-            // =============================================================
-
-            SectionTitle(
-                tr("Language", "اللغة")
+            SettingsAppearanceSection(
+                prefsStore = prefsStore,
+                language = language,
+                theme = theme,
+                mode = mode,
+                tajweed = tajweed,
+                keepOn = keepOn
             )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = language == "en",
-                    onClick = {
-                        scope.launch {
-                            prefsStore.setLanguage("en")
-                        }
-                    },
-                    label = {
-                        Text("English")
-                    }
-                )
-
-                FilterChip(
-                    selected = language == "ar",
-                    onClick = {
-                        scope.launch {
-                            prefsStore.setLanguage("ar")
-                        }
-                    },
-                    label = {
-                        Text("العربية")
-                    }
-                )
-            }
-
-            Gap()
-
-            // =============================================================
-            // APPEARANCE
-            // =============================================================
-
-            SectionTitle(
-                tr("Appearance", "المظهر")
-            )
-
-            Text(
-                tr("Theme", "السمة"),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            AppTheme.entries.forEach { appTheme ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            scope.launch {
-                                prefsStore.setTheme(appTheme)
-                            }
-                        }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = theme == appTheme,
-                        onClick = {
-                            scope.launch {
-                                prefsStore.setTheme(appTheme)
-                            }
-                        }
-                    )
-
-                    Text(
-                        when (appTheme) {
-                            AppTheme.MADINAH_CREAM ->
-                                stringResource(R.string.theme_madinah)
-
-                            AppTheme.CLASSIC_WHITE ->
-                                stringResource(R.string.theme_white)
-
-                            AppTheme.SEPIA ->
-                                stringResource(R.string.theme_sepia)
-
-                            AppTheme.EMERALD_NIGHT ->
-                                stringResource(R.string.theme_emerald)
-
-                            AppTheme.SLATE_DARK ->
-                                stringResource(R.string.theme_slate)
-
-                            AppTheme.AMOLED_BLACK ->
-                                stringResource(R.string.theme_amoled)
-                        }
-                    )
-                }
-            }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 6.dp)
-            )
-
-            SettingsSwitch(
-                title = tr(
-                    "Keep screen on while reading",
-                    "إبقاء الشاشة مضاءة أثناء القراءة"
-                ),
-                checked = keepOn,
-                onCheckedChange = { enabled ->
-                    scope.launch {
-                        prefsStore.setKeepScreenOn(enabled)
-                    }
-                }
-            )
-
-            Gap()
-
-            // =============================================================
-            // READING
-            // =============================================================
-
-            SectionTitle(
-                tr("Reading", "القراءة")
-            )
-
-            Text(
-                tr("Reading mode", "وضع القراءة"),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            ReaderMode.entries.forEach { readerMode ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            scope.launch {
-                                prefsStore.setReaderMode(readerMode)
-                            }
-                        }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = mode == readerMode,
-                        onClick = {
-                            scope.launch {
-                                prefsStore.setReaderMode(readerMode)
-                            }
-                        }
-                    )
-
-                    Text(
-                        when (readerMode) {
-                            ReaderMode.MUSHAF_PAGE ->
-                                tr(
-                                    "Madinah 15-line pages",
-                                    "مصحف المدينة ١٥ سطرًا"
-                                )
-
-                            ReaderMode.AYAH_SCROLL ->
-                                tr(
-                                    "Ayah list",
-                                    "قائمة الآيات"
-                                )
-                        }
-                    )
-                }
-            }
-
-            Text(
-                tr(
-                    "Switching keeps your position. The 15-line page always fits the screen; text size applies to the ayah list.",
-                    "التبديل يحافظ على موضعك. صفحة ١٥ سطرًا تُلائم الشاشة دائمًا؛ حجم الخط يخص قائمة الآيات."
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Gap()
-
-            // =============================================================
-            // QURAN DISPLAY
-            // =============================================================
-
-            SectionTitle(
-                tr("Quran display", "عرض القرآن")
-            )
-
-            Text(
-                tr(
-                    "Madinah Mushaf rendering",
-                    "عرض صفحات مصحف المدينة"
-                ),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Text(
-                tr(
-                    "QPC V4 page layout with bundled Tajweed-coloured page fonts. Fonts and page metadata are included in the app and work offline. If a page pack cannot be rendered, the reader uses the Unicode Uthmani fallback.",
-                    "تخطيط صفحات QPC V4 بخطوط التجويد المرفقة بالتطبيق. الخطوط وبيانات الصفحات مدمجة وتعمل دون إنترنت. إذا تعذّر عرض حزمة الصفحة، يستخدم القارئ النص العثماني البديل."
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-
-            Text(
-                tr("Tajweed", "التجويد"),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            SettingsSwitch(
-                title = tr(
-                    "Tajweed colours",
-                    "ألوان التجويد"
-                ),
-                checked = tajweed,
-                onCheckedChange = { enabled ->
-                    scope.launch {
-                        prefsStore.setTajweedEnabled(enabled)
-                    }
-                }
-            )
-
-            OutlinedButton(
-                onClick = {
-                    legend = true
-                }
-            ) {
-                Text(
-                    tr(
-                        "Show colour legend",
-                        "عرض دليل الألوان"
-                    )
-                )
-            }
-
-            if (legend) {
-                TajweedLegendDialog {
-                    legend = false
-                }
-            }
-
-            Gap()
 
             // =============================================================
             // TRANSLATIONS
@@ -713,11 +472,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 resource.name,
-                                style = if (selected) {
-                                    MaterialTheme.typography.bodyMedium
-                                } else {
-                                    MaterialTheme.typography.bodyMedium
-                                }
+                                style = MaterialTheme.typography.bodyMedium
                             )
 
                             Text(
@@ -838,12 +593,7 @@ fun SettingsScreen(
                         transSurahs < 114 &&
                         !isRunning(translationInfo)
                 ) {
-                    Text(
-                        tr(
-                            "Download",
-                            "تنزيل"
-                        )
-                    )
+                    Text(tr("Download", "تنزيل"))
                 }
 
                 OutlinedButton(
@@ -855,9 +605,7 @@ fun SettingsScreen(
                     },
                     enabled = transSurahs > 0
                 ) {
-                    Text(
-                        tr("Delete downloaded data", "حذف البيانات المنزّلة")
-                    )
+                    Text(tr("Delete downloaded data", "حذف البيانات المنزّلة"))
                 }
             }
 
@@ -1045,9 +793,7 @@ fun SettingsScreen(
                         enabled = tafsirSurahs < 114 &&
                             !isRunning(tafsirInfo)
                     ) {
-                        Text(
-                            tr("Download", "تنزيل")
-                        )
+                        Text(tr("Download", "تنزيل"))
                     }
 
                     OutlinedButton(
@@ -1059,9 +805,7 @@ fun SettingsScreen(
                         },
                         enabled = tafsirSurahs > 0
                     ) {
-                        Text(
-                            tr("Delete downloaded data", "حذف البيانات المنزّلة")
-                        )
+                        Text(tr("Delete downloaded data", "حذف البيانات المنزّلة"))
                     }
                 }
             } else {
@@ -1113,9 +857,7 @@ fun SettingsScreen(
                     },
                     enabled = wordSurahs < 114 && !isRunning(wordsInfo)
                 ) {
-                    Text(
-                        tr("Download", "تنزيل")
-                    )
+                    Text(tr("Download", "تنزيل"))
                 }
 
                 OutlinedButton(
@@ -1127,9 +869,7 @@ fun SettingsScreen(
                     },
                     enabled = wordSurahs > 0
                 ) {
-                    Text(
-                        tr("Delete downloaded data", "حذف البيانات المنزّلة")
-                    )
+                    Text(tr("Delete downloaded data", "حذف البيانات المنزّلة"))
                 }
             }
 
@@ -1154,113 +894,4 @@ fun SettingsScreen(
             )
         }
     }
-}
-
-@Composable
-private fun SettingsSwitch(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f)
-        )
-
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-    }
-}
-
-@Composable
-private fun TextButtonRow(
-    text: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-}
-
-private fun isRunning(info: WorkInfo?): Boolean {
-    return info != null && (
-        info.state == WorkInfo.State.RUNNING ||
-            info.state == WorkInfo.State.ENQUEUED ||
-            info.state == WorkInfo.State.BLOCKED
-        )
-}
-
-@Composable
-private fun WorkProgress(info: WorkInfo?) {
-    if (info == null || !isRunning(info)) {
-        return
-    }
-
-    val done = info.progress.getInt(
-        ResourceDownloadWorker.KEY_DONE,
-        0
-    )
-
-    val total = info.progress.getInt(
-        ResourceDownloadWorker.KEY_TOTAL,
-        0
-    )
-
-    if (total > 0) {
-        LinearProgressIndicator(
-            progress = {
-                done.toFloat() / total
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-    } else {
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(
-            top = 12.dp,
-            bottom = 6.dp
-        ),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary
-    )
-}
-
-@Composable
-private fun Gap() {
-    Spacer(
-        modifier = Modifier.height(10.dp)
-    )
-
-    HorizontalDivider()
-
-    Spacer(
-        modifier = Modifier.height(6.dp)
-    )
 }

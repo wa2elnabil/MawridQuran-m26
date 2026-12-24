@@ -63,102 +63,366 @@ fun HomeScreen(
     val lastSurah by prefsStore.lastSurah.collectAsState(initial = 1)
     val lastAyah by prefsStore.lastAyah.collectAsState(initial = 1)
     val lastPage by prefsStore.lastPage.collectAsState(initial = 1)
+
     val language = LocalAppLanguage.current
     val ar = language == "ar"
+
     var showJump by remember { mutableStateOf(false) }
-    val lastName = surahs.firstOrNull { it.id == lastSurah }?.let { if (ar) it.nameAr else it.nameEn } ?: ""
+
+    val lastName = surahs
+        .firstOrNull { it.id == lastSurah }
+        ?.let { if (ar) it.nameAr else it.nameEn }
+        ?: tr("Surah $lastSurah", "سورة ${num(lastSurah)}")
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
+                title = {
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 actions = {
-                    IconButton(onClick = onOpenSearch) { Icon(Icons.Default.Search, contentDescription = tr("Search", "بحث")) }
-                    IconButton(onClick = { showJump = true }) { Icon(Icons.Default.FormatListNumbered, contentDescription = tr("Go to", "انتقال")) }
-                    IconButton(onClick = onOpenBookmarks) { Icon(Icons.Default.Bookmark, contentDescription = stringResource(R.string.bookmarks)) }
-                    IconButton(onClick = onOpenDownloads) { Icon(Icons.Default.CloudDownload, contentDescription = stringResource(R.string.downloads)) }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings)) }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = tr("Settings", "الإعدادات")
+                        )
+                    }
                 }
             )
         }
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                // "Where was I?"
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenSurah(lastSurah, lastAyah) },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(tr("Where was I?", "أين توقفت؟"), style = MaterialTheme.typography.labelLarge)
-                        Text(lastName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "${tr("Ayah", "آية")} ${num(lastAyah)} · ${tr("Page", "صفحة")} ${num(lastPage)}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(tr("Tap to continue", "اضغط للمتابعة"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                ContinueReadingCard(
+                    surahName = lastName,
+                    surahNumber = lastSurah,
+                    ayah = lastAyah,
+                    page = lastPage,
+                    onClick = {
+                        onOpenSurah(lastSurah, lastAyah)
                     }
+                )
+            }
+
+            item {
+                Text(
+                    tr("Quick access", "وصول سريع"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HomeActionCard(
+                        modifier = Modifier.weight(1f),
+                        title = tr("Search", "بحث"),
+                        subtitle = tr("Find an ayah or surah", "ابحث عن آية أو سورة"),
+                        icon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = onOpenSearch
+                    )
+
+                    HomeActionCard(
+                        modifier = Modifier.weight(1f),
+                        title = tr("Go to", "انتقال"),
+                        subtitle = tr("Choose a location", "اختر موضعًا"),
+                        icon = {
+                            Icon(
+                                Icons.Default.FormatListNumbered,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            showJump = true
+                        }
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HomeActionCard(
+                        modifier = Modifier.weight(1f),
+                        title = tr("Bookmarks", "العلامات المرجعية"),
+                        subtitle = tr("Your saved places", "مواضعك المحفوظة"),
+                        icon = {
+                            Icon(
+                                Icons.Default.Bookmark,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = onOpenBookmarks
+                    )
+
+                    HomeActionCard(
+                        modifier = Modifier.weight(1f),
+                        title = tr("Offline library", "المكتبة دون اتصال"),
+                        subtitle = tr("Translations and tafsir", "الترجمات والتفسير"),
+                        icon = {
+                            Icon(
+                                Icons.Default.CloudDownload,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = onOpenDownloads
+                    )
                 }
             }
+
             item {
-                Card(
-                    Modifier.fillMaxWidth().clickable(onClick = onOpenSearch),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                Column(
+                    modifier = Modifier.padding(top = 4.dp)
                 ) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Search, contentDescription = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text(tr("Search the Quran or a surah…", "ابحث في القرآن أو عن سورة…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    Text(
+                        tr("Browse surahs", "تصفّح السور"),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        tr(
+                            "Choose a surah to start reading.",
+                            "اختر سورة لبدء القراءة."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
                 }
             }
+
+            items(
+                items = surahs,
+                key = { it.id }
+            ) { surah ->
+                SurahRow(surah, language) {
+                    onOpenSurah(surah.id, 1)
+                }
+            }
+
             item {
-                Text(tr("Surahs", "السور"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.height(20.dp))
             }
-            items(surahs, key = { it.id }) { surah ->
-                SurahRow(surah, language) { onOpenSurah(surah.id, 1) }
-            }
-            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 
     if (showJump) {
-        JumpSheet(repository, surahs, onPick = { s, a -> showJump = false; onOpenSurah(s, a) }, onDismiss = { showJump = false })
+        JumpSheet(
+            repository = repository,
+            surahs = surahs,
+            onPick = { surah, ayah ->
+                showJump = false
+                onOpenSurah(surah, ayah)
+            },
+            onDismiss = {
+                showJump = false
+            }
+        )
     }
 }
 
 @Composable
-private fun SurahRow(surah: SurahEntity, language: String, onClick: () -> Unit) {
+private fun ContinueReadingCard(
+    surahName: String,
+    surahNumber: Int,
+    ayah: Int,
+    page: Int,
+    onClick: () -> Unit
+) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
             Text(
-                text = num(surah.id), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(36.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary
+                tr("CONTINUE READING", "متابعة القراءة"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+
+            Text(
+                surahName,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                "${tr("Surah", "سورة")} ${num(surahNumber)}  ·  " +
+                    "${tr("Ayah", "آية")} ${num(ayah)}  ·  " +
+                    "${tr("Page", "صفحة")} ${num(page)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+
+            Text(
+                tr("Resume where you left off  →", "تابع من حيث توقفت  ←"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeActionCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .height(112.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            icon()
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
-                    text = if (language == "ar") surah.nameAr else surah.nameEn,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(text = "${num(surah.ayahCount)} ${tr("ayahs", "آية")}", style = MaterialTheme.typography.labelSmall)
-                Text(text = revelationLabel(surah.revelationType, language), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
         }
     }
 }
 
-private fun revelationLabel(type: String, language: String): String {
-    val isMeccan = type.contains("Mecc", ignoreCase = true) || type.contains("مك")
+@Composable
+private fun SurahRow(
+    surah: SurahEntity,
+    language: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = num(surah.id),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(36.dp),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = if (language == "ar") {
+                        surah.nameAr
+                    } else {
+                        surah.nameEn
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = "${num(surah.ayahCount)} ${tr("ayahs", "آية")}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = revelationLabel(surah.revelationType, language),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+private fun revelationLabel(
+    type: String,
+    language: String
+): String {
+    val isMeccan = type.contains("Mecc", ignoreCase = true) ||
+        type.contains("مك")
+
     return when {
         language == "ar" && isMeccan -> "مكية"
         language == "ar" -> "مدنية"
