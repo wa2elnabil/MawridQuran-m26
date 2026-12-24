@@ -113,7 +113,6 @@ internal fun MadinahPager(
 ) {
     val total = layout.pageCount
 
-    // Theme foreground used by both monochrome and colored QPC fonts.
     val monochromeForegroundArgb =
         MaterialTheme.colorScheme.onBackground.toArgb()
 
@@ -164,7 +163,7 @@ internal fun MadinahPager(
         }
     }
 
-    // Prefetch nearby pages only. Page loads are coalesced by MadinahPack.
+    // Prefetch QPC pages only when the QPC renderer is enabled.
     LaunchedEffect(
         pagerState,
         tajweed,
@@ -231,11 +230,17 @@ internal fun MadinahPager(
                 mutableIntStateOf(0)
             }
 
-            LaunchedEffect(pack, pageFontOn, page, pageLoadFailed) {
+            LaunchedEffect(
+                pack,
+                pageFontOn,
+                page,
+                pageLoadFailed
+            ) {
                 when {
                     !pageFontOn -> MawridDebug.setEngine("unicode")
                     pack != null -> MawridDebug.setEngine("qpc")
-                    pageLoadFailed -> MawridDebug.setEngine("unicode-fallback")
+                    pageLoadFailed ->
+                        MawridDebug.setEngine("unicode-fallback")
                     else -> MawridDebug.setEngine("loading")
                 }
             }
@@ -254,11 +259,12 @@ internal fun MadinahPager(
                     return@LaunchedEffect
                 }
 
-                // Keep any already-valid pack on screen while refreshing.
                 val hadPack = pack != null
+
                 if (!hadPack) {
                     loadingPack = true
                 }
+
                 pageLoadFailed = false
 
                 val cached = madinahPack.peek(
@@ -357,31 +363,45 @@ internal fun MadinahPager(
                 }
 
                 Box(Modifier.weight(1f)) {
-                    MadinahPageView(
-                        page = page,
-                        index = index,
-                        layout = layout,
-                        surahs = surahs,
-                        language = language,
-                        pack = pack,
-                        ornamentFonts = ornamentFonts,
-                        tajweed = tajweed,
-                        tajweedRepo = tajweedRepo,
-                        playingAyahKey = playingKey,
-                        activeWord0 = if (playback.wordSync) {
-                            playback.activeWord
-                        } else {
-                            -1
-                        },
-                        activeColor = highlight,
-                        ayahTints = tints,
-                        loading = loadingPack,
-                        loadFailed = pageLoadFailed,
-                        onRetry = {
-                            retryCount++
-                        },
-                        onWordTap = onWordTap
-                    )
+                    if (pageFontOn) {
+                        MadinahPageView(
+                            page = page,
+                            index = index,
+                            layout = layout,
+                            surahs = surahs,
+                            language = language,
+                            pack = pack,
+                            ornamentFonts = ornamentFonts,
+                            tajweed = tajweed,
+                            tajweedRepo = tajweedRepo,
+                            playingAyahKey = playingKey,
+                            activeWord0 = if (playback.wordSync) {
+                                playback.activeWord
+                            } else {
+                                -1
+                            },
+                            activeColor = highlight,
+                            ayahTints = tints,
+                            loading = loadingPack,
+                            loadFailed = pageLoadFailed,
+                            onRetry = {
+                                retryCount++
+                            },
+                            onWordTap = onWordTap
+                        )
+                    } else {
+                        UnicodeMushafPage(
+                            page = page,
+                            index = index,
+                            layout = layout,
+                            surahs = surahs,
+                            tajweed = tajweed,
+                            tajweedRepo = tajweedRepo,
+                            playingAyahKey = playingKey,
+                            activeColor = highlight,
+                            onWordTap = onWordTap
+                        )
+                    }
                 }
 
                 Text(
@@ -443,7 +463,7 @@ internal fun AyahListReader(
 
     val colorOf = remember(listBackground) {
         { rule: String ->
-            com.mawrid.quran.data.tajweed.readableTajweed(
+            com.mawrid.quran.data.tajweed.colorForRule(
                 rule,
                 listBackground
             )
@@ -503,6 +523,7 @@ internal fun AyahListReader(
         if (targetIndex >= 0 && !listState.isScrollInProgress) {
             listState.animateScrollToItem(targetIndex + 1)
         }
+
         onAnchor(playback.surahId, playback.ayahNumber)
     }
 
@@ -546,8 +567,6 @@ internal fun AyahListReader(
                     playback.surahId == ayah.surahId &&
                     playback.ayahNumber == ayah.ayahNumber
 
-            // Non-negative → continuous full-ayah wash in buildAyahText.
-            // Word index is unused for gaps; 0 is enough when timings are off.
             val activeWord = if (isPlaying) {
                 playback.activeWord.coerceAtLeast(0)
             } else {
