@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 /**
@@ -64,6 +63,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.mawrid.quran.BuildConfig
 import androidx.compose.ui.zIndex
 import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.audio.PlayRequest
@@ -259,6 +261,9 @@ fun ReaderScreen(
         mutableStateOf(false)
     }
     var menu by remember {
+        mutableStateOf(false)
+    }
+    var showNabatFontTest by remember {
         mutableStateOf(false)
     }
     var chromeVisible by remember {
@@ -715,6 +720,25 @@ fun ReaderScreen(
                                                 menu = false
                                             }
                                         )
+
+                                        if (BuildConfig.DEBUG) {
+                                            HorizontalDivider()
+
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        tr(
+                                                            "Nabat font preview",
+                                                            "معاينة خط نبات"
+                                                        )
+                                                    )
+                                                },
+                                                onClick = {
+                                                    menu = false
+                                                    showNabatFontTest = true
+                                                }
+                                            )
+                                        }
 
                                         DropdownMenuItem(
                                             text = {
@@ -1302,6 +1326,24 @@ fun ReaderScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    if (showNabatFontTest && BuildConfig.DEBUG) {
+        Dialog(
+            onDismissRequest = {
+                showNabatFontTest = false
+            },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false
+            )
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                NabatFontTest()
             }
         }
     }
