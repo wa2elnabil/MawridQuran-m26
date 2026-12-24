@@ -52,6 +52,11 @@ class UserPrefsStore(private val context: Context) {
         val FOLLOW_ALONG = booleanPreferencesKey("follow_along")
         val PLAYER_VISIBLE = booleanPreferencesKey("player_visible")
         val PLAYER_EXPANDED = booleanPreferencesKey("player_expanded")
+        /**
+         * Reader chrome visibility mode:
+         * always | auto_toolbar | auto_all
+         */
+        val CHROME_MODE = stringPreferencesKey("chrome_mode")
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
@@ -185,6 +190,20 @@ class UserPrefsStore(private val context: Context) {
 
     val playerExpanded: Flow<Boolean> =
         data.map { it[Keys.PLAYER_EXPANDED] ?: false }
+
+    /**
+     * How reader chrome behaves:
+     * - always: toolbar stays until the user hides it
+     * - auto_toolbar: toolbar hides after idle; player stays if visible
+     * - auto_all: toolbar and player both hide after idle
+     */
+    val chromeMode: Flow<String> =
+        data.map {
+            when (it[Keys.CHROME_MODE]) {
+                "auto_toolbar", "auto_all" -> it[Keys.CHROME_MODE]!!
+                else -> "always"
+            }
+        }
 
     val repeatScope: Flow<RepeatScope> =
         data.map {
@@ -353,6 +372,16 @@ class UserPrefsStore(private val context: Context) {
     suspend fun setPlayerExpanded(v: Boolean) {
         context.dataStore.edit {
             it[Keys.PLAYER_EXPANDED] = v
+        }
+    }
+
+    suspend fun setChromeMode(mode: String) {
+        val v = when (mode) {
+            "auto_toolbar", "auto_all" -> mode
+            else -> "always"
+        }
+        context.dataStore.edit {
+            it[Keys.CHROME_MODE] = v
         }
     }
 

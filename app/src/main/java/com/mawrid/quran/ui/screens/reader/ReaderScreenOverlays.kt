@@ -283,9 +283,14 @@ internal fun ReaderScreenOverlays(
     }
 
     if (showJump) {
+        val bookmarks by repository
+            .observeBookmarks()
+            .collectAsState(initial = emptyList())
+
         JumpSheet(
             repository = repository,
             surahs = surahList,
+            bookmarks = bookmarks,
             onPick = { surah, ayah ->
                 onJumpPick(surah, ayah)
             },

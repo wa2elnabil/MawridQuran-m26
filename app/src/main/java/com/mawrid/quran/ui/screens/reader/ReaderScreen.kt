@@ -139,6 +139,7 @@ fun ReaderScreen(
 
     val follow by prefsStore.followAlong.collectAsState(initial = true)
     val playerVisible by prefsStore.playerVisible.collectAsState(initial = true)
+    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "always")
     val playerExpanded by prefsStore.playerExpanded.collectAsState(initial = false)
     val translationOn by prefsStore.translationOn.collectAsState(initial = false)
     val translationId by prefsStore.translationId.collectAsState(
@@ -255,6 +256,18 @@ fun ReaderScreen(
         mutableStateOf(true)
     }
 
+    /** Bumps on user interaction so auto-hide timers reset. */
+    var chromeActivityTick by remember {
+        mutableIntStateOf(0)
+    }
+
+    fun bumpChromeActivity() {
+        chromeActivityTick++
+        if (!chromeVisible) {
+            chromeVisible = true
+        }
+    }
+
     /*
      * Keep a stable reservation for the collapsed controls.
      *
@@ -294,6 +307,22 @@ fun ReaderScreen(
         if (flashKey > 0) {
             delay(3000)
             flashKey = -1
+        }
+    }
+
+    /*
+     * Immersive chrome: after idle, hide toolbar (and optionally the player)
+     * according to chromeMode. Geometry stays reserved either way.
+     */
+    LaunchedEffect(chromeMode, chromeVisible, chromeActivityTick, menu, showJump, showLegend, showFontSlider) {
+        if (chromeMode == "always") return@LaunchedEffect
+        if (!chromeVisible) return@LaunchedEffect
+        if (menu || showJump || showLegend || showFontSlider) return@LaunchedEffect
+
+        delay(4_500)
+        chromeVisible = false
+        if (chromeMode == "auto_all") {
+            prefsStore.setPlayerVisible(false)
         }
     }
 
@@ -424,7 +453,7 @@ fun ReaderScreen(
             if (!chromeVisible) {
                 Surface(
                     onClick = {
-                        chromeVisible = true
+                        bumpChromeActivity()
                     },
                     shape = CircleShape,
                     tonalElevation = 6.dp,
@@ -459,11 +488,11 @@ fun ReaderScreen(
                         .fillMaxWidth()
                         .zIndex(7f)
                 ) {
-                    val currentJuz = idx
+                    val anchorAyahEntity = idx
                         ?.get(anchorSurah, anchorAyah)
                         ?.ayah
-                        ?.juz
-                        ?: 1
+                    val currentJuz = anchorAyahEntity?.juz ?: 1
+                    val currentHizb = anchorAyahEntity?.hizb ?: 0
 
                     TopAppBar(
                         modifier = Modifier.onSizeChanged { size ->
@@ -475,22 +504,16 @@ fun ReaderScreen(
                             }
                         },
                         title = {
-                            Column(
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = surahTitle(anchorSurah),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = "${tr("Page", "صفحة")} ${digits(anchorPage, ar)} · " +
-                                        "${tr("Juz", "جزء")} ${digits(currentJuz, ar)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1
-                                )
-                            }
+                            ReaderLocationHeader(
+                                surahName = surahTitle(anchorSurah),
+                                page = anchorPage,
+                                juz = currentJuz,
+                                hizb = currentHizb,
+                                onOpenNavigation = {
+                                    bumpChromeActivity()
+                                    showJump = true
+                                }
+                            )
                         },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
@@ -509,7 +532,12 @@ fun ReaderScreen(
                                 )
                             }
 
-                            IconButton(onClick = { showJump = true }) {
+                            IconButton(
+                                onClick = {
+                                    bumpChromeActivity()
+                                    showJump = true
+                                }
+                            ) {
                                 Icon(
                                     Icons.Default.FormatListNumbered,
                                     contentDescription = tr("Navigate", "انتقال")
@@ -518,6 +546,7 @@ fun ReaderScreen(
 
                             IconButton(
                                 onClick = {
+                                    bumpChromeActivity()
                                     scope.launch {
                                         prefsStore.setPlayerVisible(!playerVisible)
                                     }
@@ -529,10 +558,13 @@ fun ReaderScreen(
                                         "Audio player",
                                         "مشغّل التلاوة"
                                     ),
-                                    tint = if (playback.hasSession) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = when {
+                                        playback.isPlaying ->
+                                            MaterialTheme.colorScheme.primary
+                                        playback.hasSession ->
+                                            MaterialTheme.colorScheme.tertiary
+                                        else ->
+                                            MaterialTheme.colorScheme.onSurfaceVariant
                                     }
                                 )
                             }
@@ -600,6 +632,56 @@ fun ReaderScreen(
                                         onClick = {
                                             menu = false
                                             chromeVisible = false
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            val label = when (chromeMode) {
+                                                "auto_toolbar" -> tr(
+                                                    "Chrome: auto-hide toolbar",
+                                                    "الشريط: إخفاء تلقائي"
+                                                )
+                                                "auto_all" -> tr(
+                                                    "Chrome: auto-hide all",
+                                                    "الشريط: إخفاء الكل تلقائياً"
+                                                )
+                                                else -> tr(
+                                                    "Chrome: always show",
+                                                    "الشريط: إظهار دائم"
+                                                )
+                                            }
+                                            Text(label)
+                                        },
+                                        onClick = {
+                                            scope.launch {
+                                                val next = when (chromeMode) {
+                                                    "always" -> "auto_toolbar"
+                                                    "auto_toolbar" -> "auto_all"
+                                                    else -> "always"
+                                                }
+                                                prefsStore.setChromeMode(next)
+                                            }
+                                            menu = false
+                                        }
+                                    )
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "${tr("Follow audio", "متابعة التلاوة")}: " +
+                                                    if (follow) {
+                                                        tr("on", "تشغيل")
+                                                    } else {
+                                                        tr("off", "إيقاف")
+                                                    }
+                                            )
+                                        },
+                                        onClick = {
+                                            scope.launch {
+                                                prefsStore.setFollowAlong(!follow)
+                                            }
+                                            menu = false
                                         }
                                     )
 
@@ -703,6 +785,16 @@ fun ReaderScreen(
                             expanded = playerExpanded,
                             repeat = repeat,
                             followAlong = follow,
+                            onOpenPlayingLocation = {
+                                bumpChromeActivity()
+                                if (playback.hasSession) {
+                                    jumpTo(
+                                        playback.surahId,
+                                        playback.ayahNumber,
+                                        flash = true
+                                    )
+                                }
+                            },
                             onPlayPause = {
                                 if (playback.hasSession) {
                                     audioController.playPause()

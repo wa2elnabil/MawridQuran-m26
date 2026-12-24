@@ -146,7 +146,7 @@ internal fun MadinahPager(
         follow,
         anchorSurah
     ) {
-        if (follow && playback.isPlaying && playback.surahId == anchorSurah) {
+        if (follow && playback.isPlaying) {
             val targetPage =
                 index.pageOf(playback.surahId, playback.ayahNumber) - 1
 
@@ -189,7 +189,7 @@ internal fun MadinahPager(
         HorizontalPager(
             state = pagerState,
             reverseLayout = true,
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = 3,
             modifier = Modifier.fillMaxSize()
         ) { pageIndex ->
             val page = pageIndex + 1
@@ -244,7 +244,11 @@ internal fun MadinahPager(
                     return@LaunchedEffect
                 }
 
-                loadingPack = true
+                // Keep any already-valid pack on screen while refreshing.
+                val hadPack = pack != null
+                if (!hadPack) {
+                    loadingPack = true
+                }
                 pageLoadFailed = false
 
                 val cached = madinahPack.peek(
@@ -277,7 +281,8 @@ internal fun MadinahPager(
 
                 if (valid) {
                     pack = candidate
-                } else {
+                    pageLoadFailed = false
+                } else if (!hadPack) {
                     pack = null
                     pageLoadFailed = true
                     madinahPack.invalidatePage(page)
@@ -474,7 +479,12 @@ internal fun AyahListReader(
         ayahs
     ) {
         if (!follow || !playback.isPlaying) return@LaunchedEffect
-        if (playback.surahId != anchorSurah) return@LaunchedEffect
+
+        if (playback.surahId != anchorSurah) {
+            onGoSurah(playback.surahId)
+            onAnchor(playback.surahId, playback.ayahNumber)
+            return@LaunchedEffect
+        }
 
         val targetIndex = ayahs.indexOfFirst {
             it.ayahNumber == playback.ayahNumber
@@ -483,6 +493,7 @@ internal fun AyahListReader(
         if (targetIndex >= 0 && !listState.isScrollInProgress) {
             listState.animateScrollToItem(targetIndex + 1)
         }
+        onAnchor(playback.surahId, playback.ayahNumber)
     }
 
     LazyColumn(

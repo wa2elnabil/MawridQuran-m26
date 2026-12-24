@@ -82,6 +82,8 @@ fun PlayerPanel(
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
     onHide: () -> Unit,
+    /** Jump the reader to the ayah currently in the player session. */
+    onOpenPlayingLocation: () -> Unit = {},
     onReciter: (String) -> Unit,
     onSpeed: (Float) -> Unit,
     onRepeat: (RepeatSettings) -> Unit,
@@ -167,8 +169,8 @@ fun PlayerPanel(
                         )
                     }
 
-                    // Tapping the now-playing context expands the player.
-                    // Reciter selection remains available in the expanded controls.
+                    // Primary tap: go to the playing ayah in the reader.
+                    // Expand control remains a separate icon.
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -177,7 +179,15 @@ fun PlayerPanel(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(onClick = onToggleExpand)
+                                .clickable(
+                                    onClick = {
+                                        if (state.hasSession) {
+                                            onOpenPlayingLocation()
+                                        } else {
+                                            onToggleExpand()
+                                        }
+                                    }
+                                )
                         ) {
                             Text(
                                 text = if (state.hasSession) {
@@ -188,7 +198,12 @@ fun PlayerPanel(
                                     surahTitle
                                 },
                                 style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1
+                                maxLines = 1,
+                                color = if (state.isPlaying) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
 
                             Text(
@@ -532,6 +547,13 @@ private fun statusLine(
     val name = if (ar) reciter.nameAr else reciter.nameEn
     val parts = ArrayList<String>()
 
+    when {
+        state.isLoading -> parts.add(if (ar) "جاري التحميل…" else "Loading…")
+        state.isPlaying -> parts.add(if (ar) "يُتلى" else "Playing")
+        state.hasSession -> parts.add(if (ar) "متوقف" else "Paused")
+        else -> parts.add(if (ar) "جاهز" else "Ready")
+    }
+
     parts.add(name)
 
     if (state.error != null) {
@@ -553,6 +575,10 @@ private fun statusLine(
                 ar
             )}/${digits(state.repeatCount, ar)}"
         )
+    }
+
+    if (state.hasSession) {
+        parts.add(if (ar) "اضغط للآية" else "Tap ayah")
     }
 
     return parts.joinToString(" · ")

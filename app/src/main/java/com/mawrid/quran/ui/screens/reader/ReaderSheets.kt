@@ -199,26 +199,33 @@ fun AyahSheet(
                 }
             }
 
+            Text(
+                tr("Translation", "الترجمة"),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() }
+            )
             if (!translation.isNullOrBlank()) {
-                Text(
-                    tr("Translation", "الترجمة"),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.semantics { heading() }
-                )
-
                 Text(
                     translation,
                     style = MaterialTheme.typography.bodyLarge
                 )
+            } else {
+                Text(
+                    tr(
+                        "No translation loaded for this ayah. Enable a translation and download chapters in Settings.",
+                        "لا توجد ترجمة لهذه الآية. فعِّل ترجمة ونزِّل السور من الإعدادات."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
+            Text(
+                tr("Tafsir", "التفسير"),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() }
+            )
             if (!tafsir.isNullOrBlank()) {
-                Text(
-                    tr("Tafsir", "التفسير"),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.semantics { heading() }
-                )
-
                 Card(Modifier.fillMaxWidth()) {
                     Text(
                         text = tafsir,
@@ -226,6 +233,15 @@ fun AyahSheet(
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
+            } else {
+                Text(
+                    tr(
+                        "No tafsir loaded for this ayah. Select a tafsir and download it in Settings.",
+                        "لا يوجد تفسير لهذه الآية. اختر تفسيراً ونزِّله من الإعدادات."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Text(
@@ -298,12 +314,18 @@ fun AyahSheet(
     }
 }
 
-/** Fast navigation: Surah / Juz / Hizb / Rub' / Page. */
+/**
+ * Fast navigation: Surah / Juz / Hizb / Rub' / Page / Bookmarks.
+ *
+ * Surah rows include revelation type and ayah count.
+ * Bookmarks use the existing Room bookmark list.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JumpSheet(
     repository: QuranRepository,
     surahs: List<SurahEntity>,
+    bookmarks: List<BookmarkEntity> = emptyList(),
     onPick: (surah: Int, ayah: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -316,7 +338,8 @@ fun JumpSheet(
         tr("Juz", "جزء"),
         tr("Hizb", "حزب"),
         tr("Rub'", "ربع"),
-        tr("Page", "صفحة")
+        tr("Page", "صفحة"),
+        tr("Bookmarks", "علامات")
     )
 
     var juz by remember { mutableStateOf<List<NavTarget>>(emptyList()) }
@@ -337,6 +360,17 @@ fun JumpSheet(
         byId[id]?.let {
             if (ar) it.nameAr else it.nameEn
         } ?: digits(id, ar)
+
+    fun revelationLabel(type: String): String {
+        val t = type.trim().lowercase()
+        return when {
+            t.startsWith("mec") || t.startsWith("mak") ->
+                tr("Meccan", "مكية")
+            t.startsWith("med") ->
+                tr("Medinan", "مدنية")
+            else -> type
+        }
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -374,7 +408,8 @@ fun JumpSheet(
                         NavRow(
                             num(s.id),
                             if (ar) s.nameAr else s.nameEn,
-                            "${num(s.ayahCount)} ${tr("ayahs", "آية")}"
+                            "${num(s.ayahCount)} ${tr("ayahs", "آية")} · " +
+                                revelationLabel(s.revelationType)
                         ) {
                             onPick(s.id, 1)
                         }
@@ -416,7 +451,7 @@ fun JumpSheet(
                     onPick
                 )
 
-                else -> Column(
+                4 -> Column(
                     Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -447,6 +482,39 @@ fun JumpSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(tr("Go", "اذهب"))
+                    }
+                }
+
+                else -> {
+                    if (bookmarks.isEmpty()) {
+                        Text(
+                            tr(
+                                "No bookmarks yet.",
+                                "لا توجد علامات بعد."
+                            ),
+                            Modifier.padding(20.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyColumn(Modifier.heightIn(max = 520.dp)) {
+                            items(
+                                bookmarks,
+                                key = { "${it.surahId}:${it.ayahNumber}:${it.id}" }
+                            ) { b ->
+                                NavRow(
+                                    num(b.surahId),
+                                    name(b.surahId),
+                                    "${tr("Ayah", "آية")} ${digits(b.ayahNumber, ar)}" +
+                                        if (b.note.isNotBlank()) {
+                                            " · ${b.note.take(40)}"
+                                        } else {
+                                            ""
+                                        }
+                                ) {
+                                    onPick(b.surahId, b.ayahNumber)
+                                }
+                            }
+                        }
                     }
                 }
             }
