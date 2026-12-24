@@ -20,14 +20,18 @@ data class BookmarkEntity(
     @ColumnInfo(name = "ayah_number")
     val ayahNumber: Int,
 
-    /** private note; empty when none */
+    /** Private note; empty when none. */
     @ColumnInfo(name = "note")
     val note: String = "",
 
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
 
-    /** index into BookmarkColors (0..5) */
+    /** Index into BookmarkColors (0..5). */
     @ColumnInfo(name = "color", defaultValue = "0")
-    val color: Int = 0
+    val color: Int = 0,
+
+    /** User-defined collection. Existing bookmarks migrate into Unsorted. */
+    @ColumnInfo(name = "collection_name", defaultValue = "Unsorted")
+    val collectionName: String = "Unsorted"
 )

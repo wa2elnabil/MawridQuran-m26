@@ -212,7 +212,7 @@ class QuranRepository(
     }
 
 
-    // ---- bookmarks & notes ---------------------------------------------------------------------
+    // ---- bookmarks, notes and collections -------------------------------------------------------
 
     fun observeBookmarks(): Flow<List<BookmarkEntity>> =
         bookmarkDao.getAllBookmarks()
@@ -226,6 +226,12 @@ class QuranRepository(
     fun observeBookmarksOfSurah(surahId: Int): Flow<List<BookmarkEntity>> =
         bookmarkDao.observeBySurah(surahId)
 
+    fun observeBookmarkCollections(): Flow<List<String>> =
+        bookmarkDao.observeCollectionNames()
+
+    /**
+     * Save a bookmark while preserving its existing collection and creation date.
+     */
     suspend fun saveBookmark(
         surahId: Int,
         ayahNumber: Int,
@@ -243,6 +249,52 @@ class QuranRepository(
                 note = note
             )
         )
+    }
+
+    suspend fun moveBookmarkToCollection(
+        surahId: Int,
+        ayahNumber: Int,
+        collectionName: String
+    ) {
+        val normalizedName = collectionName.trim()
+            .ifBlank { "Unsorted" }
+
+        bookmarkDao.moveToCollection(
+            surahId = surahId,
+            ayahNumber = ayahNumber,
+            collectionName = normalizedName
+        )
+    }
+
+    /**
+     * Rename a collection without changing bookmark notes, colors or positions.
+     */
+    suspend fun renameBookmarkCollection(
+        oldName: String,
+        newName: String
+    ) {
+        val old = oldName.trim()
+        val new = newName.trim()
+
+        if (old.isBlank() || new.isBlank()) return
+        if (old.equals("Unsorted", ignoreCase = true)) return
+        if (new.equals("Unsorted", ignoreCase = true)) return
+        if (old.equals(new, ignoreCase = true)) return
+
+        bookmarkDao.renameCollection(old, new)
+    }
+
+    /**
+     * Remove a collection by moving its bookmarks to Unsorted.
+     * No bookmark or note is deleted.
+     */
+    suspend fun removeBookmarkCollection(collectionName: String) {
+        val normalizedName = collectionName.trim()
+
+        if (normalizedName.isBlank()) return
+        if (normalizedName.equals("Unsorted", ignoreCase = true)) return
+
+        bookmarkDao.removeCollection(normalizedName)
     }
 
     suspend fun removeBookmark(
