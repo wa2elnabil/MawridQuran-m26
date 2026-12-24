@@ -27,6 +27,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -36,22 +37,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.R
 import com.mawrid.quran.data.entity.SurahEntity
+import com.mawrid.quran.data.prefs.ReadingProgressSnapshot
+import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.screens.reader.JumpSheet
+import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +70,21 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    val readingProgressStore = remember(context) {
+        ReadingProgressStore(context)
+    }
+
+    val readingProgress by produceState<ReadingProgressSnapshot?>(
+        initialValue = null,
+        readingProgressStore
+    ) {
+        readingProgressStore.progress.collect { snapshot ->
+            value = snapshot
+        }
+    }
+
     val surahs by repository.observeSurahs().collectAsState(
         initial = emptyList()
     )
@@ -143,6 +164,12 @@ fun HomeScreen(
                     onClick = {
                         onOpenSurah(lastSurah, lastAyah)
                     }
+                )
+            }
+
+            item {
+                DailyReadingProgressCard(
+                    progress = readingProgress
                 )
             }
 
@@ -301,6 +328,112 @@ fun HomeScreen(
                 showJump = false
             }
         )
+    }
+}
+
+@Composable
+private fun DailyReadingProgressCard(
+    progress: ReadingProgressSnapshot?
+) {
+    val goal = progress?.dailyGoal ?: 5
+    val visitedPages = progress?.todayVisitedPages?.size ?: 0
+    val fraction = if (goal > 0) {
+        (visitedPages.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        tr("Daily reading goal", "هدف القراءة اليومي"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        if (progress == null) {
+                            tr("Loading your progress…", "جارٍ تحميل تقدمك…")
+                        } else if (progress.todayGoalReached) {
+                            tr("Today's goal completed", "تم تحقيق هدف اليوم")
+                        } else {
+                            tr("A little reading every day", "قليل من القراءة كل يوم")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Text(
+                        text = if (progress == null) "—" else "$visitedPages/$goal",
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    tr(
+                        "$visitedPages distinct pages read",
+                        "$visitedPages صفحات مختلفة قُرئت"
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    tr(
+                        "Goal: $goal pages",
+                        "الهدف: $goal صفحات"
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
