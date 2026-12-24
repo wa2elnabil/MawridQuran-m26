@@ -1,11 +1,13 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 /**
  * Reader: top app bar, optional audio bar, mushaf pager or ayah list.
  *
- * Toolbar and player are stacked in one measured layout.
- * The page area reserves their combined collapsed height permanently.
- * Expanding the player overlays the Quran content.
+ * The toolbar and player are measured independently.
+ * The Quran viewport permanently reserves their combined collapsed height,
+ * even while the controls are hidden or the player is expanded.
+ * This prevents Mushaf page geometry from shifting when controls change.
  * Last position is written to DataStore.
  */
 
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -253,8 +255,31 @@ fun ReaderScreen(
         mutableStateOf(true)
     }
 
-    var topChromeHeightPx by remember {
-        mutableIntStateOf(0)
+    /*
+     * Keep a stable reservation for the collapsed controls.
+     *
+     * The initial values match the standard Material 3 top app bar and
+     * a compact player row. Actual measured values can increase these
+     * reservations for larger font scales or different device layouts.
+     *
+     * We intentionally do not reduce the values when controls are hidden
+     * or when the player expands. This prevents the Mushaf viewport from
+     * moving during those interactions.
+     */
+    var topChromeHeightPx by remember(density) {
+        mutableIntStateOf(
+            with(density) {
+                64.dp.roundToPx()
+            }
+        )
+    }
+
+    var playerCollapsedHeightPx by remember(density) {
+        mutableIntStateOf(
+            with(density) {
+                56.dp.roundToPx()
+            }
+        )
     }
 
     LaunchedEffect(surahId, initialAyah) {
@@ -390,8 +415,12 @@ fun ReaderScreen(
             -1
         }
 
-    Scaffold(topBar = {}) {
-        Box(Modifier.fillMaxSize()) {
+    Scaffold(topBar = {}) { innerPadding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             if (!chromeVisible) {
                 Surface(
                     onClick = {
@@ -403,7 +432,6 @@ fun ReaderScreen(
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .statusBarsPadding()
                         .padding(top = 6.dp)
                         .zIndex(20f)
                         .size(48.dp)
@@ -430,7 +458,6 @@ fun ReaderScreen(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .zIndex(7f)
-                        .then(Modifier)
                 ) {
                     val currentJuz = idx
                         ?.get(anchorSurah, anchorAyah)
@@ -439,6 +466,14 @@ fun ReaderScreen(
                         ?: 1
 
                     TopAppBar(
+                        modifier = Modifier.onSizeChanged { size ->
+                            if (size.height > 0) {
+                                topChromeHeightPx = maxOf(
+                                    topChromeHeightPx,
+                                    size.height
+                                )
+                            }
+                        },
                         title = {
                             Column(
                                 modifier = Modifier.fillMaxWidth()
@@ -468,7 +503,10 @@ fun ReaderScreen(
                         },
                         actions = {
                             IconButton(onClick = onOpenSearch) {
-                                Icon(Icons.Default.Search, contentDescription = tr("Search", "بحث"))
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = tr("Search", "بحث")
+                                )
                             }
 
                             IconButton(onClick = { showJump = true }) {
@@ -487,7 +525,10 @@ fun ReaderScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Headphones,
-                                    contentDescription = tr("Audio player", "مشغّل التلاوة"),
+                                    contentDescription = tr(
+                                        "Audio player",
+                                        "مشغّل التلاوة"
+                                    ),
                                     tint = if (playback.hasSession) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
@@ -500,7 +541,10 @@ fun ReaderScreen(
                                 IconButton(onClick = { menu = true }) {
                                     Icon(
                                         Icons.Default.MoreVert,
-                                        contentDescription = tr("More options", "المزيد")
+                                        contentDescription = tr(
+                                            "More options",
+                                            "المزيد"
+                                        )
                                     )
                                 }
 
@@ -535,7 +579,9 @@ fun ReaderScreen(
                                     )
 
                                     DropdownMenuItem(
-                                        text = { Text(tr("Settings", "الإعدادات")) },
+                                        text = {
+                                            Text(tr("Settings", "الإعدادات"))
+                                        },
                                         onClick = {
                                             menu = false
                                             onOpenSettings()
@@ -543,7 +589,14 @@ fun ReaderScreen(
                                     )
 
                                     DropdownMenuItem(
-                                        text = { Text(tr("Hide reader controls", "إخفاء أدوات القراءة")) },
+                                        text = {
+                                            Text(
+                                                tr(
+                                                    "Hide reader controls",
+                                                    "إخفاء أدوات القراءة"
+                                                )
+                                            )
+                                        },
                                         onClick = {
                                             menu = false
                                             chromeVisible = false
@@ -554,8 +607,11 @@ fun ReaderScreen(
                                         text = {
                                             Text(
                                                 "${tr("Tajweed colours", "ألوان التجويد")}: " +
-                                                    if (tajweed) tr("on", "تشغيل")
-                                                    else tr("off", "إيقاف")
+                                                    if (tajweed) {
+                                                        tr("on", "تشغيل")
+                                                    } else {
+                                                        tr("off", "إيقاف")
+                                                    }
                                             )
                                         },
                                         onClick = {
@@ -567,7 +623,14 @@ fun ReaderScreen(
                                     )
 
                                     DropdownMenuItem(
-                                        text = { Text(tr("Tajweed legend", "دليل الألوان")) },
+                                        text = {
+                                            Text(
+                                                tr(
+                                                    "Tajweed legend",
+                                                    "دليل الألوان"
+                                                )
+                                            )
+                                        },
                                         onClick = {
                                             showLegend = true
                                             menu = false
@@ -578,8 +641,11 @@ fun ReaderScreen(
                                         text = {
                                             Text(
                                                 "${tr("Translation", "الترجمة")}: " +
-                                                    if (translationOn) tr("on", "تشغيل")
-                                                    else tr("off", "إيقاف")
+                                                    if (translationOn) {
+                                                        tr("on", "تشغيل")
+                                                    } else {
+                                                        tr("off", "إيقاف")
+                                                    }
                                             )
                                         },
                                         onClick = {
@@ -592,7 +658,14 @@ fun ReaderScreen(
 
                                     if (mode == ReaderMode.AYAH_SCROLL) {
                                         DropdownMenuItem(
-                                            text = { Text(tr("Text size", "حجم الخط")) },
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Text size",
+                                                        "حجم الخط"
+                                                    )
+                                                )
+                                            },
                                             onClick = {
                                                 showFontSlider = !showFontSlider
                                                 menu = false
@@ -817,18 +890,31 @@ fun ReaderScreen(
                                     prefsStore.setFollowAlong(value)
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged { size ->
+                                    /*
+                                     * Only learn the collapsed player height.
+                                     * Expanded content must never change the
+                                     * reserved Mushaf viewport height.
+                                     */
+                                    if (
+                                        !playerExpanded &&
+                                        size.height > 0
+                                    ) {
+                                        playerCollapsedHeightPx = maxOf(
+                                            playerCollapsedHeightPx,
+                                            size.height
+                                        )
+                                    }
+                                }
                         )
                     }
                 }
             }
 
             val reservedTop = with(density) {
-                if (topChromeHeightPx > 0) {
-                    topChromeHeightPx.toDp()
-                } else {
-                    120.dp
-                }
+                (topChromeHeightPx + playerCollapsedHeightPx).toDp()
             }
 
             Column(
@@ -1038,4 +1124,4 @@ fun ReaderScreen(
             showLegend = false
         }
     )
-}                            
+}
