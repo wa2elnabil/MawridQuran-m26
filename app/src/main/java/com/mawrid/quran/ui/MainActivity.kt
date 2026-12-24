@@ -10,14 +10,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +38,6 @@ import com.mawrid.quran.ui.theme.MawridQuranTheme
 val LocalAppLanguage = staticCompositionLocalOf { "ar" }
 
 class MainActivity : ComponentActivity() {
-
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,9 +68,22 @@ class MainActivity : ComponentActivity() {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Startup error:\n${app.initError ?: "Unknown"}\n\n" +
-                                "Check that quran_hafs.db is packaged in the APK " +
-                                "and that its Room schema matches the app version.",
+                            text = buildString {
+                                append("تعذر تشغيل التطبيق\n")
+                                append("Startup error\n\n")
+                                append(app.initError ?: "Unknown error")
+                                append("\n\n")
+                                append(
+                                    "تأكد من وجود قاعدة بيانات القرآن " +
+                                        "وتوافق مخطط Room مع إصدار التطبيق."
+                                )
+                                append("\n")
+                                append(
+                                    "Check that quran_hafs.db is packaged " +
+                                        "in the APK and that its Room schema " +
+                                        "matches the app version."
+                                )
+                            },
                             fontSize = 14.sp
                         )
                     }
@@ -93,9 +105,11 @@ class MainActivity : ComponentActivity() {
                     initial = "ar"
                 )
 
+                val isArabic = language.lowercase().startsWith("ar")
+
                 // Arabic is RTL; other languages use LTR.
                 val appLayoutDirection = remember(language) {
-                    if (language.lowercase().startsWith("ar")) {
+                    if (isArabic) {
                         LayoutDirection.Rtl
                     } else {
                         LayoutDirection.Ltr
@@ -135,22 +149,28 @@ class MainActivity : ComponentActivity() {
                         }
 
                         crash?.let { crashText ->
-                            androidx.compose.material3.AlertDialog(
+                            AlertDialog(
                                 onDismissRequest = { },
                                 title = {
-                                    Text("The app crashed last time")
+                                    Text(
+                                        if (isArabic) {
+                                            "تعذر تشغيل التطبيق بشكل صحيح"
+                                        } else {
+                                            "The app crashed last time"
+                                        }
+                                    )
                                 },
                                 text = {
                                     Text(
                                         crashText.take(3500),
                                         fontSize = 10.sp,
                                         modifier = Modifier.verticalScroll(
-                                            androidx.compose.foundation.rememberScrollState()
+                                            rememberScrollState()
                                         )
                                     )
                                 },
                                 confirmButton = {
-                                    androidx.compose.material3.TextButton(
+                                    TextButton(
                                         onClick = {
                                             val clipboard =
                                                 getSystemService(
@@ -165,11 +185,17 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     ) {
-                                        Text("Copy")
+                                        Text(
+                                            if (isArabic) {
+                                                "نسخ تفاصيل الخطأ"
+                                            } else {
+                                                "Copy error details"
+                                            }
+                                        )
                                     }
                                 },
                                 dismissButton = {
-                                    androidx.compose.material3.TextButton(
+                                    TextButton(
                                         onClick = {
                                             java.io.File(
                                                 filesDir,
@@ -178,7 +204,13 @@ class MainActivity : ComponentActivity() {
                                             crash = null
                                         }
                                     ) {
-                                        Text("Close")
+                                        Text(
+                                            if (isArabic) {
+                                                "إغلاق"
+                                            } else {
+                                                "Close"
+                                            }
+                                        )
                                     }
                                 }
                             )
