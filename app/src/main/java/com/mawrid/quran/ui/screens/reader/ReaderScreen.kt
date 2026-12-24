@@ -755,7 +755,7 @@ fun ReaderScreen(
                             .padding(16.dp)
                     ) {
                         Text(
-                            "Unable to load the Quran reader",
+                            tr("Unable to load the Quran reader", "تعذّر تحميل قارئ القرآن"),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
@@ -764,7 +764,7 @@ fun ReaderScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            "The technical details were written to Logcat under MawridReader.",
+                            tr("Technical details were written to Logcat under MawridReader.", "تم تسجيل التفاصيل التقنية في سجل Logcat تحت الاسم MawridReader."),
                             Modifier.padding(top = 8.dp),
                             style = MaterialTheme.typography.labelSmall
                         )

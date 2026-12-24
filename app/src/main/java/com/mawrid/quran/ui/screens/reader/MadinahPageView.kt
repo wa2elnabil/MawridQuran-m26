@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.reader
 
 import android.graphics.Typeface
@@ -122,6 +121,8 @@ fun MadinahPageView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isArabic = language == "ar"
+
     var ornamentTf by remember {
         mutableStateOf<Typeface?>(ornamentFonts.typefaceOrNull())
     }
@@ -162,13 +163,23 @@ fun MadinahPageView(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Unable to load this Quran page.",
+                        text = if (isArabic) {
+                            "تعذّر تحميل صفحة القرآن."
+                        } else {
+                            "Unable to load this Quran page."
+                        },
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center
                     )
 
                     OutlinedButton(onClick = onRetry) {
-                        Text("Retry")
+                        Text(
+                            if (isArabic) {
+                                "إعادة المحاولة"
+                            } else {
+                                "Retry"
+                            }
+                        )
                     }
                 }
             }
@@ -186,7 +197,11 @@ fun MadinahPageView(
                     CircularProgressIndicator()
 
                     Text(
-                        text = "Loading Quran page…",
+                        text = if (isArabic) {
+                            "جارٍ تحميل صفحة القرآن…"
+                        } else {
+                            "Loading Quran page…"
+                        },
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -199,7 +214,11 @@ fun MadinahPageView(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Quran page data is invalid.",
+                    text = if (isArabic) {
+                        "بيانات صفحة القرآن غير صالحة."
+                    } else {
+                        "Quran page data is invalid."
+                    },
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
