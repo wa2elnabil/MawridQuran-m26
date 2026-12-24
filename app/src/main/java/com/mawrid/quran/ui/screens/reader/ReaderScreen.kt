@@ -1039,36 +1039,18 @@ fun ReaderScreen(
                     showFontSlider &&
                     mode == ReaderMode.AYAH_SCROLL
                 ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            num(20),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-
-                        Slider(
-                            value = fontSize,
-                            onValueChange = { value ->
-                                scope.launch {
-                                    prefsStore.setFontSizeSp(value)
-                                }
-                            },
-                            valueRange = 20f..44f,
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        Text(
-                            num(44),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
+                    ReaderFontSizeControl(
+                        fontSize = fontSize,
+                        onFontSizeChange = { value ->
+                            scope.launch {
+                                prefsStore.setFontSizeSp(value)
+                            }
+                        }
+                    )
                 }
 
                 if (loadError != null) {
+
                     Column(
                         Modifier
                             .fillMaxWidth()
