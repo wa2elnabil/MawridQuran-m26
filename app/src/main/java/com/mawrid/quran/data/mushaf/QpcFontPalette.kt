@@ -16,6 +16,10 @@ import java.io.IOException
  *
  * Tajweed mode replaces only very dark, near-neutral colors,
  * preserving the original Tajweed color palette and alpha values.
+ *
+ * Marker mode preserves chromatic RGB colors, retints dark neutral
+ * layers to the active theme foreground, and forces every CPAL layer
+ * to full opacity.
  */
 internal object QpcFontPalette {
 
@@ -67,11 +71,34 @@ internal object QpcFontPalette {
         )
     }
 
+    /**
+     * Creates a marker-safe font for ayah-number medallions.
+     *
+     * Preserves the original chromatic RGB colours, retints dark
+     * neutral layers to the active theme foreground, and forces
+     * all CPAL layers to full opacity.
+     */
+    @Synchronized
+    fun markerTypeface(
+        page: Int,
+        fontFile: File,
+        foregroundArgb: Int
+    ): Typeface? {
+        return createThemeTypeface(
+            page = page,
+            fontFile = fontFile,
+            foregroundArgb = foregroundArgb,
+            monochrome = false,
+            forceOpaque = true
+        )
+    }
+
     private fun createThemeTypeface(
         page: Int,
         fontFile: File,
         foregroundArgb: Int,
-        monochrome: Boolean
+        monochrome: Boolean,
+        forceOpaque: Boolean = false
     ): Typeface? {
         if (page !in 1..604) return null
 
@@ -80,8 +107,9 @@ internal object QpcFontPalette {
         }
 
         val key =
-            (page.toLong() shl 33) or
-                ((if (monochrome) 1L else 0L) shl 32) or
+            (page.toLong() shl 34) or
+                ((if (monochrome) 1L else 0L) shl 33) or
+                ((if (forceOpaque) 1L else 0L) shl 32) or
                 (foregroundArgb.toLong() and 0xFFFFFFFFL)
 
         typefaceCache.get(key)?.let {
@@ -94,19 +122,19 @@ internal object QpcFontPalette {
             val modified = patchCpal(
                 source = original,
                 foregroundArgb = foregroundArgb,
-                monochrome = monochrome
+                monochrome = monochrome,
+                forceOpaque = forceOpaque
             )
 
             val directory = fontFile.parentFile
                 ?: throw IOException("QPC font directory is unavailable")
 
-            // Use a new filename for the opaque monochrome version.
-            // This prevents old generated fonts with translucent
-            // ayah-number glyphs from being reused.
-            val suffix = if (monochrome) {
-                "mono-opaque"
-            } else {
-                "tajweed"
+            // Use separate filenames for monochrome, Tajweed, and
+            // marker fonts so generated fonts cannot be mixed up.
+            val suffix = when {
+                forceOpaque -> "marker-opaque"
+                monochrome -> "mono-opaque"
+                else -> "tajweed"
             }
 
             val outputFile = File(
@@ -174,14 +202,20 @@ internal object QpcFontPalette {
      * monochrome=true:
      *     Replace every color record and force full opacity.
      *
-     * monochrome=false:
+     * monochrome=false, forceOpaque=false:
      *     Replace only very dark neutral colors.
      *     Preserve original alpha and chromatic Tajweed colors.
+     *
+     * forceOpaque=true:
+     *     Replace only very dark neutral colors.
+     *     Preserve chromatic RGB colors but force every layer
+     *     to full opacity for reliable marker visibility.
      */
     private fun patchCpal(
         source: ByteArray,
         foregroundArgb: Int,
-        monochrome: Boolean
+        monochrome: Boolean,
+        forceOpaque: Boolean
     ): ByteArray {
         val bytes = source.copyOf()
 
@@ -325,12 +359,12 @@ internal object QpcFontPalette {
                 bytes[offset] = targetBlue
                 bytes[offset + 1] = targetGreen
                 bytes[offset + 2] = targetRed
+            }
 
-                if (monochrome) {
-                    // CPAL uses BGRA. The fourth byte is alpha.
-                    // Make monochrome glyph layers fully opaque.
-                    bytes[offset + 3] = 0xFF.toByte()
-                }
+            if (forceOpaque || monochrome) {
+                // CPAL uses BGRA. Preserve the RGB values of
+                // chromatic marker details, but remove transparency.
+                bytes[offset + 3] = 0xFF.toByte()
             }
         }
 

@@ -273,8 +273,10 @@ private fun GlyphPage(
         (onBg.blue * 255).toInt().coerceIn(0, 255)
     )
 
-    // Build the marker-preserving font off the UI thread. It recolors only
-    // dark neutral layers for the current theme and retains marker accents.
+    // Build a marker-specific font off the UI thread.
+    // It preserves the marker's original decorative colours,
+    // retints dark neutral layers for the active theme, and
+    // forces all marker layers to full opacity.
     var markerTypeface by remember(
         pack.page,
         pack.fontFile,
@@ -286,7 +288,7 @@ private fun GlyphPage(
     LaunchedEffect(pack.page, pack.fontFile, foregroundArgb) {
         markerTypeface = withContext(Dispatchers.IO) {
             pack.fontFile?.let { fontFile ->
-                QpcFontPalette.tajweedTypeface(
+                QpcFontPalette.markerTypeface(
                     page = pack.page,
                     fontFile = fontFile,
                     foregroundArgb = foregroundArgb
