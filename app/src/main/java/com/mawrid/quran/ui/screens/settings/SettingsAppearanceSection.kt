@@ -1,6 +1,14 @@
 package com.mawrid.quran.ui.screens.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +49,7 @@ internal fun SettingsAppearanceSection(
 ) {
     val scope = rememberCoroutineScope()
     var legend by remember { mutableStateOf(false) }
+    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "always")
 
     Column {
         // =============================================================
@@ -94,7 +103,32 @@ internal fun SettingsAppearanceSection(
             style = MaterialTheme.typography.titleSmall
         )
 
+        Text(
+            tr(
+                "Preview swatches help judge contrast before opening the reader.",
+                "عينات الألوان تساعد على الحكم على التباين قبل فتح القارئ."
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
+
         AppTheme.entries.forEach { appTheme ->
+            val label = when (appTheme) {
+                AppTheme.MADINAH_CREAM ->
+                    stringResource(R.string.theme_madinah)
+                AppTheme.CLASSIC_WHITE ->
+                    stringResource(R.string.theme_white)
+                AppTheme.SEPIA ->
+                    stringResource(R.string.theme_sepia)
+                AppTheme.EMERALD_NIGHT ->
+                    stringResource(R.string.theme_emerald)
+                AppTheme.SLATE_DARK ->
+                    stringResource(R.string.theme_slate)
+                AppTheme.AMOLED_BLACK ->
+                    stringResource(R.string.theme_amoled)
+            }
+            val swatch = themeSwatch(appTheme)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -103,8 +137,9 @@ internal fun SettingsAppearanceSection(
                             prefsStore.setTheme(appTheme)
                         }
                     }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 RadioButton(
                     selected = theme == appTheme,
@@ -114,28 +149,30 @@ internal fun SettingsAppearanceSection(
                         }
                     }
                 )
-
-                Text(
-                    when (appTheme) {
-                        AppTheme.MADINAH_CREAM ->
-                            stringResource(R.string.theme_madinah)
-
-                        AppTheme.CLASSIC_WHITE ->
-                            stringResource(R.string.theme_white)
-
-                        AppTheme.SEPIA ->
-                            stringResource(R.string.theme_sepia)
-
-                        AppTheme.EMERALD_NIGHT ->
-                            stringResource(R.string.theme_emerald)
-
-                        AppTheme.SLATE_DARK ->
-                            stringResource(R.string.theme_slate)
-
-                        AppTheme.AMOLED_BLACK ->
-                            stringResource(R.string.theme_amoled)
-                    }
-                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 44.dp, height = 28.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(swatch.background)
+                        .border(
+                            width = if (theme == appTheme) 2.dp else 1.dp,
+                            color = if (theme == appTheme) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                ) {
+                    Box(
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(width = 18.dp, height = 10.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(swatch.ink)
+                    )
+                }
+                Text(label, modifier = Modifier.weight(1f))
             }
         }
 
@@ -155,6 +192,51 @@ internal fun SettingsAppearanceSection(
                 }
             }
         )
+
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 6.dp)
+        )
+
+        Text(
+            tr("Reader controls", "أدوات القارئ"),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            tr(
+                "Choose whether the toolbar stays visible or hides while reading.",
+                "اختر إن كان شريط الأدوات يبقى ظاهراً أو يُخفى أثناء القراءة."
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        listOf(
+            "always" to tr("Always show", "إظهار دائم"),
+            "auto_toolbar" to tr("Auto-hide toolbar", "إخفاء الشريط تلقائياً"),
+            "auto_all" to tr("Auto-hide toolbar and player", "إخفاء الشريط والمشغّل")
+        ).forEach { (value, label) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        scope.launch {
+                            prefsStore.setChromeMode(value)
+                        }
+                    }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = chromeMode == value,
+                    onClick = {
+                        scope.launch {
+                            prefsStore.setChromeMode(value)
+                        }
+                    }
+                )
+                Text(label)
+            }
+        }
 
         Gap()
 
@@ -289,4 +371,19 @@ internal fun SettingsAppearanceSection(
 
         Gap()
     }
+}
+
+private data class ThemeSwatch(
+    val background: Color,
+    val ink: Color
+)
+
+/** Lightweight preview colours for settings only — not the full Material scheme. */
+private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
+    AppTheme.MADINAH_CREAM -> ThemeSwatch(Color(0xFFF5E6C8), Color(0xFF3E2723))
+    AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFFFFFFF), Color(0xFF1A1A1A))
+    AppTheme.SEPIA -> ThemeSwatch(Color(0xFFF0E0C0), Color(0xFF4E342E))
+    AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0D1F1A), Color(0xFFE0F2E9))
+    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF1C2331), Color(0xFFE8EAED))
+    AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFFF5F5F5))
 }

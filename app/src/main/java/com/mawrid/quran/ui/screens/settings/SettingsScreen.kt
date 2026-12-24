@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -66,6 +67,15 @@ private const val CATALOGUE_PREVIEW_COUNT = 6
 private fun workTrans(id: Int) = "res_trans_$id"
 
 private fun workTafsir(id: String) = "res_tafsir_$id"
+
+private fun settingsSectionVisible(
+    query: String,
+    vararg keywords: String
+): Boolean {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return true
+    return keywords.any { it.lowercase().contains(q) || q in it.lowercase() }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -127,6 +137,7 @@ fun SettingsScreen(
     }
 
     var catalogueLoading by remember { mutableStateOf(true) }
+    var settingsQuery by remember { mutableStateOf("") }
     var catalogueError by remember { mutableStateOf<String?>(null) }
 
     var showAllTranslations by remember { mutableStateOf(false) }
@@ -312,21 +323,62 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
 
-            ReadingGoalSection(
-                progressStore = readingProgressStore
+            OutlinedTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = {
+                    Text(tr("Search settings", "بحث في الإعدادات"))
+                },
+                placeholder = {
+                    Text(
+                        tr(
+                            "Theme, audio, translation…",
+                            "السمة، الصوت، الترجمة…"
+                        )
+                    )
+                }
             )
 
             Gap()
 
-            SettingsAppearanceSection(
-                prefsStore = prefsStore,
-                language = language,
-                theme = theme,
-                mode = mode,
-                tajweed = tajweed,
-                keepOn = keepOn
-            )
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "goal", "reading", "هدف", "قراءة", "daily", "streak"
+                )
+            ) {
+                ReadingGoalSection(
+                    progressStore = readingProgressStore
+                )
+                Gap()
+            }
 
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "theme", "language", "appearance", "tajweed",
+                    "chrome", "toolbar", "سمة", "لغة", "مظهر", "تجويد", "شريط"
+                )
+            ) {
+                SettingsAppearanceSection(
+                    prefsStore = prefsStore,
+                    language = language,
+                    theme = theme,
+                    mode = mode,
+                    tajweed = tajweed,
+                    keepOn = keepOn
+                )
+                Gap()
+            }
+
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "translation", "ترجمة", "translate"
+                )
+            ) {
             SectionTitle(
                 tr("Translations", "الترجمات")
             )
@@ -613,8 +665,16 @@ fun SettingsScreen(
                 }
             }
 
+            } // end translation search section
+
             Gap()
 
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "tafsir", "تفسير", "commentary"
+                )
+            ) {
             SectionTitle(
                 tr("Tafsir", "التفسير")
             )
@@ -820,6 +880,16 @@ fun SettingsScreen(
 
             Gap()
 
+            } // end tafsir search section
+
+            Gap()
+
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "word", "words", "معنى", "كلمات", "gloss"
+                )
+            ) {
             SectionTitle(
                 tr("Word-by-word meanings", "معاني الكلمات كلمة بكلمة")
             )
@@ -884,6 +954,7 @@ fun SettingsScreen(
             Spacer(
                 modifier = Modifier.height(16.dp)
             )
+            } // end about search section
         }
     }
 }

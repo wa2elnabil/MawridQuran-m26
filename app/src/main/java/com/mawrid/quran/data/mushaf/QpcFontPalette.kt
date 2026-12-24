@@ -132,7 +132,7 @@ internal object QpcFontPalette {
             // Use separate filenames for monochrome, Tajweed, and
             // marker fonts so generated fonts cannot be mixed up.
             val suffix = when {
-                forceOpaque -> "marker-opaque"
+                forceOpaque -> "marker-v2"
                 monochrome -> "mono-opaque"
                 else -> "tajweed"
             }
@@ -349,11 +349,22 @@ internal object QpcFontPalette {
             val red = bytes[offset + 2].toInt() and 0xFF
 
             val shouldReplace = monochrome ||
-                isDarkNeutral(
-                    red = red,
-                    green = green,
-                    blue = blue
-                )
+                if (forceOpaque) {
+                    // Ayah medallions use dark browns that fail the
+                    // strict neutral check; on dark themes those layers
+                    // vanish. Marker mode retints any dark-ish ink.
+                    isDarkForMarker(
+                        red = red,
+                        green = green,
+                        blue = blue
+                    )
+                } else {
+                    isDarkNeutral(
+                        red = red,
+                        green = green,
+                        blue = blue
+                    )
+                }
 
             if (shouldReplace) {
                 bytes[offset] = targetBlue
@@ -436,6 +447,32 @@ internal object QpcFontPalette {
         val saturation = maximum - minimum
 
         return luminance <= 150 && saturation <= 28
+    }
+
+    /**
+     * Broader dark detection for ayah-number medallions.
+     *
+     * Includes dark brown/gray inks that are not pure neutrals so
+     * markers stay visible on Emerald Night, Slate, and AMOLED.
+     * Bright golds and chromatic Tajweed layers stay untouched.
+     */
+    private fun isDarkForMarker(
+        red: Int,
+        green: Int,
+        blue: Int
+    ): Boolean {
+        val maximum = maxOf(red, green, blue)
+        val minimum = minOf(red, green, blue)
+
+        val luminance =
+            (red * 299 + green * 587 + blue * 114) / 1000
+
+        val saturation = maximum - minimum
+
+        // Any low-luminance ink, or medium-dark near-neutral.
+        return luminance <= 200 ||
+            (luminance <= 230 && saturation <= 48) ||
+            maximum <= 96
     }
 
     private fun checksum(
