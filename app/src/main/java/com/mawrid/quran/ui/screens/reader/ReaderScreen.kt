@@ -2,13 +2,14 @@
 package com.mawrid.quran.ui.screens.reader
 
 /**
- * Reader: top app bar, optional audio bar, mushaf pager or ayah list.
+ * Reader screen: Madinah mushaf pager or continuous ayah list.
  *
- * The toolbar and player are measured independently.
- * The Quran viewport permanently reserves their combined collapsed height,
- * even while the controls are hidden or the player is expanded.
- * This prevents Mushaf page geometry from shifting when controls change.
- * Last position is written to DataStore.
+ * Chrome (top toolbar) and the bottom player are overlays. They do not
+ * reserve layout height, so the mushaf keeps a fixed geometry whether
+ * chrome is shown or hidden. Last page/ayah is written to DataStore.
+ *
+ * While audio plays, the active ayah is washed with a continuous background
+ * (spaces included; ayah-number markers excluded).
  */
 
 import androidx.compose.foundation.layout.Box

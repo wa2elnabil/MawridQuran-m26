@@ -297,15 +297,9 @@ private fun GlyphPage(
         }
     }
 
+    // Continuous ayah wash (spaces included). Markers stay unhighlighted.
     val highlightArgb = android.graphics.Color.argb(
-        45,
-        (activeColor.red * 255).toInt().coerceIn(0, 255),
-        (activeColor.green * 255).toInt().coerceIn(0, 255),
-        (activeColor.blue * 255).toInt().coerceIn(0, 255)
-    )
-
-    val wordArgb = android.graphics.Color.argb(
-        140,
+        72,
         (activeColor.red * 255).toInt().coerceIn(0, 255),
         (activeColor.green * 255).toInt().coerceIn(0, 255),
         (activeColor.blue * 255).toInt().coerceIn(0, 255)
@@ -496,6 +490,12 @@ private fun GlyphPage(
 
                                 var pos = 0
 
+                                // First pass: marker typefaces + character ranges for taps.
+                                // Second pass: one continuous BackgroundColorSpan over the
+                                // playing ayah on this line (spaces included, markers excluded).
+                                var ayahHighlightStart = -1
+                                var ayahHighlightEnd = -1
+
                                 for (word in line.words) {
                                     val end = (
                                         pos + word.glyph.length
@@ -512,32 +512,34 @@ private fun GlyphPage(
                                                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                                             )
                                         }
-                                    }
-
-                                    if (
+                                    } else if (
                                         !word.isMarker &&
                                         pos < end &&
+                                        playingAyahKey > 0 &&
                                         word.surah * 1000 + word.ayah ==
                                             playingAyahKey
                                     ) {
-                                        spanned.setSpan(
-                                            android.text.style.BackgroundColorSpan(
-                                                if (
-                                                    activeWord0 ==
-                                                    word.word - 1
-                                                ) {
-                                                    wordArgb
-                                                } else {
-                                                    highlightArgb
-                                                }
-                                            ),
-                                            pos,
-                                            end,
-                                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                        )
+                                        if (ayahHighlightStart < 0) {
+                                            ayahHighlightStart = pos
+                                        }
+                                        ayahHighlightEnd = end
                                     }
 
                                     pos = end + 1
+                                }
+
+                                if (
+                                    ayahHighlightStart >= 0 &&
+                                    ayahHighlightEnd > ayahHighlightStart
+                                ) {
+                                    spanned.setSpan(
+                                        android.text.style.BackgroundColorSpan(
+                                            highlightArgb
+                                        ),
+                                        ayahHighlightStart,
+                                        ayahHighlightEnd,
+                                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                    )
                                 }
 
                                 val onTap: (Int) -> Unit = { offset ->

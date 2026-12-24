@@ -536,8 +536,10 @@ internal fun AyahListReader(
                     playback.surahId == ayah.surahId &&
                     playback.ayahNumber == ayah.ayahNumber
 
-            val activeWord = if (isPlaying && playback.wordSync) {
-                playback.activeWord
+            // Non-negative → continuous full-ayah wash in buildAyahText.
+            // Word index is unused for gaps; 0 is enough when timings are off.
+            val activeWord = if (isPlaying) {
+                playback.activeWord.coerceAtLeast(0)
             } else {
                 -1
             }

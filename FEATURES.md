@@ -1,50 +1,43 @@
-
 # Features
 
 ## Reading
 
-- [x] Madinah 15-line Mushaf layout (604 pages) and scrollable ayah reading
-- [x] QPC V4 page metadata and matching page fonts, with Unicode Uthmani fallback
-- [x] QPC ornament fonts for surah headers and basmala
+- [x] Madinah 15-line mushaf (604 pages) and continuous ayah list
+- [x] QPC V4 page metadata + page fonts (user download) with Unicode Uthmani fallback
+- [x] Ornament fonts for surah headers and basmala when available
 - [x] Opening-page layout for pages 1–2
-- [x] Bookmarks, search, and saved reading position
-- [x] Reader themes, font sizing, Arabic/English interface language
-- [x] Ayah details sheet with available translation, tafsir, and word information
-- [x] Arabic-Indic ayah-number presentation
+- [x] Bookmarks, search, restored reading position
+- [x] Themes, font size (list mode), Arabic default UI / English option
+- [x] Arabic-Indic digits in Arabic UI; Western digits in English UI
+- [x] Continuous recitation wash on the active ayah (spaces included; markers excluded)
 
 ## Tajweed
 
-- [x] User-controlled Tajweed colouring
-- [x] Unicode span colours and QPC V4 colour-font rendering
-- [x] Contrast-aware colour treatment
-- [x] Ligature-safe span boundaries; Quran text is not rewritten
+- [x] User toggle for Tajweed colouring
+- [x] Unicode span colours and QPC V4 colour fonts
+- [x] Theme-aware marker contrast; Quran letters are not rewritten
 
-## Translations and tafsir
+## Audio
 
-- [x] Static translation and tafsir edition catalogues
-- [x] Language and edition metadata with selected/favourite ordering
-- [x] One active translation and one active tafsir preference
-- [x] Background chapter downloads through WorkManager
-- [x] Local persistence and deletion of downloaded chapter data
-- [x] Offline lookup by surah and ayah
+- [x] Media3 foreground service, speed control, repeat scopes
+- [x] Offline per-reciter / per-surah downloads
+- [x] Bottom player overlay separate from the top toolbar
+- [x] Seamless reading mode hides chrome and player
 
-## Word meanings and recitation
+## Study resources
 
-- [x] Separate downloadable word-by-word gloss data
-- [x] Word details include Arabic word, gloss, and transliteration when available
-- [x] Word-level recitation uses matching reciter timing segments
-- [x] Audio playback through Media3, background session, offline surah downloads, speed, repeats, and follow-along
+- [x] Static catalogues for translations and tafsir
+- [x] WorkManager chapter downloads into Room
+- [x] Word-by-word gloss pack (separate download)
 
-## UI and settings
+## Settings
 
-- [x] Arabic default with English option
-- [x] Settings labels and explanatory hints in Arabic and English
-- [x] Themes, reader mode, Tajweed, translations, tafsir, word meanings, audio, and page-font controls
-- [x] Translation and tafsir favourites are separate from the active selection
+- [x] Language, theme, reader mode, Tajweed, chrome auto-hide delay
+- [x] Translation / tafsir selection and favourites
+- [x] Page-font download and engine badge (خط الصفحات vs يونيكود)
 
 ## Non-goals
 
-- Speech-to-text, text-to-speech, or LLM features
-- Editing, correcting, normalizing, or reconstructing Quranic letters for display
-- Bundling all 604 page TTF files in the APK
-- Estimating word playback positions when exact timing data is missing
+- STT, TTS, or LLM features
+- Mutating Quran codepoints for display
+- Bundling the full 604-page TTF set in the APK

@@ -26,8 +26,12 @@ import com.mawrid.quran.data.tajweed.colorForRule
 import com.mawrid.quran.data.words.WordMap
 
 /**
- * Arabic text is NEVER altered: the verified Uthmani string is appended as is; tajweed and the
- * recitation highlight are only style spans on top of it.
+ * Builds styled ayah text without mutating the verified Uthmani string.
+ *
+ * Tajweed colours and the recitation wash are style spans only.
+ * When [activeWord] is non-negative the whole ayah body is washed continuously
+ * (spaces included). The decorative ayah number is appended after the body
+ * and is never part of the wash.
  */
 fun buildAyahText(
     text: String,
@@ -49,13 +53,11 @@ fun buildAyahText(
             if (c != Color.Unspecified) addStyle(SpanStyle(color = c), sp.start, sp.end)
         }
     }
-    if (activeWord >= 0) {
-        for (t in words.tokenRanges.indices) {
-            if (words.tokenToWord[t] == activeWord) {
-                val r = words.tokenRanges[t]
-                addStyle(SpanStyle(background = highlight), r.first, r.last + 1)
-            }
-        }
+    // Full-ayah wash while this ayah is active in playback.
+    // continuous span over the whole Uthmani string — no per-word gaps.
+    // Ayah number marker is appended after this range and stays unhighlighted.
+    if (activeWord >= 0 && text.isNotEmpty()) {
+        addStyle(SpanStyle(background = highlight), 0, text.length)
     }
     if (ayahNumber != null) {
         append("\u00A0")

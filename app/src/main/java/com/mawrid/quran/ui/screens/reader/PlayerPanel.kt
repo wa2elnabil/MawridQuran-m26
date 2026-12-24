@@ -505,17 +505,17 @@ fun PlayerPanel(
                             text = if (state.hasSession) {
                                 when {
                                     state.wordSync -> tr(
-                                        "Word highlighting uses published word timings.",
+                                        "The recited ayah is washed continuously while audio plays.",
                                         "تظليل الكلمات يعتمد على توقيتات منشورة للكلمات."
                                     )
 
                                     state.gapless -> tr(
-                                        "Continuous recording: ayah highlighting only (no word timings for this reciter).",
+                                        "Continuous recording: full-ayah wash (this reciter has no word timings).",
                                         "تسجيل متصل: تظليل الآيات فقط (لا توجد توقيتات كلمات لهذا القارئ)."
                                     )
 
                                     else -> tr(
-                                        "Per-ayah files: ayah highlighting only.",
+                                        "Per-ayah files: full-ayah wash while that ayah plays.",
                                         "ملفات آية بآية: تظليل الآيات فقط."
                                     )
                                 }
