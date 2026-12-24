@@ -62,6 +62,7 @@ import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.screens.reader.JumpSheet
@@ -136,10 +137,14 @@ fun HomeScreen(
             surahs
         } else {
             surahs.filter { s ->
+                // digits() is not @Composable — safe inside remember {}.
+                val western = digits(s.id, arabic = false)
+                val indic = digits(s.id, arabic = true)
                 s.id.toString() == q ||
+                    western == q ||
+                    indic == q ||
                     s.nameAr.contains(q, ignoreCase = true) ||
-                    s.nameEn.contains(q, ignoreCase = true) ||
-                    num(s.id).contains(q)
+                    s.nameEn.contains(q, ignoreCase = true)
             }
         }
     }
