@@ -94,7 +94,7 @@ fun SearchScreen(
                 else -> ch
             }
         }.joinToString("")
-        Regex("^\s*(\d{1,3})\s*[:：/]\s*(\d{1,3})\s*$")
+        Regex("^\\s*(\\d{1,3})\\s*[:：/]\\s*(\\d{1,3})\\s*$")
             .matchEntire(normalized)
             ?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
     }
