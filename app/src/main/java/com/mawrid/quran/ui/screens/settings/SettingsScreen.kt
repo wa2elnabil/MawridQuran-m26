@@ -939,8 +939,16 @@ fun SettingsScreen(
                 }
             }
 
+            } // end word meanings search section
+
             Gap()
 
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "about", "حول", "version", "license", "qpc", "font"
+                )
+            ) {
             SectionTitle(
                 tr("About", "حول التطبيق")
             )
