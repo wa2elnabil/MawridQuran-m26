@@ -21,13 +21,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,7 +45,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +58,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -474,293 +478,424 @@ fun ReaderScreen(
             }
 
             if (chromeVisible) {
+                val anchorAyahEntity = idx
+                    ?.get(anchorSurah, anchorAyah)
+                    ?.ayah
+                val currentJuz = anchorAyahEntity?.juz ?: 1
+                val currentHizb = anchorAyahEntity?.hizb ?: 0
+                val progress = when (mode) {
+                    ReaderMode.MUSHAF_PAGE ->
+                        (anchorPage.coerceIn(1, 604) / 604f)
+                    ReaderMode.AYAH_SCROLL ->
+                        ((anchorSurah - 1) / 113f).coerceIn(0f, 1f)
+                }
+                val isBookmarked = bookmarks.any {
+                    it.surahId == anchorSurah && it.ayahNumber == anchorAyah
+                }
+
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .zIndex(7f)
                 ) {
-                    val anchorAyahEntity = idx
-                        ?.get(anchorSurah, anchorAyah)
-                        ?.ayah
-                    val currentJuz = anchorAyahEntity?.juz ?: 1
-                    val currentHizb = anchorAyahEntity?.hizb ?: 0
-
-                    TopAppBar(
-                        title = {
-                            ReaderLocationHeader(
-                                surahName = surahTitle(anchorSurah),
-                                page = anchorPage,
-                                juz = currentJuz,
-                                hizb = currentHizb,
-                                onOpenNavigation = {
-                                    bumpChromeActivity()
-                                    showJump = true
-                                }
-                            )
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    Icons.Default.ArrowBack,
-                                    contentDescription = tr("Back", "رجوع"),
-                                    modifier = Modifier.rotate(if (ar) 180f else 0f)
-                                )
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = onOpenSearch) {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = tr("Search", "بحث")
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    bumpChromeActivity()
-                                    showJump = true
-                                }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        tonalElevation = 2.dp,
+                        shadowElevation = 1.dp
+                    ) {
+                        Column(Modifier = Modifier.fillMaxWidth()) {
+                            // Compact ~56dp reader bar: Back | Location | Search | Audio | Bookmark | More
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                                    .padding(horizontal = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Default.FormatListNumbered,
-                                    contentDescription = tr("Navigate", "انتقال")
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    chromeVisible = false
-                                    menu = false
-                                    scope.launch {
-                                        prefsStore.setPlayerVisible(false)
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Fullscreen,
-                                    contentDescription = tr(
-                                        "Seamless reading",
-                                        "قراءة بدون شريط"
-                                    )
-                                )
-                            }
-
-                            IconButton(
-                                onClick = {
-                                    bumpChromeActivity()
-                                    scope.launch {
-                                        prefsStore.setPlayerVisible(!playerVisible)
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Headphones,
-                                    contentDescription = tr(
-                                        "Audio player",
-                                        "مشغّل التلاوة"
-                                    ),
-                                    tint = when {
-                                        playback.isPlaying ->
-                                            MaterialTheme.colorScheme.primary
-                                        playback.hasSession ->
-                                            MaterialTheme.colorScheme.tertiary
-                                        else ->
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-
-                            Box {
-                                IconButton(onClick = { menu = true }) {
+                                IconButton(onClick = onBack) {
                                     Icon(
-                                        Icons.Default.MoreVert,
-                                        contentDescription = tr(
-                                            "More options",
-                                            "المزيد"
-                                        )
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = tr("Back", "رجوع")
                                     )
                                 }
 
-                                DropdownMenu(
-                                    expanded = menu,
-                                    onDismissRequest = { menu = false }
+                                ReaderLocationHeader(
+                                    surahName = surahTitle(anchorSurah),
+                                    page = anchorPage,
+                                    juz = currentJuz,
+                                    hizb = currentHizb,
+                                    onOpenNavigation = {
+                                        bumpChromeActivity()
+                                        showJump = true
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .widthIn(min = 0.dp)
+                                )
+
+                                IconButton(onClick = onOpenSearch) {
+                                    Icon(
+                                        Icons.Default.Search,
+                                        contentDescription = tr("Search", "بحث")
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        bumpChromeActivity()
+                                        scope.launch {
+                                            prefsStore.setPlayerVisible(!playerVisible)
+                                        }
+                                    }
                                 ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                tr("Reading mode: ", "وضع القراءة: ") +
+                                    Icon(
+                                        imageVector = Icons.Default.Headphones,
+                                        contentDescription = tr(
+                                            "Audio player",
+                                            "مشغّل التلاوة"
+                                        ),
+                                        tint = when {
+                                            playback.isPlaying ->
+                                                MaterialTheme.colorScheme.primary
+                                            playback.hasSession ->
+                                                MaterialTheme.colorScheme.tertiary
+                                            else ->
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        bumpChromeActivity()
+                                        scope.launch {
+                                            if (isBookmarked) {
+                                                repository.removeBookmark(
+                                                    anchorSurah,
+                                                    anchorAyah
+                                                )
+                                            } else {
+                                                repository.saveBookmark(
+                                                    anchorSurah,
+                                                    anchorAyah,
+                                                    color = 0,
+                                                    note = ""
+                                                )
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (isBookmarked) {
+                                            Icons.Default.Bookmark
+                                        } else {
+                                            Icons.Default.BookmarkBorder
+                                        },
+                                        contentDescription = tr(
+                                            "Bookmark ayah",
+                                            "إشارة الآية"
+                                        ),
+                                        tint = if (isBookmarked) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+
+                                Box {
+                                    IconButton(onClick = { menu = true }) {
+                                        Icon(
+                                            Icons.Default.MoreVert,
+                                            contentDescription = tr(
+                                                "More options",
+                                                "المزيد"
+                                            )
+                                        )
+                                    }
+
+                                    DropdownMenu(
+                                        expanded = menu,
+                                        onDismissRequest = { menu = false }
+                                    ) {
+                                        // —— Reading ——
+                                        Text(
+                                            tr("Reading", "القراءة"),
+                                            modifier = Modifier.padding(
+                                                horizontal = 16.dp,
+                                                vertical = 6.dp
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
                                                     if (mode == ReaderMode.MUSHAF_PAGE) {
-                                                        tr("Mushaf pages", "صفحات المصحف")
+                                                        tr(
+                                                            "Mode: Mushaf pages",
+                                                            "الوضع: صفحات المصحف"
+                                                        )
                                                     } else {
-                                                        tr("Continuous reading", "القراءة المتصلة")
-                                                    }
-                                            )
-                                        },
-                                        onClick = {
-                                            scope.launch {
-                                                prefsStore.setReaderMode(
-                                                    if (mode == ReaderMode.AYAH_SCROLL) {
-                                                        ReaderMode.MUSHAF_PAGE
-                                                    } else {
-                                                        ReaderMode.AYAH_SCROLL
+                                                        tr(
+                                                            "Mode: Continuous ayahs",
+                                                            "الوضع: آيات متصلة"
+                                                        )
                                                     }
                                                 )
-                                            }
-                                            jumpTick++
-                                            menu = false
-                                        }
-                                    )
-
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(tr("Settings", "الإعدادات"))
-                                        },
-                                        onClick = {
-                                            menu = false
-                                            onOpenSettings()
-                                        }
-                                    )
-
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                tr(
-                                                    "Hide reader controls",
-                                                    "إخفاء أدوات القراءة"
-                                                )
-                                            )
-                                        },
-                                        onClick = {
-                                            menu = false
-                                            chromeVisible = false
-                                        }
-                                    )
-
-                                    DropdownMenuItem(
-                                        text = {
-                                            val label = when (chromeMode) {
-                                                "auto_toolbar" -> tr(
-                                                    "Chrome: auto-hide toolbar",
-                                                    "الشريط: إخفاء تلقائي"
-                                                )
-                                                "auto_all" -> tr(
-                                                    "Chrome: auto-hide all",
-                                                    "الشريط: إخفاء الكل تلقائياً"
-                                                )
-                                                else -> tr(
-                                                    "Chrome: always show",
-                                                    "الشريط: إظهار دائم"
-                                                )
-                                            }
-                                            Text(label)
-                                        },
-                                        onClick = {
-                                            scope.launch {
-                                                val next = when (chromeMode) {
-                                                    "always" -> "auto_toolbar"
-                                                    "auto_toolbar" -> "auto_all"
-                                                    else -> "always"
+                                            },
+                                            onClick = {
+                                                scope.launch {
+                                                    prefsStore.setReaderMode(
+                                                        if (mode == ReaderMode.AYAH_SCROLL) {
+                                                            ReaderMode.MUSHAF_PAGE
+                                                        } else {
+                                                            ReaderMode.AYAH_SCROLL
+                                                        }
+                                                    )
                                                 }
-                                                prefsStore.setChromeMode(next)
+                                                jumpTick++
+                                                menu = false
                                             }
-                                            menu = false
-                                        }
-                                    )
+                                        )
 
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "${tr("Follow audio", "متابعة التلاوة")}: " +
-                                                    if (follow) {
-                                                        tr("on", "تشغيل")
-                                                    } else {
-                                                        tr("off", "إيقاف")
-                                                    }
+                                        if (mode == ReaderMode.AYAH_SCROLL) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        tr("Text size", "حجم الخط")
+                                                    )
+                                                },
+                                                onClick = {
+                                                    showFontSlider = !showFontSlider
+                                                    menu = false
+                                                }
                                             )
-                                        },
-                                        onClick = {
-                                            scope.launch {
-                                                prefsStore.setFollowAlong(!follow)
-                                            }
-                                            menu = false
                                         }
-                                    )
 
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "${tr("Tajweed colours", "ألوان التجويد")}: " +
-                                                    if (tajweed) {
-                                                        tr("on", "تشغيل")
-                                                    } else {
-                                                        tr("off", "إيقاف")
-                                                    }
-                                            )
-                                        },
-                                        onClick = {
-                                            scope.launch {
-                                                prefsStore.setTajweedEnabled(!tajweed)
-                                            }
-                                            menu = false
-                                        }
-                                    )
-
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                tr(
-                                                    "Tajweed legend",
-                                                    "دليل الألوان"
-                                                )
-                                            )
-                                        },
-                                        onClick = {
-                                            showLegend = true
-                                            menu = false
-                                        }
-                                    )
-
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "${tr("Translation", "الترجمة")}: " +
-                                                    if (translationOn) {
-                                                        tr("on", "تشغيل")
-                                                    } else {
-                                                        tr("off", "إيقاف")
-                                                    }
-                                            )
-                                        },
-                                        onClick = {
-                                            scope.launch {
-                                                prefsStore.setTranslationOn(!translationOn)
-                                            }
-                                            menu = false
-                                        }
-                                    )
-
-                                    if (mode == ReaderMode.AYAH_SCROLL) {
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
                                                     tr(
-                                                        "Text size",
-                                                        "حجم الخط"
+                                                        "Tajweed colours",
+                                                        "ألوان التجويد"
+                                                    )
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                if (tajweed) {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                scope.launch {
+                                                    prefsStore.setTajweedEnabled(!tajweed)
+                                                }
+                                                menu = false
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Tajweed legend",
+                                                        "دليل التجويد"
                                                     )
                                                 )
                                             },
                                             onClick = {
-                                                showFontSlider = !showFontSlider
+                                                showLegend = true
                                                 menu = false
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Translation under ayah",
+                                                        "الترجمة تحت الآية"
+                                                    )
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                if (translationOn) {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                scope.launch {
+                                                    prefsStore.setTranslationOn(!translationOn)
+                                                }
+                                                menu = false
+                                            }
+                                        )
+
+                                        HorizontalDivider()
+
+                                        // —— Listening ——
+                                        Text(
+                                            tr("Listening", "الاستماع"),
+                                            modifier = Modifier.padding(
+                                                horizontal = 16.dp,
+                                                vertical = 6.dp
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Follow audio",
+                                                        "متابعة التلاوة"
+                                                    )
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                if (follow) {
+                                                    Icon(
+                                                        Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            },
+                                            onClick = {
+                                                scope.launch {
+                                                    prefsStore.setFollowAlong(!follow)
+                                                }
+                                                menu = false
+                                            }
+                                        )
+
+                                        HorizontalDivider()
+
+                                        // —— Display ——
+                                        Text(
+                                            tr("Display", "العرض"),
+                                            modifier = Modifier.padding(
+                                                horizontal = 16.dp,
+                                                vertical = 6.dp
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Immersive reading",
+                                                        "قراءة غامرة"
+                                                    )
+                                                )
+                                            },
+                                            onClick = {
+                                                chromeVisible = false
+                                                menu = false
+                                                scope.launch {
+                                                    prefsStore.setPlayerVisible(false)
+                                                }
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    tr(
+                                                        "Hide toolbar now",
+                                                        "إخفاء الشريط الآن"
+                                                    )
+                                                )
+                                            },
+                                            onClick = {
+                                                chromeVisible = false
+                                                menu = false
+                                            }
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                val label = when (chromeMode) {
+                                                    "auto_toolbar" -> tr(
+                                                        "Auto-hide: toolbar",
+                                                        "إخفاء تلقائي: الشريط"
+                                                    )
+                                                    "auto_all" -> tr(
+                                                        "Auto-hide: toolbar + player",
+                                                        "إخفاء تلقائي: الشريط والمشغّل"
+                                                    )
+                                                    else -> tr(
+                                                        "Toolbar: always show",
+                                                        "الشريط: إظهار دائم"
+                                                    )
+                                                }
+                                                Text(label)
+                                            },
+                                            onClick = {
+                                                scope.launch {
+                                                    val next = when (chromeMode) {
+                                                        "always" -> "auto_toolbar"
+                                                        "auto_toolbar" -> "auto_all"
+                                                        else -> "always"
+                                                    }
+                                                    prefsStore.setChromeMode(next)
+                                                }
+                                                menu = false
+                                            }
+                                        )
+
+                                        HorizontalDivider()
+
+                                        // —— Application ——
+                                        Text(
+                                            tr("Application", "التطبيق"),
+                                            modifier = Modifier.padding(
+                                                horizontal = 16.dp,
+                                                vertical = 6.dp
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(tr("Settings", "الإعدادات"))
+                                            },
+                                            onClick = {
+                                                menu = false
+                                                onOpenSettings()
                                             }
                                         )
                                     }
                                 }
                             }
-                        }
-                    )
 
+                            // Subtle reading progress — 2dp, not a second toolbar row
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.dp),
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(
+                                    alpha = 0.35f
+                                )
+                            )
+                        }
+                    }
                 }
             }
 

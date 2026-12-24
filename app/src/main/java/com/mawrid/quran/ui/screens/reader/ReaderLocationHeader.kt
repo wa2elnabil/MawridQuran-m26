@@ -16,10 +16,12 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.tr
 
 /**
- * Tappable reader location title.
+ * Compact, tappable location title for the reader toolbar.
  *
- * Shows surah · page · juz · hizb in a single compact block.
- * Tapping opens the jump / navigation sheet (wired by the caller).
+ * One line for the surah name, one for page · juz · hizb.
+ * Tap opens the jump sheet (caller wires [onOpenNavigation]).
+ * Layout direction follows the ambient Compose layout (LTR/RTL);
+ * do not mirror this header manually.
  */
 @Composable
 fun ReaderLocationHeader(
@@ -34,16 +36,16 @@ fun ReaderLocationHeader(
 
     val meta = buildString {
         append(tr("Page", "صفحة"))
-        append(' ')
+        append('\u00A0')
         append(digits(page, ar))
         append(" · ")
         append(tr("Juz", "جزء"))
-        append(' ')
+        append('\u00A0')
         append(digits(juz, ar))
         if (hizb > 0) {
             append(" · ")
             append(tr("Hizb", "حزب"))
-            append(' ')
+            append('\u00A0')
             append(digits(hizb, ar))
         }
     }
@@ -55,7 +57,7 @@ fun ReaderLocationHeader(
                 role = Role.Button,
                 onClick = onOpenNavigation
             )
-            .padding(end = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Text(
             text = surahName,
