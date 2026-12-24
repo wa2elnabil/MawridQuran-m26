@@ -57,6 +57,8 @@ class UserPrefsStore(private val context: Context) {
          * always | auto_toolbar | auto_all
          */
         val CHROME_MODE = stringPreferencesKey("chrome_mode")
+        /** Auto-hide idle delay in seconds: 2 | 5 | 10 | 20 | 30 */
+        val CHROME_HIDE_SECONDS = intPreferencesKey("chrome_hide_seconds")
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
@@ -186,7 +188,7 @@ class UserPrefsStore(private val context: Context) {
         data.map { it[Keys.FOLLOW_ALONG] ?: true }
 
     val playerVisible: Flow<Boolean> =
-        data.map { it[Keys.PLAYER_VISIBLE] ?: true }
+        data.map { it[Keys.PLAYER_VISIBLE] ?: false }
 
     val playerExpanded: Flow<Boolean> =
         data.map { it[Keys.PLAYER_EXPANDED] ?: false }
@@ -200,8 +202,18 @@ class UserPrefsStore(private val context: Context) {
     val chromeMode: Flow<String> =
         data.map {
             when (it[Keys.CHROME_MODE]) {
-                "auto_toolbar", "auto_all" -> it[Keys.CHROME_MODE]!!
-                else -> "always"
+                "always", "auto_all" -> it[Keys.CHROME_MODE]!!
+                // Default: auto-hide toolbar after idle.
+                else -> "auto_toolbar"
+            }
+        }
+
+    /** Idle seconds before chrome auto-hides. Default 5. */
+    val chromeHideSeconds: Flow<Int> =
+        data.map {
+            when (val s = it[Keys.CHROME_HIDE_SECONDS]) {
+                2, 5, 10, 20, 30 -> s
+                else -> 5
             }
         }
 
@@ -377,11 +389,21 @@ class UserPrefsStore(private val context: Context) {
 
     suspend fun setChromeMode(mode: String) {
         val v = when (mode) {
-            "auto_toolbar", "auto_all" -> mode
-            else -> "always"
+            "always", "auto_all" -> mode
+            else -> "auto_toolbar"
         }
         context.dataStore.edit {
             it[Keys.CHROME_MODE] = v
+        }
+    }
+
+    suspend fun setChromeHideSeconds(seconds: Int) {
+        val v = when (seconds) {
+            2, 5, 10, 20, 30 -> seconds
+            else -> 5
+        }
+        context.dataStore.edit {
+            it[Keys.CHROME_HIDE_SECONDS] = v
         }
     }
 

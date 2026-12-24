@@ -87,7 +87,16 @@ fun SearchScreen(
 
     // "2:255" style direct jump
     val direct = remember(query) {
-        Regex("^\\s*(\\d{1,3})\\s*[:：/]\\s*(\\d{1,3})\\s*$").matchEntire(query)?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
+        val normalized = query.trim().map { ch ->
+            when (ch) {
+                in '٠'..'٩' -> ('0'.code + (ch - '٠')).toChar()
+                in '۰'..'۹' -> ('0'.code + (ch - '۰')).toChar()
+                else -> ch
+            }
+        }.joinToString("")
+        Regex("^\s*(\d{1,3})\s*[:：/]\s*(\d{1,3})\s*$")
+            .matchEntire(normalized)
+            ?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
     }
 
     Scaffold(
@@ -105,11 +114,43 @@ fun SearchScreen(
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(tr("Arabic text, with or without tashkeel", "نص عربي، بتشكيل أو بدونه")) },
+                placeholder = { Text(tr("Arabic text, or 2:255", "نص عربي، أو ٢:٢٥٥")) },
                 trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = null) }
                 }
             )
+
+            if (query.isBlank() && result == null && !busy) {
+                Text(
+                    tr(
+                        "Search the whole Mushaf. Arabic with or without tashkeel, a surah name, or surah:ayah.",
+                        "ابحث في المصحف كله: نص عربي بتشكيل أو بدونه، أو اسم سورة، أو رقم_السورة:الآية."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "الرحمن",
+                        "الله نور",
+                        if (ar) "٢:٢٥٥" else "2:255",
+                        "الفاتحة"
+                    ).forEach { sample ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { query = sample },
+                            label = { Text(sample) }
+                        )
+                    }
+                }
+            }
+
             val res = result
             if (busy && res == null) Box(Modifier.fillMaxWidth().padding(24.dp)) { CircularProgressIndicator(Modifier.padding(8.dp)) }
 
@@ -139,7 +180,12 @@ fun SearchScreen(
                 if (directTarget != null) item {
                     val (s, a) = directTarget
                     Card(Modifier.fillMaxWidth().clickable { onOpen(s, a) }) {
-                        Text("${tr("Open", "افتح")} $s:$a", Modifier.padding(14.dp), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${tr("Open", "افتح")} ${num(s)}:${num(a)} · " +
+                                (surahNames[s]?.let { if (ar) it.nameAr else it.nameEn } ?: ""),
+                            Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                 }
                 items(surahMatches, key = { "s${it.id}" }) { s ->
