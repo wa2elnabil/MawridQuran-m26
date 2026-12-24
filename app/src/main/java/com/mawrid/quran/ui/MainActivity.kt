@@ -1,3 +1,4 @@
+
 package com.mawrid.quran.ui
 
 import android.content.Context
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +26,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.mawrid.quran.MawridQuranApp
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.ui.navigation.MawridNavGraph
@@ -110,6 +113,27 @@ class MainActivity : ComponentActivity() {
                     LocalLayoutDirection provides appLayoutDirection
                 ) {
                     MawridQuranTheme(appTheme = theme) {
+                        // Keep system-bar icons legible over the edge-to-edge
+                        // app surfaces as the user switches between themes.
+                        SideEffect {
+                            val useDarkSystemBarIcons =
+                                theme == AppTheme.MADINAH_CREAM ||
+                                    theme == AppTheme.CLASSIC_WHITE ||
+                                    theme == AppTheme.SEPIA
+
+                            val insetsController =
+                                WindowCompat.getInsetsController(
+                                    window,
+                                    window.decorView
+                                )
+
+                            insetsController.isAppearanceLightStatusBars =
+                                useDarkSystemBarIcons
+
+                            insetsController.isAppearanceLightNavigationBars =
+                                useDarkSystemBarIcons
+                        }
+
                         crash?.let { crashText ->
                             androidx.compose.material3.AlertDialog(
                                 onDismissRequest = { },

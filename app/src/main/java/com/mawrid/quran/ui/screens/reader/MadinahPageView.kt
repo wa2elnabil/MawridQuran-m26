@@ -1,6 +1,9 @@
+
 package com.mawrid.quran.ui.screens.reader
 
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,9 +38,29 @@ import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.PagePack
+import com.mawrid.quran.data.mushaf.QpcFontPalette
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.ui.components.SurahBanner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Uses the marker-specific typeface for ayah medallions while leaving
+ * the surrounding Quran words in the selected monochrome/Tajweed font.
+ */
+private class AyahMarkerTypefaceSpan(
+    private val markerTypeface: Typeface
+) : MetricAffectingSpan() {
+
+    override fun updateMeasureState(textPaint: TextPaint) {
+        textPaint.typeface = markerTypeface
+    }
+
+    override fun updateDrawState(textPaint: TextPaint) {
+        textPaint.typeface = markerTypeface
+    }
+}
 
 /**
  * Reject incomplete QPC pages before rendering.
@@ -250,6 +273,28 @@ private fun GlyphPage(
         (onBg.blue * 255).toInt().coerceIn(0, 255)
     )
 
+    // Build the marker-preserving font off the UI thread. It recolors only
+    // dark neutral layers for the current theme and retains marker accents.
+    var markerTypeface by remember(
+        pack.page,
+        pack.fontFile,
+        foregroundArgb
+    ) {
+        mutableStateOf<Typeface?>(null)
+    }
+
+    LaunchedEffect(pack.page, pack.fontFile, foregroundArgb) {
+        markerTypeface = withContext(Dispatchers.IO) {
+            pack.fontFile?.let { fontFile ->
+                QpcFontPalette.tajweedTypeface(
+                    page = pack.page,
+                    fontFile = fontFile,
+                    foregroundArgb = foregroundArgb
+                )
+            } ?: pack.typeface
+        }
+    }
+
     val highlightArgb = android.graphics.Color.argb(
         45,
         (activeColor.red * 255).toInt().coerceIn(0, 255),
@@ -455,6 +500,17 @@ private fun GlyphPage(
                                     ).coerceAtMost(spanned.length)
 
                                     ranges.add(pos until end)
+
+                                    if (word.isMarker && pos < end) {
+                                        markerTypeface?.let { markerFace ->
+                                            spanned.setSpan(
+                                                AyahMarkerTypefaceSpan(markerFace),
+                                                pos,
+                                                end,
+                                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                            )
+                                        }
+                                    }
 
                                     if (
                                         !word.isMarker &&
