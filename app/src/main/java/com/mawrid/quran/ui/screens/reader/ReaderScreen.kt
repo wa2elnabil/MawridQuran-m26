@@ -651,14 +651,6 @@ fun ReaderScreen(
                 }
             )
 
-            if (debugOverlay) {
-                ReaderDebugOverlay(
-                    pageFontOn = pageFontOn,
-                    modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.BottomStart)
-                        .zIndex(9f)
-                )
-            }
         }
     }
 
