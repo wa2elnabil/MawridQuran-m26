@@ -361,13 +361,14 @@ fun JumpSheet(
             if (ar) it.nameAr else it.nameEn
         } ?: digits(id, ar)
 
+    // Plain strings only — local helpers must not call @Composable tr().
     fun revelationLabel(type: String): String {
         val t = type.trim().lowercase()
         return when {
             t.startsWith("mec") || t.startsWith("mak") ->
-                tr("Meccan", "مكية")
+                if (ar) "مكية" else "Meccan"
             t.startsWith("med") ->
-                tr("Medinan", "مدنية")
+                if (ar) "مدنية" else "Medinan"
             else -> type
         }
     }

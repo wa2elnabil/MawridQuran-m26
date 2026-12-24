@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,8 +49,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.R
+import com.mawrid.quran.audio.AudioController
+import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.prefs.ReadingProgressSnapshot
+import com.mawrid.quran.domain.model.PlaybackState
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
@@ -64,6 +72,7 @@ import kotlinx.coroutines.flow.collect
 fun HomeScreen(
     repository: QuranRepository,
     prefsStore: UserPrefsStore,
+    audioController: AudioController? = null,
     onOpenSurah: (surahId: Int, ayah: Int) -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenDownloads: () -> Unit,
@@ -103,11 +112,41 @@ fun HomeScreen(
     val isArabic = language.lowercase().startsWith("ar")
 
     var showJump by remember { mutableStateOf(false) }
+    var surahQuery by remember { mutableStateOf("") }
 
-    val lastName = surahs
-        .firstOrNull { it.id == lastSurah }
+    val bookmarks by repository.observeBookmarks().collectAsState(
+        initial = emptyList()
+    )
+
+    val playback by if (audioController != null) {
+        audioController.state.collectAsState(initial = PlaybackState())
+    } else {
+        remember { mutableStateOf(PlaybackState()) }
+    }
+
+    val lastSurahEntity = surahs.firstOrNull { it.id == lastSurah }
+    val lastName = lastSurahEntity
         ?.let { if (isArabic) it.nameAr else it.nameEn }
         ?: tr("Surah $lastSurah", "سورة ${num(lastSurah)}")
+    val lastAyahCount = lastSurahEntity?.ayahCount ?: 1
+
+    val filteredSurahs = remember(surahs, surahQuery, isArabic) {
+        val q = surahQuery.trim()
+        if (q.isEmpty()) {
+            surahs
+        } else {
+            surahs.filter { s ->
+                s.id.toString() == q ||
+                    s.nameAr.contains(q, ignoreCase = true) ||
+                    s.nameEn.contains(q, ignoreCase = true) ||
+                    num(s.id).contains(q)
+            }
+        }
+    }
+
+    val recentBookmarks = remember(bookmarks) {
+        bookmarks.sortedByDescending { it.createdAt }.take(5)
+    }
 
     Scaffold(
         topBar = {
@@ -160,6 +199,7 @@ fun HomeScreen(
                     surahName = lastName,
                     surahNumber = lastSurah,
                     ayah = lastAyah,
+                    ayahCount = lastAyahCount,
                     page = lastPage,
                     onClick = {
                         onOpenSurah(lastSurah, lastAyah)
@@ -167,10 +207,57 @@ fun HomeScreen(
                 )
             }
 
+            if (playback.hasSession) {
+                item {
+                    NowPlayingCard(
+                        state = playback,
+                        surahName = surahs.firstOrNull { it.id == playback.surahId }
+                            ?.let { if (isArabic) it.nameAr else it.nameEn }
+                            ?: tr(
+                                "Surah ${playback.surahId}",
+                                "سورة ${num(playback.surahId)}"
+                            ),
+                        onOpen = {
+                            onOpenSurah(playback.surahId, playback.ayahNumber)
+                        }
+                    )
+                }
+            }
+
             item {
                 DailyReadingProgressCard(
                     progress = readingProgress
                 )
+            }
+
+            if (recentBookmarks.isNotEmpty()) {
+                item {
+                    SectionHeading(
+                        title = tr("Saved places", "مواضع محفوظة"),
+                        subtitle = tr(
+                            "Jump back to a bookmark",
+                            "عد إلى علامة محفوظة"
+                        )
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        recentBookmarks.forEach { b ->
+                            val name = surahs.firstOrNull { it.id == b.surahId }
+                                ?.let { if (isArabic) it.nameAr else it.nameEn }
+                                ?: num(b.surahId)
+                            BookmarkMiniRow(
+                                title = name,
+                                subtitle = "${tr("Ayah", "آية")} ${num(b.ayahNumber)}" +
+                                    if (b.note.isNotBlank()) " · ${b.note.take(32)}" else "",
+                                onClick = {
+                                    onOpenSurah(b.surahId, b.ayahNumber)
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
             item {
@@ -269,9 +356,22 @@ fun HomeScreen(
                 SectionHeading(
                     title = tr("Browse surahs", "تصفّح السور"),
                     subtitle = tr(
-                        "Choose a surah to start reading",
-                        "اختر سورة لبدء القراءة"
+                        "Filter by name or number",
+                        "صفِّ حسب الاسم أو الرقم"
                     )
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = surahQuery,
+                    onValueChange = { surahQuery = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text(tr("Search surahs", "بحث في السور"))
+                    },
+                    placeholder = {
+                        Text(tr("e.g. Baqarah or 2", "مثال: البقرة أو ٢"))
+                    }
                 )
             }
 
@@ -295,9 +395,17 @@ fun HomeScreen(
                         )
                     }
                 }
+            } else if (filteredSurahs.isEmpty()) {
+                item {
+                    Text(
+                        tr("No matching surahs.", "لا توجد سور مطابقة."),
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
                 items(
-                    items = surahs,
+                    items = filteredSurahs,
                     key = { it.id }
                 ) { surah ->
                     SurahRow(
@@ -320,6 +428,7 @@ fun HomeScreen(
         JumpSheet(
             repository = repository,
             surahs = surahs,
+            bookmarks = bookmarks,
             onPick = { surah, ayah ->
                 showJump = false
                 onOpenSurah(surah, ayah)
@@ -342,6 +451,9 @@ private fun DailyReadingProgressCard(
     } else {
         0f
     }
+    val history = progress?.history.orEmpty()
+    val week = remember(history) { lastSevenDays(history) }
+    val streak = remember(history) { readingStreak(history) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -404,34 +516,61 @@ private fun DailyReadingProgressCard(
 
             LinearProgressIndicator(
                 progress = { fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                modifier = Modifier.fillMaxWidth()
             )
+
+            Text(
+                if (LocalAppLanguage.current == "ar") {
+                    "الهدف: $goal صفحات"
+                } else {
+                    "Goal: $goal pages"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            if (streak > 0) {
+                Text(
+                    tr(
+                        "Streak: $streak day(s)",
+                        "سلسلة: ${num(streak)} يوم"
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    tr(
-                        "$visitedPages distinct pages read",
-                        "$visitedPages صفحات مختلفة قُرئت"
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Text(
-                    tr(
-                        "Goal: $goal pages",
-                        "الهدف: $goal صفحات"
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                week.forEach { day ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (day.pages > 0) {
+                                MaterialTheme.colorScheme.primary.copy(
+                                    alpha = (0.25f + 0.6f * (day.pages / 10f)
+                                        .coerceIn(0f, 1f))
+                                )
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            modifier = Modifier.size(28.dp),
+                            content = {}
+                        )
+                        Text(
+                            day.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
@@ -442,9 +581,14 @@ private fun ContinueReadingCard(
     surahName: String,
     surahNumber: Int,
     ayah: Int,
+    ayahCount: Int,
     page: Int,
     onClick: () -> Unit
 ) {
+    val progressFraction = (
+        ayah.toFloat() / ayahCount.coerceAtLeast(1).toFloat()
+    ).coerceIn(0f, 1f)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -504,13 +648,19 @@ private fun ContinueReadingCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
 
+            LinearProgressIndicator(
+                progress = { progressFraction },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "${tr("Page", "صفحة")} ${num(page)}",
+                    "${tr("Page", "صفحة")} ${num(page)} · " +
+                        "${num(ayah)}/${num(ayahCount)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -701,6 +851,151 @@ private fun SurahRow(
         }
     }
 }
+
+
+private data class WeekDayCell(
+    val label: String,
+    val pages: Int
+)
+
+/** Last 7 local calendar days, oldest → newest. */
+private fun lastSevenDays(
+    history: Map<String, Set<Int>>
+): List<WeekDayCell> {
+    val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
+    val dayFmt = SimpleDateFormat("EE", Locale.getDefault())
+    val cal = Calendar.getInstance()
+    val cells = ArrayList<WeekDayCell>(7)
+    for (offset in 6 downTo 0) {
+        val c = Calendar.getInstance()
+        c.add(Calendar.DAY_OF_YEAR, -offset)
+        val key = fmt.format(c.time)
+        val pages = history[key]?.size ?: 0
+        cells.add(WeekDayCell(label = dayFmt.format(c.time), pages = pages))
+    }
+    return cells
+}
+
+/**
+ * Consecutive days with at least one visited page, ending today
+ * (or yesterday if today is still empty).
+ */
+private fun readingStreak(
+    history: Map<String, Set<Int>>
+): Int {
+    val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
+    val cal = Calendar.getInstance()
+    var streak = 0
+    val todayKey = fmt.format(cal.time)
+    if (history[todayKey].isNullOrEmpty()) {
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+    }
+    while (true) {
+        val key = fmt.format(cal.time)
+        val pages = history[key]
+        if (pages.isNullOrEmpty()) break
+        streak++
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        if (streak > 365) break
+    }
+    return streak
+}
+
+@Composable
+private fun NowPlayingCard(
+    state: PlaybackState,
+    surahName: String,
+    onOpen: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    tr("Now playing", "يُتلى الآن"),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "$surahName · ${tr("Ayah", "آية")} ${num(state.ayahNumber)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (state.isPlaying) {
+                        tr("Playing — tap to open", "تشغيل — اضغط للفتح")
+                    } else {
+                        tr("Paused — tap to open", "متوقف — اضغط للفتح")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+            Icon(
+                Icons.Default.PlayArrow,
+                contentDescription = null
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookmarkMiniRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Bookmark,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
 
 private fun revelationLabel(
     type: String,

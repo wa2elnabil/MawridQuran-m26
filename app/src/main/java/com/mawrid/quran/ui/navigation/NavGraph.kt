@@ -62,6 +62,7 @@ fun MawridNavGraph(
             HomeScreen(
                 repository = repository,
                 prefsStore = prefsStore,
+                audioController = audioController,
                 onOpenSurah = { surahId, ayah ->
                     navController.navigate(Routes.reader(surahId, ayah)) {
                         launchSingleTop = true
