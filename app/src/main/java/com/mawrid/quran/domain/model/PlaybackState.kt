@@ -2,9 +2,6 @@ package com.mawrid.quran.domain.model
 
 enum class RepeatScope { OFF, AYAH, RANGE, SURAH }
 
-/** Where the current segment is being served from. */
-enum class AudioSource { DOWNLOADED, STREAMING, MIXED }
-
 /** Repeat controls shown on the reader page. count == INFINITE loops forever. */
 data class RepeatSettings(
     val scope: RepeatScope = RepeatScope.OFF,
@@ -18,12 +15,13 @@ data class RepeatSettings(
 
 data class PlaybackState(
     val isPlaying: Boolean = false,
+    /** true while timings / first bytes are loading, or while waiting out the pause between repeats */
     val isLoading: Boolean = false,
     val inPause: Boolean = false,
     val hasSession: Boolean = false,
     val surahId: Int = 1,
     val ayahNumber: Int = 1,
-    /** 0-based Quran.com word index of the word being recited, -1 if unknown */
+    /** 0-based Quran.com word index of the word being recited, -1 if unknown (no real timings) */
     val activeWord: Int = -1,
     val wordSync: Boolean = false,
     val gapless: Boolean = false,
@@ -33,10 +31,5 @@ data class PlaybackState(
     val rangeStartAyah: Int = 1,
     val rangeEndAyah: Int = 1,
     val reciterId: String = Reciter.ALL.first().id,
-    val error: String? = null,
-    /** Clip-relative position (chapter mode) or item-relative (ayah mode). */
-    val currentPositionMs: Long = 0L,
-    /** Duration of the current segment. 0 when unknown. */
-    val durationMs: Long = 0L,
-    val audioSource: AudioSource = AudioSource.STREAMING
+    val error: String? = null
 )
