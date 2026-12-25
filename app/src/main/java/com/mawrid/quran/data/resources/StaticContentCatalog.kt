@@ -42,90 +42,166 @@ object StaticContentCatalog {
     private val supportedLanguageAliases = mapOf(
         "arabic" to "Arabic",
         "العربية" to "Arabic",
+        "ara" to "Arabic",
+
+        "indonesian" to "Indonesian",
+        "bahasa indonesia" to "Indonesian",
+        "id" to "Indonesian",
+        "ind" to "Indonesian",
+
+        "urdu" to "Urdu",
+        "اردو" to "Urdu",
+        "urd" to "Urdu",
 
         "bengali" to "Bengali",
         "bangla" to "Bengali",
         "বাংলা" to "Bengali",
+        "ben" to "Bengali",
+
+        "english" to "English",
+        "en" to "English",
+        "eng" to "English",
+
+        "hindi" to "Hindi",
+        "हिन्दी" to "Hindi",
+        "हिंदी" to "Hindi",
+        "hin" to "Hindi",
+
+        "turkish" to "Turkish",
+        "türkçe" to "Turkish",
+        "turkce" to "Turkish",
+        "tr" to "Turkish",
+        "tur" to "Turkish",
+
+        "western punjabi" to "Western Punjabi",
+        "punjabi" to "Western Punjabi",
+        "panjabi" to "Western Punjabi",
+        "lahnda" to "Western Punjabi",
+        "پنجابی" to "Western Punjabi",
+        "pnb" to "Western Punjabi",
+
+        "persian" to "Persian",
+        "farsi" to "Persian",
+        "فارسی" to "Persian",
+        "fa" to "Persian",
+        "fas" to "Persian",
+        "per" to "Persian",
+
+        "hausa" to "Hausa",
+        "ha" to "Hausa",
+        "hau" to "Hausa",
+
+        "javanese" to "Javanese",
+        "jawa" to "Javanese",
+        "jv" to "Javanese",
+        "jav" to "Javanese",
+
+        "french" to "French",
+        "français" to "French",
+        "francais" to "French",
+        "fr" to "French",
+        "fra" to "French",
+
+        "german" to "German",
+        "deutsch" to "German",
+        "de" to "German",
+        "deu" to "German",
+        "ger" to "German",
+
+        "spanish" to "Spanish",
+        "español" to "Spanish",
+        "espanol" to "Spanish",
+        "castilian" to "Spanish",
+        "es" to "Spanish",
+        "spa" to "Spanish",
+
+        "russian" to "Russian",
+        "русский" to "Russian",
+        "ru" to "Russian",
+        "rus" to "Russian",
 
         "chinese" to "Chinese",
         "中文" to "Chinese",
         "mandarin" to "Chinese",
         "simplified chinese" to "Chinese",
         "traditional chinese" to "Chinese",
-
-        "english" to "English",
-
-        "french" to "French",
-        "français" to "French",
-
-        "german" to "German",
-        "deutsch" to "German",
-
-        "hausa" to "Hausa",
-
-        "hindi" to "Hindi",
-        "हिन्दी" to "Hindi",
-        "हिंदी" to "Hindi",
-
-        "indonesian" to "Indonesian",
-        "bahasa indonesia" to "Indonesian",
+        "zh" to "Chinese",
+        "zho" to "Chinese",
+        "chi" to "Chinese",
 
         "japanese" to "Japanese",
         "日本語" to "Japanese",
+        "ja" to "Japanese",
+        "jpn" to "Japanese",
 
-        "marathi" to "Marathi",
-        "मराठी" to "Marathi",
+        "swahili" to "Swahili",
+        "kiswahili" to "Swahili",
+        "sw" to "Swahili",
+        "swa" to "Swahili",
 
-        "persian" to "Persian",
-        "farsi" to "Persian",
-        "فارسی" to "Persian",
+        "pashto" to "Pashto",
+        "pushto" to "Pashto",
+        "پښتو" to "Pashto",
+        "ps" to "Pashto",
+        "pus" to "Pashto",
 
-        "portuguese" to "Portuguese",
-        "português" to "Portuguese",
+        "sundanese" to "Sundanese",
+        "sunda" to "Sundanese",
+        "su" to "Sundanese",
+        "sun" to "Sundanese",
 
-        "russian" to "Russian",
-        "русский" to "Russian",
+        "uzbek" to "Uzbek",
+        "oʻzbek" to "Uzbek",
+        "ozbek" to "Uzbek",
+        "uz" to "Uzbek",
+        "uzb" to "Uzbek",
 
-        "spanish" to "Spanish",
-        "español" to "Spanish",
+        "sindhi" to "Sindhi",
+        "سنڌي" to "Sindhi",
+        "sd" to "Sindhi",
+        "snd" to "Sindhi",
 
-        "tamil" to "Tamil",
-        "தமிழ்" to "Tamil",
+        "malay" to "Malay",
+        "bahasa melayu" to "Malay",
+        "bahasa malaysia" to "Malay",
+        "malaysian" to "Malay",
+        "ms" to "Malay",
+        "may" to "Malay",
+        "zsm" to "Malay",
 
-        "telugu" to "Telugu",
-        "తెలుగు" to "Telugu",
-
-        "turkish" to "Turkish",
-        "türkçe" to "Turkish",
-
-        "urdu" to "Urdu",
-        "اردو" to "Urdu",
-
-        "vietnamese" to "Vietnamese",
-        "tiếng việt" to "Vietnamese"
+        "kurdish" to "Kurdish",
+        "kurmanji" to "Kurdish",
+        "sorani" to "Kurdish",
+        "کوردی" to "Kurdish",
+        "ku" to "Kurdish",
+        "kur" to "Kurdish"
     )
 
     private val supportedLanguageOrder = listOf(
         "Arabic",
+        "Indonesian",
+        "Urdu",
         "Bengali",
-        "Chinese",
         "English",
+        "Hindi",
+        "Turkish",
+        "Western Punjabi",
+        "Persian",
+        "Hausa",
+        "Javanese",
         "French",
         "German",
-        "Hausa",
-        "Hindi",
-        "Indonesian",
-        "Japanese",
-        "Marathi",
-        "Persian",
-        "Portuguese",
-        "Russian",
         "Spanish",
-        "Tamil",
-        "Telugu",
-        "Turkish",
-        "Urdu",
-        "Vietnamese"
+        "Russian",
+        "Chinese",
+        "Japanese",
+        "Swahili",
+        "Pashto",
+        "Sundanese",
+        "Uzbek",
+        "Sindhi",
+        "Malay",
+        "Kurdish"
     )
 
     @Volatile
@@ -136,7 +212,7 @@ object StaticContentCatalog {
 
     /**
      * Returns the canonical supported language name, or null when
-     * the catalogue language is outside the supported 20-language list.
+     * the catalogue language is outside the supported product-language list.
      */
     fun supportedLanguageName(language: String): String? {
         val normalized = language
