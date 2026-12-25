@@ -724,9 +724,16 @@ class UserPrefsStore(private val context: Context) {
     companion object {
 
         /** Quran.com translation IDs retained for existing settings compatibility. */
+        /** Legacy IDs only — never offered or auto-downloaded. */
         const val TRANSLATION_SAHEEH = 20
         const val TRANSLATION_CLEAR_QURAN = 131
-        const val DEFAULT_TRANSLATION = TRANSLATION_SAHEEH
+
+        /**
+         * No translation selected by default.
+         * Approved editions come from [ContentLicensePolicy]-filtered catalogue.
+         * 0 is reserved and must not map to Saheeh/Clear Quran.
+         */
+        const val DEFAULT_TRANSLATION = 0
 
         /** Legacy QCF4 values retained for old installations; not used by QPC V4. */
         @Deprecated("Legacy URL; not used by QPC V4")

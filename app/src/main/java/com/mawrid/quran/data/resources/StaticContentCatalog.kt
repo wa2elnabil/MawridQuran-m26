@@ -242,8 +242,12 @@ object StaticContentCatalog {
             val source = item.optString("source")
                 .takeIf { it.isNotBlank() }
 
-            val license = item.optString("license")
+            val licenseRaw = item.optString("license")
                 .takeIf { it.isNotBlank() }
+
+            // Fail-closed: language is never a substitute for redistribution rights.
+            val approved = ContentLicensePolicy.approvedLicense(licenseRaw)
+                ?: continue
 
             parsed.add(
                 TranslationEdition(
@@ -252,7 +256,7 @@ object StaticContentCatalog {
                     language = canonicalLanguage,
                     author = author,
                     source = source,
-                    license = license
+                    license = approved.displayName
                 )
             )
         }
@@ -294,6 +298,7 @@ object StaticContentCatalog {
                     sourceName = edition.source,
                     sourceUrl = translationSourceUrl(edition.slug),
                     license = edition.license,
+                    licenseStatus = "granted",
                     attribution = buildAttribution(
                         edition.author,
                         edition.source
@@ -318,19 +323,11 @@ object StaticContentCatalog {
      *
      * Tafsir database lookups continue to use the original edition slug.
      */
-    suspend fun tafsirs(): List<ContentResource> {
-        cachedTafsirs?.let { return it }
-
-        return synchronized(this) {
-            cachedTafsirs
-        } ?: loadTafsirs().also { loaded ->
-            synchronized(this) {
-                if (cachedTafsirs == null) {
-                    cachedTafsirs = loaded
-                }
-            }
-        }
-    }
+    /**
+     * Tafsir catalogue is empty until each edition has verified
+     * redistribution terms under [ContentLicensePolicy].
+     */
+    suspend fun tafsirs(): List<ContentResource> = emptyList()
 
     private suspend fun loadTafsirs(): List<ContentResource> {
         val root = JSONArray(getJson(TAFSIR_INDEX_URL))
@@ -413,14 +410,9 @@ object StaticContentCatalog {
      */
     suspend fun tafsirBySlug(
         slug: String
-    ): ContentResource? {
-        val normalized = slug.trim()
-        if (normalized.isBlank()) return null
+    ): ContentResource? = null
 
-        return tafsirs().firstOrNull {
-            it.tafsirId == normalized
-        }
-    }
+
 
     private fun stableTranslationId(
         slug: String,

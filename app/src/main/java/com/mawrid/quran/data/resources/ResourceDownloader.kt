@@ -59,6 +59,11 @@ object ResourceDownloader {
         isActive: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean = withContext(Dispatchers.IO) {
+        // Quran.com word gloss + transliteration is not under a verified
+        // redistribution licence for this app. Fail closed until a licensed
+        // dataset (e.g. a dedicated CC BY-SA source) is integrated.
+        onProgress(0)
+        return@withContext false
 
         for (surah in 1..114) {
             if (!isActive()) return@withContext false
@@ -146,6 +151,9 @@ object ResourceDownloader {
         isActive: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean {
+        // Legacy non-redistributable preference IDs — never download.
+        if (localId == 20 || localId == 131) return false
+
         val resource = StaticContentCatalog.translationByLocalId(localId)
             ?: return false
 
