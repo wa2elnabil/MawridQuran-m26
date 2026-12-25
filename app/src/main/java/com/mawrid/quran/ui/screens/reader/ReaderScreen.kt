@@ -1,6 +1,5 @@
 package com.mawrid.quran.ui.screens.reader
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,7 +32,6 @@ import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.domain.model.AppTheme
-import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
@@ -43,7 +41,6 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.theme.highlightColorFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -219,65 +216,33 @@ fun ReaderScreen(
             reciterId = saved.reciterId,
             speed = saved.speed,
             positionMs = saved.positionMs,
-            repeat = restoredRepeat,
-            repeatRemaining = saved.repeatRemaining
+            repeat = restoredRepeat
         )
     }
 
-    // Persist meaningful playback changes immediately, but throttle position-only
-    // updates. The controller publishes progress every 200 ms; persisting every
-    // tick would create unnecessary DataStore writes.
-    LaunchedEffect(audioController, repeat) {
-        var lastSavedSnapshot: PlaybackState? = null
-        var lastObservedPositionMs: Long? = null
-        var lastSaveElapsedMs = 0L
-
-        audioController.state.collect { state ->
-            if (!state.hasSession) {
-                lastSavedSnapshot = null
-                lastObservedPositionMs = null
-                return@collect
-            }
-
-            val now = SystemClock.elapsedRealtime()
-
-            // Ignore position, duration and word-highlight ticks when comparing
-            // meaningful state changes.
-            val stableSnapshot = state.copy(
-                activeWord = -1,
-                currentPositionMs = 0L,
-                durationMs = 0L
+    // Persist the current session whenever meaningful playback state changes.
+    LaunchedEffect(
+        playback.hasSession,
+        playback.surahId,
+        playback.ayahNumber,
+        playback.isPlaying,
+        playback.speed,
+        playback.currentPositionMs,
+        repeat
+    ) {
+        if (playback.hasSession) {
+            prefsStore.saveSession(
+                surah = playback.surahId,
+                ayah = playback.ayahNumber,
+                startAyah = playback.rangeStartAyah,
+                endAyah = playback.rangeEndAyah,
+                reciterId = playback.reciterId,
+                speed = playback.speed,
+                positionMs = playback.currentPositionMs,
+                repeatScope = repeat.scope,
+                repeatCount = repeat.count,
+                repeatPauseMs = repeat.pauseMs
             )
-
-            val previousPosition = lastObservedPositionMs
-            val positionJump = previousPosition != null &&
-                kotlin.math.abs(
-                    state.currentPositionMs - previousPosition
-                ) > 1_500L
-
-            val meaningfulChange = stableSnapshot != lastSavedSnapshot
-            val periodicPositionSave = now - lastSaveElapsedMs >= 3_000L
-
-            if (meaningfulChange || positionJump || periodicPositionSave) {
-                prefsStore.saveSession(
-                    surah = state.surahId,
-                    ayah = state.ayahNumber,
-                    startAyah = state.rangeStartAyah,
-                    endAyah = state.rangeEndAyah,
-                    reciterId = state.reciterId,
-                    speed = state.speed,
-                    positionMs = state.currentPositionMs,
-                    repeatScope = repeat.scope,
-                    repeatCount = state.repeatCount,
-                    repeatPauseMs = repeat.pauseMs,
-                    repeatRemaining = state.repeatRemaining
-                )
-
-                lastSavedSnapshot = stableSnapshot
-                lastSaveElapsedMs = now
-            }
-
-            lastObservedPositionMs = state.currentPositionMs
         }
     }
 

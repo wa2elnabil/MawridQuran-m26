@@ -1,11 +1,9 @@
-// app/src/main/java/com/mawrid/quran/domain/model/PlaybackState.kt
-
 package com.mawrid.quran.domain.model
 
 enum class RepeatScope { OFF, AYAH, RANGE, SURAH }
 
 /** Where the current segment is being served from. */
-enum class AudioSource { UNKNOWN, DOWNLOADED, STREAMING, MIXED }
+enum class AudioSource { DOWNLOADED, STREAMING, MIXED }
 
 /** Repeat controls shown on the reader page. count == INFINITE loops forever. */
 data class RepeatSettings(
@@ -40,5 +38,5 @@ data class PlaybackState(
     val currentPositionMs: Long = 0L,
     /** Duration of the current segment. 0 when unknown. */
     val durationMs: Long = 0L,
-    val audioSource: AudioSource = AudioSource.UNKNOWN
+    val audioSource: AudioSource = AudioSource.STREAMING
 )
