@@ -12,6 +12,7 @@ import java.util.Locale
 object ContentLicensePolicy {
 
     enum class ApprovedLicense(val displayName: String) {
+        CC_BY_3_0("CC BY 3.0"),
         CC_BY_4_0("CC BY 4.0"),
         CC_BY_SA_4_0("CC BY-SA 4.0"),
         PUBLIC_DOMAIN("Public Domain")
@@ -26,6 +27,14 @@ object ContentLicensePolicy {
             ?: return null
 
         return when (normalized) {
+            "cc by 3.0",
+            "cc-by-3.0",
+            "cc-by 3.0",
+            "creativecommons attribution 3.0",
+            "https://creativecommons.org/licenses/by/3.0/",
+            "http://creativecommons.org/licenses/by/3.0/" ->
+                ApprovedLicense.CC_BY_3_0
+
             "cc by 4.0",
             "cc-by-4.0",
             "cc-by 4.0",

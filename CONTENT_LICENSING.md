@@ -4,6 +4,7 @@ Mawrid only offers **downloadable** study text that passes [ContentLicensePolicy
 
 | Licence | Allowed |
 |---------|---------|
+| CC BY 3.0 | Yes |
 | CC BY 4.0 | Yes |
 | CC BY-SA 4.0 | Yes |
 | Public domain / CC0 | Yes |
@@ -13,8 +14,7 @@ Mawrid only offers **downloadable** study text that passes [ContentLicensePolicy
 
 - Catalogue filter in `StaticContentCatalog.loadTranslations()`
 - Download guard in `StaticResourceDownloader` (`licenseAllowsRedistribution` + policy re-check)
-- **Tafsir:** catalogue and downloads disabled until edition-level terms are verified
-- **Word-by-word:** Quran.com gloss/transliteration pack disabled (not a licensed redistribution source for this app)
+- **Tafsir / word packs:** not offered in Settings; download paths fail closed
 - **Default translation ID:** `0` (none). Legacy Saheeh (`20`) and Clear Quran (`131`) are not offered
 
 ## Attribution

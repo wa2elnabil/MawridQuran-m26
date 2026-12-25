@@ -405,68 +405,11 @@ object StaticContentCatalog {
      */
     suspend fun tafsirs(): List<ContentResource> = emptyList()
 
-    private suspend fun loadTafsirs(): List<ContentResource> {
-        val root = JSONArray(getJson(TAFSIR_INDEX_URL))
-        val result = ArrayList<ContentResource>()
+    /** Reserved: tafsir editions stay unavailable until licence-verified. */
+    @Suppress("unused")
+    private suspend fun loadTafsirs(): List<ContentResource> = emptyList()
 
-        for (i in 0 until root.length()) {
-            val item = root.optJSONObject(i) ?: continue
 
-            val slug = item.optString("slug").trim()
-            if (slug.isBlank()) continue
-
-            val rawLanguage = item.optString("language_name")
-                .ifBlank { item.optString("language") }
-                .ifBlank { "Unknown" }
-
-            val canonicalLanguage =
-                supportedLanguageName(rawLanguage) ?: continue
-
-            val name = item.optString("name")
-                .ifBlank { slug }
-
-            val author = item.optString("author_name")
-                .takeIf { it.isNotBlank() }
-
-            val source = item.optString("source")
-                .takeIf { it.isNotBlank() }
-
-            result.add(
-                ContentResource(
-                    id = slug,
-                    localId = stableTafsirLocalId(slug),
-                    type = ContentResourceType.TAFSIR,
-                    name = name,
-                    language = canonicalLanguage,
-                    author = author,
-                    sourceName = source,
-                    sourceUrl = tafsirSourceUrl(slug),
-                    license = null,
-                    attribution = buildAttribution(author, source)
-                )
-            )
-        }
-
-        if (result.isEmpty()) {
-            throw IOException(
-                "No tafsir editions found in the 20 supported languages"
-            )
-        }
-
-        return result
-            .distinctBy { it.id }
-            .sortedWith(
-                compareBy<ContentResource>(
-                    {
-                        supportedLanguageOrder.indexOf(it.language)
-                            .let { index ->
-                                if (index < 0) Int.MAX_VALUE else index
-                            }
-                    },
-                    { it.name.lowercase(Locale.ROOT) }
-                )
-            )
-    }
 
     /**
      * Finds a translation using the numeric ID stored in Room/preferences.
