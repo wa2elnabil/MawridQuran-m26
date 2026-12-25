@@ -3,11 +3,9 @@ package com.mawrid.quran.data.resources
 import java.util.Locale
 
 /**
- * Fail-closed redistribution policy for optional Quran study content
- * (translations, and later licensed word/tafsir packs).
- *
- * Unknown, missing, ambiguous, ND, and non-standard "permission" labels
- * are rejected. Only clear CC BY 4.0, CC BY-SA 4.0, or public domain pass.
+ * Recognises common open-licence labels (CC BY 3.0, CC BY 4.0, CC BY-SA 4.0,
+ * public domain, CC0). Catalogues are not filtered by this object.
+ * Licensing review is pending; do not treat a match here as legal clearance.
  */
 object ContentLicensePolicy {
 

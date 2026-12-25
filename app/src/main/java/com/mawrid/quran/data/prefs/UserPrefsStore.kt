@@ -582,7 +582,7 @@ class UserPrefsStore(private val context: Context) {
 
         /**
          * No translation selected by default.
-         * Approved editions come from [ContentLicensePolicy]-filtered catalogue.
+         * Editions come from StaticContentCatalog (language list only).
          * 0 is reserved and must not map to Saheeh/Clear Quran.
          */
         const val DEFAULT_TRANSLATION = 0

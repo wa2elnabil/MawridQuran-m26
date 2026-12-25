@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      ic_launcher_foreground.png is already a full icon, not a 108dp safe-zone
+      glyph. A negative inset keeps the floral mark from being cropped twice
+      (once by the bitmap padding, again by the adaptive mask).
+    -->
     <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_launcher_foreground"
+            android:inset="-16%" />
+    </foreground>
 </adaptive-icon>

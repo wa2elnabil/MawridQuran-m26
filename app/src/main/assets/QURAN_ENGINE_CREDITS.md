@@ -1,39 +1,22 @@
-# Credits & data provenance
+# Credits
 
-Preserve attribution in redistributions. This file must match what the app actually ships.
+## Arabic text
+Bundled Hafs Uthmani in `quran_hafs.db`. Do not edit letters. See INTEGRITY.md.
 
-## Arabic Quran text
+## Page fonts
+QPC V4 assets under `assets/qpc/`. Follow the terms of the pack you obtained.
 
-- Bundled `quran_hafs.db` — Hafs ʿan ʿĀṣim Uthmani for display (`text_uthmani`).
-- Do not alter Quran letters. See project `INTEGRITY.md`.
-- Document the exact upstream package you used for the DB (e.g. KFGQPC / QPC-derived sources) and keep that notice here.
-
-## Madinah page fonts (QPC V4)
-
-- Page fonts and layout metadata under `assets/qpc/`.
-- Digital font redistribution follows King Fahd Complex / QPC terms applicable to the package you obtained — not the app MIT header.
-
-## Translations (downloadable)
-
-- Catalogue: Risan `quran-json` index, filtered by product languages and `ContentLicensePolicy`.
-- Allowed labels only: **CC BY 3.0**, **CC BY 4.0**, **CC BY-SA 4.0**, **public domain / CC0**.
-- **Not offered:** Saheeh International, The Clear Quran (Mustafa Khattab), CC BY-ND, unknown licences.
-- Show author + licence in Settings for any edition the user downloads (CC attribution).
+## Translations
+Risan `quran-json` index, limited to the app language list. Licence text from the index is stored, not used as a download gate.
 
 ## Tafsir
+spa5k `tafsir_api` index, same language list.
 
-- **Not offered** in this build. No edition has been verified for redistribution in-app yet.
-
-## Word-by-word / transliteration packs
-
-- **Not offered** (Quran.com word API path disabled).
+## Word meanings and transliteration
+Quran.com words API (`language=en`). Stored in Room after the user downloads it.
 
 ## Audio
+everyayah.com ayah files and Quran.com chapter recitations. Rights stay with each reciter.
 
-- Playback may stream or cache from third-party hosts (e.g. everyayah.com, Quran.com chapter audio).
-- Recitation copyright remains with the reciter / producer. There is **no** blanket CC licence for full offline commercial redistribution of those recordings.
-- Prefer streaming; treat offline mirrors as high risk unless you have written terms.
-
-## App code
-
-- Jetpack libraries and project Kotlin sources: see repository licence notices.
+## Launcher icon
+`res/drawable/ic_launcher_foreground.png` is the adaptive foreground. The mipmap PNGs are the pre-Android 8 fallback. Both must be replaced together or API 26+ keeps showing the adaptive asset.

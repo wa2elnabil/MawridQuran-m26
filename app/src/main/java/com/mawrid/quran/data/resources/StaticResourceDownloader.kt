@@ -116,13 +116,6 @@ object StaticResourceDownloader {
             return false
         }
 
-        if (!resource.licenseAllowsRedistribution) {
-            return false
-        }
-        if (!ContentLicensePolicy.isRedistributable(resource.license)) {
-            return false
-        }
-
         val translationId = resource.translationId
             ?: return false
 
@@ -224,14 +217,6 @@ object StaticResourceDownloader {
         onProgress: (Int) -> Unit
     ): Boolean {
         if (resource.type != ContentResourceType.TAFSIR) {
-            return false
-        }
-
-        // Tafsir downloads disabled until edition-level licences are verified.
-        if (!resource.licenseAllowsRedistribution) {
-            return false
-        }
-        if (!ContentLicensePolicy.isRedistributable(resource.license)) {
             return false
         }
 

@@ -66,6 +66,8 @@ private const val CATALOGUE_PREVIEW_COUNT = 6
 
 private fun workTrans(id: Int) = "res_trans_$id"
 
+private fun workTafsir(id: String) = "res_tafsir_$id"
+
 private fun settingsSectionVisible(
     query: String,
     vararg keywords: String
@@ -79,7 +81,7 @@ private fun settingsSectionVisible(
  * Settings, grouped for humans:
  * 1. Language, theme, chrome, reading mode, page fonts, tajweed
  * 2. Daily goal
- * 3. Licensed translations only
+ * 3. Translations, tafsir, word meanings and transliteration
  * 4. About
  *
  * Search filters sections by keyword (Arabic and English).
@@ -123,8 +125,16 @@ fun SettingsScreen(
     val favoriteTranslationIds by
         prefsStore.favoriteTranslationIds.collectAsState(initial = emptySet())
 
+    val selectedTafsirId by prefsStore.selectedTafsirId.collectAsState(initial = null)
+    val favoriteTafsirIds by prefsStore.favoriteTafsirIds.collectAsState(initial = emptySet())
+
+    var wordSurahs by remember { mutableIntStateOf(0) }
     var transSurahs by remember { mutableIntStateOf(0) }
+    var tafsirSurahs by remember { mutableIntStateOf(0) }
     var translations by remember {
+        mutableStateOf<List<ContentResource>>(emptyList())
+    }
+    var tafsirs by remember {
         mutableStateOf<List<ContentResource>>(emptyList())
     }
 
@@ -133,18 +143,29 @@ fun SettingsScreen(
     var catalogueError by remember { mutableStateOf<String?>(null) }
 
     var showAllTranslations by remember { mutableStateOf(false) }
+    var showAllTafsirs by remember { mutableStateOf(false) }
     val catalogueFallbackError = tr(
         "Unable to load the resource catalogue.",
         "تعذّر تحميل فهرس المحتوى."
     )
 
+    val wordsWork by wm.getWorkInfosForUniqueWorkFlow(WORK_WORDS)
+        .collectAsState(initial = emptyList())
+
     val transWork by wm.getWorkInfosForUniqueWorkFlow(workTrans(translationId))
         .collectAsState(initial = emptyList())
+
+    val tafsirWork by (
+        if (selectedTafsirId.isNullOrBlank()) {
+            wm.getWorkInfosForUniqueWorkFlow("res_tafsir_none")
+        } else {
+            wm.getWorkInfosForUniqueWorkFlow(workTafsir(selectedTafsirId!!))
+        }
+    ).collectAsState(initial = emptyList())
 
     LaunchedEffect(Unit) {
         catalogueLoading = true
         catalogueError = null
-
         try {
             translations = StaticContentCatalog.translations()
                 .filter {
@@ -156,10 +177,8 @@ fun SettingsScreen(
                     compareBy<ContentResource> { it.language }
                         .thenBy { it.name }
                 )
-
-                .filter {
-                    it.type == ContentResourceType.TAFSIR
-                }
+            tafsirs = StaticContentCatalog.tafsirs()
+                .filter { it.type == ContentResourceType.TAFSIR }
                 .distinctBy { it.id }
                 .sortedWith(
                     compareBy<ContentResource> { it.language }
@@ -172,8 +191,13 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(transWork, translationId) {
+    LaunchedEffect(wordsWork, transWork, tafsirWork, translationId, selectedTafsirId) {
+        wordSurahs = repository.wordSurahCount()
         transSurahs = repository.translationSurahCount(translationId)
+        tafsirSurahs = selectedTafsirId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { repository.tafsirSurahCount(it) }
+            ?: 0
     }
 
     fun enqueue(
@@ -199,9 +223,23 @@ fun SettingsScreen(
         )
     }
 
+    fun enqueueTafsir(id: String) {
+        val request = OneTimeWorkRequestBuilder<ResourceDownloadWorker>()
+            .setInputData(ResourceDownloadWorker.tafsirInput(id))
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        wm.enqueueUniqueWork(workTafsir(id), ExistingWorkPolicy.KEEP, request)
+    }
+
     val selectedTranslation = translations.firstOrNull {
         it.translationId == translationId
     }
+
+    val selectedTafsir = tafsirs.firstOrNull { it.id == selectedTafsirId }
 
     val orderedTranslations = translations.sortedWith(
         compareBy<ContentResource> {
@@ -218,6 +256,21 @@ fun SettingsScreen(
         orderedTranslations
     } else {
         orderedTranslations.take(CATALOGUE_PREVIEW_COUNT)
+    }
+
+    val orderedTafsirs = tafsirs.sortedWith(
+        compareBy<ContentResource> {
+            when {
+                it.id == selectedTafsirId -> 0
+                it.id in favoriteTafsirIds -> 1
+                else -> 2
+            }
+        }.thenBy { it.language }.thenBy { it.name }
+    )
+    val visibleTafsirs = if (showAllTafsirs) {
+        orderedTafsirs
+    } else {
+        orderedTafsirs.take(CATALOGUE_PREVIEW_COUNT)
     }
 
     Scaffold(
@@ -583,9 +636,141 @@ fun SettingsScreen(
 
             Gap()
 
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "tafsir", "تفسير", "commentary"
+                )
+            ) {
+            SectionTitle(tr("Tafsir", "التفسير"))
+            Text(
+                tr(
+                    "Choose one tafsir for the reader. Star editions you want to keep at the top.",
+                    "اختر تفسيرًا واحدًا للقارئ. علّم الإصدارات التي تريدها في الأعلى بنجمة."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (!catalogueLoading && tafsirs.isEmpty()) {
+                Text(
+                    tr("No tafsir editions are currently available.", "لا توجد إصدارات تفسير متاحة حاليًا."),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            visibleTafsirs.forEach { resource ->
+                val selected = selectedTafsirId == resource.id
+                val favorite = resource.id in favoriteTafsirIds
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { scope.launch { prefsStore.setSelectedTafsirId(resource.id) } }
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { scope.launch { prefsStore.setSelectedTafsirId(resource.id) } }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text(resource.name)
+                            Text(
+                                buildString {
+                                    append(resource.language)
+                                    resource.author?.let { append(" • "); append(it) }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            if (favorite) "★" else "☆",
+                            modifier = Modifier
+                                .clickable { scope.launch { prefsStore.toggleFavoriteTafsir(resource.id) } }
+                                .padding(12.dp),
+                            color = if (favorite) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    HorizontalDivider()
+                }
+            }
+            if (tafsirs.size > CATALOGUE_PREVIEW_COUNT) {
+                TextButtonRow(
+                    text = if (showAllTafsirs) {
+                        tr("Show fewer tafsirs", "عرض تفاسير أقل")
+                    } else {
+                        tr("Show all tafsirs (${tafsirs.size})", "عرض كل التفاسير (${tafsirs.size})")
+                    },
+                    onClick = { showAllTafsirs = !showAllTafsirs }
+                )
+            }
+            if (selectedTafsir != null) {
+                Text(
+                    "${tr("Downloaded surahs", "السور المنزّلة")}: $tafsirSurahs / 114",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                val tafsirInfo = tafsirWork.firstOrNull()
+                WorkProgress(tafsirInfo)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { enqueueTafsir(selectedTafsir.id) },
+                        enabled = tafsirSurahs < 114 && !isRunning(tafsirInfo)
+                    ) { Text(tr("Download", "تنزيل")) }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                repository.clearTafsir(selectedTafsir.id)
+                                tafsirSurahs = 0
+                            }
+                        },
+                        enabled = tafsirSurahs > 0
+                    ) { Text(tr("Delete downloaded data", "حذف البيانات المنزّلة")) }
+                }
+            }
+            }
 
             Gap()
 
+            if (
+                settingsSectionVisible(
+                    settingsQuery,
+                    "word", "words", "معنى", "كلمات", "transliteration", "نقل"
+                )
+            ) {
+            SectionTitle(tr("Word-by-word", "معاني الكلمات"))
+            Text(
+                tr(
+                    "Short English gloss and transliteration for each word. Stored on the device after download.",
+                    "معنى إنجليزي مختصر ونقحرة لكل كلمة. تُحفظ على الجهاز بعد التنزيل."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "${tr("Downloaded surahs", "السور المنزّلة")}: $wordSurahs / 114",
+                style = MaterialTheme.typography.bodySmall
+            )
+            val wordsInfo = wordsWork.firstOrNull()
+            WorkProgress(wordsInfo)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { enqueue(WORK_WORDS, ResourceDownloadWorker.KIND_WORDS) },
+                    enabled = wordSurahs < 114 && !isRunning(wordsInfo)
+                ) { Text(tr("Download", "تنزيل")) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            repository.clearWords()
+                            wordSurahs = 0
+                        }
+                    },
+                    enabled = wordSurahs > 0
+                ) { Text(tr("Delete downloaded data", "حذف البيانات المنزّلة")) }
+            }
+            }
 
             Gap()
 

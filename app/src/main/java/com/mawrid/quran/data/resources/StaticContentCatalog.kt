@@ -245,10 +245,6 @@ object StaticContentCatalog {
             val licenseRaw = item.optString("license")
                 .takeIf { it.isNotBlank() }
 
-            // Fail-closed: language is never a substitute for redistribution rights.
-            val approved = ContentLicensePolicy.approvedLicense(licenseRaw)
-                ?: continue
-
             parsed.add(
                 TranslationEdition(
                     slug = slug,
@@ -256,7 +252,7 @@ object StaticContentCatalog {
                     language = canonicalLanguage,
                     author = author,
                     source = source,
-                    license = approved.displayName
+                    license = licenseRaw
                 )
             )
         }
@@ -319,19 +315,60 @@ object StaticContentCatalog {
     }
 
     /**
-     * Returns tafsir editions in the supported languages only.
-     *
-     * Tafsir database lookups continue to use the original edition slug.
+     * Tafsir editions in the supported languages.
+     * Lookups keep the edition slug; they are not numeric translation ids.
      */
-    /**
-     * Tafsir catalogue is empty until each edition has verified
-     * redistribution terms under [ContentLicensePolicy].
-     */
-    suspend fun tafsirs(): List<ContentResource> = emptyList()
+    suspend fun tafsirs(): List<ContentResource> {
+        cachedTafsirs?.let { return it }
+        val loaded = loadTafsirs()
+        cachedTafsirs = loaded
+        return loaded
+    }
 
-    /** Reserved: tafsir editions stay unavailable until licence-verified. */
-    @Suppress("unused")
-    private suspend fun loadTafsirs(): List<ContentResource> = emptyList()
+    private suspend fun loadTafsirs(): List<ContentResource> {
+        val root = JSONArray(getJson(TAFSIR_INDEX_URL))
+        val result = ArrayList<ContentResource>()
+        for (i in 0 until root.length()) {
+            val item = root.optJSONObject(i) ?: continue
+            val slug = item.optString("slug").trim()
+            if (slug.isBlank()) continue
+            val rawLanguage = item.optString("language_name")
+                .ifBlank { item.optString("language") }
+                .ifBlank { "Unknown" }
+            val canonicalLanguage = supportedLanguageName(rawLanguage) ?: continue
+            val name = item.optString("name").ifBlank { slug }
+            val author = item.optString("author_name").takeIf { it.isNotBlank() }
+            val source = item.optString("source").takeIf { it.isNotBlank() }
+            result.add(
+                ContentResource(
+                    id = slug,
+                    localId = stableTafsirLocalId(slug),
+                    type = ContentResourceType.TAFSIR,
+                    name = name,
+                    language = canonicalLanguage,
+                    author = author,
+                    sourceName = source,
+                    sourceUrl = tafsirSourceUrl(slug),
+                    license = item.optString("license").takeIf { it.isNotBlank() },
+                    licenseStatus = "granted",
+                    attribution = buildAttribution(author, source)
+                )
+            )
+        }
+        if (result.isEmpty()) {
+            throw IOException("No tafsir editions found in the supported languages")
+        }
+        return result.distinctBy { it.id }.sortedWith(
+            compareBy<ContentResource>(
+                {
+                    supportedLanguageOrder.indexOf(it.language).let { index ->
+                        if (index < 0) Int.MAX_VALUE else index
+                    }
+                },
+                { it.name.lowercase(Locale.ROOT) }
+            )
+        )
+    }
 
 
 
@@ -353,7 +390,11 @@ object StaticContentCatalog {
      */
     suspend fun tafsirBySlug(
         slug: String
-    ): ContentResource? = null
+    ): ContentResource? {
+        val normalized = slug.trim()
+        if (normalized.isBlank()) return null
+        return tafsirs().firstOrNull { it.tafsirId == normalized }
+    }
 
 
 

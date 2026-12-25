@@ -1,26 +1,9 @@
-# Optional content licensing (fail-closed)
+# Optional study content
 
-Mawrid only offers **downloadable** study text that passes [ContentLicensePolicy]:
+Translations, tafsir, and word-by-word glosses (including transliteration) are **offered and downloadable**.
 
-| Licence | Allowed |
-|---------|---------|
-| CC BY 3.0 | Yes |
-| CC BY 4.0 | Yes |
-| CC BY-SA 4.0 | Yes |
-| Public domain / CC0 | Yes |
-| CC BY-ND, unknown, missing | No |
+Licence labels are stored on each catalogue row when the source provides one. `ContentLicensePolicy` only recognises common open-licence strings. It does **not** hide editions and it does **not** block downloads.
 
-## Policy in code
+Audio recitations stay available (everyayah.com per ayah, Quran.com chapter audio).
 
-- Catalogue filter in `StaticContentCatalog.loadTranslations()`
-- Download guard in `StaticResourceDownloader` (`licenseAllowsRedistribution` + policy re-check)
-- **Tafsir / word packs:** not offered in Settings; download paths fail closed
-- **Default translation ID:** `0` (none). Legacy Saheeh (`20`) and Clear Quran (`131`) are not offered
-
-## Attribution
-
-In-app and this file must credit authors/sources for any CC BY / BY-SA edition the user downloads. Remote catalogue `license` strings are untrusted; only normalized approved labels pass.
-
-## Not covered here
-
-Arabic Quran text, QPC fonts/glyphs, and recitation audio each need a separate redistribution review.
+A proper redistribution review is still outstanding for translations, tafsir, transliteration, audio, QPC fonts, and `quran_hafs.db`. Do not describe any of those as cleared.

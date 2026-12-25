@@ -20,10 +20,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Downloads optional Quran reference resources.
  *
- * Translations and tafsirs use static JSON files.
- * Word meanings retain their existing Quran.com API implementation.
- *
- * None of these downloads modify Quran Arabic text or Mushaf page data.
+ * Translations and tafsirs come from the static JSON catalogues.
+ * Word meanings and transliteration come from the Quran.com words API.
+ * Arabic mushaf text is never modified by these downloads.
  */
 object ResourceDownloader {
 
@@ -59,12 +58,6 @@ object ResourceDownloader {
         isActive: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean = withContext(Dispatchers.IO) {
-        // Quran.com word gloss + transliteration is not under a verified
-        // redistribution licence for this app. Fail closed until a licensed
-        // dataset (e.g. a dedicated CC BY-SA source) is integrated.
-        onProgress(0)
-        return@withContext false
-
         for (surah in 1..114) {
             if (!isActive()) return@withContext false
 
@@ -151,9 +144,6 @@ object ResourceDownloader {
         isActive: () -> Boolean,
         onProgress: (Int) -> Unit
     ): Boolean {
-        // Legacy non-redistributable preference IDs — never download.
-        if (localId == 20 || localId == 131) return false
-
         val resource = StaticContentCatalog.translationByLocalId(localId)
             ?: return false
 
