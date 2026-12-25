@@ -114,6 +114,7 @@ class AudioController(
     /** Set by restoreSession(); consumed on the next prepare(). */
     private var pendingRestorePosition: Long = -1L
     private var pendingRestoreAyah: Int = 1
+    private var pendingRestoreRepeatRemaining: Int? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -211,7 +212,9 @@ class AudioController(
     private suspend fun awaitController(): MediaController =
         suspendCancellableCoroutine { continuation ->
             if (released) {
-                continuation.cancel(CancellationException("Audio controller has been released"))
+                continuation.cancel(
+                    CancellationException("Audio controller has been released")
+                )
                 return@suspendCancellableCoroutine
             }
             controller?.let {
@@ -241,7 +244,11 @@ class AudioController(
                                     val pending = waiters.toList()
                                     waiters.clear()
                                     pending.forEach {
-                                        it.cancel(CancellationException("Audio controller has been released"))
+                                        it.cancel(
+                                            CancellationException(
+                                                "Audio controller has been released"
+                                            )
+                                        )
                                     }
                                     return@post
                                 }
@@ -274,7 +281,9 @@ class AudioController(
         loadJob?.cancel(); loadJob = null
         pauseJob?.cancel(); pauseJob = null
         val pending = waiters.toList(); waiters.clear()
-        pending.forEach { it.cancel(CancellationException("Audio controller has been released")) }
+        pending.forEach {
+            it.cancel(CancellationException("Audio controller has been released"))
+        }
         controller?.removeListener(listener)
         controller?.release()
         controller = null
@@ -284,6 +293,7 @@ class AudioController(
         playlistAyahs = emptyList()
         remaining = 1; infinite = false
         pendingRestorePosition = -1L
+        pendingRestoreRepeatRemaining = null
         PlaybackBridge.onSkip = null
         PlaybackBridge.update(null)
         _state.value = PlaybackState()
@@ -307,36 +317,65 @@ class AudioController(
         reciterId: String,
         speed: Float,
         positionMs: Long,
-        repeat: RepeatSettings
+        repeat: RepeatSettings,
+        repeatRemaining: Int = repeat.count
     ) {
         if (released) return
         if (_state.value.hasSession) return
 
+        val safeSurah = surah.coerceIn(1, 114)
+        val safeAyahCount = ayahCount.coerceAtLeast(1)
+        val safeStart = startAyah.coerceIn(1, safeAyahCount)
+        val safeEnd = endAyah.coerceIn(safeStart, safeAyahCount)
+        val safeAyah = ayah.coerceIn(1, safeAyahCount)
+        val safeTappedAyah = if (repeat.scope == RepeatScope.RANGE) {
+            safeAyah.coerceIn(safeStart, safeEnd)
+        } else {
+            safeAyah
+        }
+
         val resolvedRepeat = repeat.copy(
-            rangeStart = startAyah,
-            rangeEnd = endAyah
+            count = if (repeat.count == RepeatSettings.INFINITE) {
+                RepeatSettings.INFINITE
+            } else {
+                repeat.count.coerceAtLeast(1)
+            },
+            pauseMs = repeat.pauseMs.coerceAtLeast(0),
+            rangeStart = safeStart,
+            rangeEnd = safeEnd
         )
 
         val request = PlayRequest(
-            surah = surah,
+            surah = safeSurah,
             surahTitle = surahTitle,
-            ayahCount = ayahCount,
+            ayahCount = safeAyahCount,
             reciterId = reciterId,
-            tappedAyah = ayah,
+            tappedAyah = safeTappedAyah,
             repeat = resolvedRepeat,
             speed = speed.coerceIn(0.5f, 2f),
-            startAyah = startAyah,
-            endAyah = endAyah
+            startAyah = safeStart,
+            endAyah = safeEnd
         ).resolved()
 
         req = request
-        infinite = request.repeat.count == RepeatSettings.INFINITE
-        remaining = if (infinite) 1 else request.repeat.count.coerceAtLeast(1)
-        pendingRestorePosition = positionMs.coerceAtLeast(0L)
-        pendingRestoreAyah = ayah
+        infinite = request.plays == RepeatSettings.INFINITE
+        remaining = if (infinite) {
+            1
+        } else {
+            repeatRemaining.coerceIn(1, request.plays.coerceAtLeast(1))
+        }
 
-        val reciter = Reciter.byId(reciterId)
-        val source = computeSourceForRequest(reciter, surah, startAyah, endAyah)
+        pendingRestorePosition = positionMs.coerceAtLeast(0L)
+        pendingRestoreAyah = request.tappedAyah
+        pendingRestoreRepeatRemaining = remaining
+
+        val reciter = Reciter.byId(request.reciterId)
+        val source = computeSourceForRequest(
+            reciter,
+            request.surah,
+            request.startAyah,
+            request.endAyah
+        )
 
         PlaybackBridge.onSkip = { delta -> skipAyah(delta) }
 
@@ -345,14 +384,18 @@ class AudioController(
             isLoading = false,
             isPlaying = false,
             inPause = false,
-            surahId = surah,
-            ayahNumber = ayah,
+            surahId = request.surah,
+            ayahNumber = request.tappedAyah,
             activeWord = -1,
-            rangeStartAyah = startAyah,
-            rangeEndAyah = endAyah,
-            repeatCount = if (infinite) RepeatSettings.INFINITE else request.repeat.count.coerceAtLeast(1),
-            repeatRemaining = if (infinite) RepeatSettings.INFINITE else remaining,
-            reciterId = reciterId,
+            rangeStartAyah = request.startAyah,
+            rangeEndAyah = request.endAyah,
+            repeatCount = request.plays,
+            repeatRemaining = if (infinite) {
+                RepeatSettings.INFINITE
+            } else {
+                remaining
+            },
+            reciterId = request.reciterId,
             speed = request.speed,
             wordSync = false,
             gapless = false,
@@ -367,11 +410,17 @@ class AudioController(
 
     fun playWord(request: PlayRequest, wordNumber: Int) {
         if (released) {
-            _state.value = _state.value.copy(isLoading = false, error = "Audio controller has been released")
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Audio controller has been released"
+            )
             return
         }
         if (wordNumber < 1) {
-            _state.value = _state.value.copy(isLoading = false, error = "Invalid Quran word number")
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Invalid Quran word number"
+            )
             return
         }
 
@@ -391,6 +440,7 @@ class AudioController(
         remaining = 1
         infinite = false
         pendingRestorePosition = -1L
+        pendingRestoreRepeatRemaining = null
 
         PlaybackBridge.onSkip = { delta -> skipAyah(delta) }
 
@@ -430,8 +480,11 @@ class AudioController(
                     ?: throw IllegalStateException(
                         "Word playback is unavailable: no exact timing exists for this word."
                     )
-                if (segment.startMs < 0L || segment.endMs <= segment.startMs ||
-                    segment.startMs < ayahTiming.fromMs || segment.endMs > ayahTiming.toMs + 200L
+                if (
+                    segment.startMs < 0L ||
+                    segment.endMs <= segment.startMs ||
+                    segment.startMs < ayahTiming.fromMs ||
+                    segment.endMs > ayahTiming.toMs + 200L
                 ) {
                     throw IllegalStateException(
                         "Word playback is unavailable: the word timing data is invalid."
@@ -442,13 +495,19 @@ class AudioController(
                 val connectedController = awaitController()
                 if (!isActive || req != wordRequest) return@launch
 
-                val localFile = AudioStorage.localChapter(context, reciter.id, wordRequest.surah)
+                val localFile = AudioStorage.localChapter(
+                    context,
+                    reciter.id,
+                    wordRequest.surah
+                )
                 val uri = if (localFile != null) Uri.fromFile(localFile)
                 else Uri.parse(chapterTiming.audioUrl)
 
                 val item = MediaItem.Builder()
                     .setUri(uri)
-                    .setMediaId("${wordRequest.surah}:word:${wordRequest.tappedAyah}:$wordNumber")
+                    .setMediaId(
+                        "${wordRequest.surah}:word:${wordRequest.tappedAyah}:$wordNumber"
+                    )
                     .setMediaMetadata(
                         MediaMetadata.Builder()
                             .setTitle(wordRequest.surahTitle)
@@ -482,15 +541,26 @@ class AudioController(
                     activeWord = wordNumber - 1,
                     wordSync = true,
                     gapless = false,
-                    audioSource = if (localFile != null) AudioSource.DOWNLOADED else AudioSource.STREAMING
+                    audioSource = if (localFile != null) {
+                        AudioSource.DOWNLOADED
+                    } else {
+                        AudioSource.STREAMING
+                    }
                 )
                 publishNowPlaying()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                android.util.Log.w("AudioController", "Exact word playback unavailable", error)
+                android.util.Log.w(
+                    "AudioController",
+                    "Exact word playback unavailable",
+                    error
+                )
                 if (req == wordRequest) {
-                    timing = null; chapterMode = false; clipStart = 0L; clipEnd = 0L
+                    timing = null
+                    chapterMode = false
+                    clipStart = 0L
+                    clipEnd = 0L
                     _state.value = _state.value.copy(
                         hasSession = false,
                         isPlaying = false,
@@ -498,7 +568,8 @@ class AudioController(
                         inPause = false,
                         activeWord = -1,
                         wordSync = false,
-                        error = error.message ?: "Exact word playback is unavailable."
+                        error = error.message
+                            ?: "Exact word playback is unavailable."
                     )
                     PlaybackBridge.onSkip = null
                     PlaybackBridge.update(null)
@@ -509,7 +580,10 @@ class AudioController(
 
     fun play(request: PlayRequest) {
         if (released) {
-            _state.value = _state.value.copy(isLoading = false, error = "Audio controller has been released")
+            _state.value = _state.value.copy(
+                isLoading = false,
+                error = "Audio controller has been released"
+            )
             return
         }
 
@@ -520,12 +594,30 @@ class AudioController(
 
         req = resolvedRequest
         infinite = resolvedRequest.plays == RepeatSettings.INFINITE
-        remaining = if (infinite) 1 else resolvedRequest.plays.coerceAtLeast(1)
+
+        val restoring = pendingRestorePosition >= 0L
+        val restoredRemaining = pendingRestoreRepeatRemaining
+
+        remaining = if (infinite) {
+            1
+        } else if (restoring && restoredRemaining != null) {
+            restoredRemaining.coerceIn(
+                1,
+                resolvedRequest.plays.coerceAtLeast(1)
+            )
+        } else {
+            resolvedRequest.plays.coerceAtLeast(1)
+        }
+
+        pendingRestoreRepeatRemaining = null
 
         PlaybackBridge.onSkip = { delta -> skipAyah(delta) }
 
-        val restoring = pendingRestorePosition >= 0L
-        val initialAyah = if (restoring) pendingRestoreAyah else resolvedRequest.startAyah
+        val initialAyah = if (restoring) {
+            pendingRestoreAyah
+        } else {
+            resolvedRequest.startAyah
+        }
 
         _state.value = _state.value.copy(
             hasSession = true,
@@ -537,8 +629,16 @@ class AudioController(
             activeWord = -1,
             rangeStartAyah = resolvedRequest.startAyah,
             rangeEndAyah = resolvedRequest.endAyah,
-            repeatCount = if (infinite) RepeatSettings.INFINITE else resolvedRequest.plays,
-            repeatRemaining = if (infinite) RepeatSettings.INFINITE else remaining,
+            repeatCount = if (infinite) {
+                RepeatSettings.INFINITE
+            } else {
+                resolvedRequest.plays
+            },
+            repeatRemaining = if (infinite) {
+                RepeatSettings.INFINITE
+            } else {
+                remaining
+            },
             reciterId = resolvedRequest.reciterId,
             speed = resolvedRequest.speed,
             wordSync = false,
@@ -560,14 +660,27 @@ class AudioController(
                 if (!isActive || req != resolvedRequest) return@launch
 
                 if (chapterTiming != null) {
-                    startChapter(connectedController, resolvedRequest, reciter, chapterTiming)
+                    startChapter(
+                        connectedController,
+                        resolvedRequest,
+                        reciter,
+                        chapterTiming
+                    )
                 } else {
-                    startAyahs(connectedController, resolvedRequest, reciter)
+                    startAyahs(
+                        connectedController,
+                        resolvedRequest,
+                        reciter
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                android.util.Log.e("AudioController", "play request failed", error)
+                android.util.Log.e(
+                    "AudioController",
+                    "play request failed",
+                    error
+                )
                 if (req == resolvedRequest) {
                     _state.value = _state.value.copy(
                         isPlaying = false,
@@ -613,7 +726,9 @@ class AudioController(
         else currentController.play()
     }
 
-    fun pause() { controller?.pause() }
+    fun pause() {
+        controller?.pause()
+    }
 
     /** Seeks within the current segment (chapter clip or current ayah). */
     fun seekTo(positionMs: Long) {
@@ -644,6 +759,7 @@ class AudioController(
         playlistAyahs = emptyList()
         remaining = 1; infinite = false
         pendingRestorePosition = -1L
+        pendingRestoreRepeatRemaining = null
 
         PlaybackBridge.onSkip = null
         PlaybackBridge.update(null)
@@ -666,13 +782,20 @@ class AudioController(
         val currentRequest = req ?: return
         if (delta == 0) return
 
-        val nextAyah = (_state.value.ayahNumber + delta).coerceIn(1, currentRequest.ayahCount)
+        val nextAyah = (_state.value.ayahNumber + delta)
+            .coerceIn(1, currentRequest.ayahCount)
+
         val nextRepeat = if (currentRequest.repeat.scope == RepeatScope.AYAH) {
             currentRequest.repeat.copy(scope = RepeatScope.AYAH)
         } else {
             currentRequest.repeat.copy(scope = RepeatScope.OFF)
         }
-        val nextEnd = if (nextRepeat.scope == RepeatScope.AYAH) nextAyah else currentRequest.ayahCount
+
+        val nextEnd = if (nextRepeat.scope == RepeatScope.AYAH) {
+            nextAyah
+        } else {
+            currentRequest.ayahCount
+        }
 
         play(
             currentRequest.copy(
@@ -704,7 +827,11 @@ class AudioController(
         clipStart = startPosition
         clipEnd = endPosition ?: 0L
 
-        val localFile = AudioStorage.localChapter(context, reciter.id, request.surah)
+        val localFile = AudioStorage.localChapter(
+            context,
+            reciter.id,
+            request.surah
+        )
         val uri = if (localFile != null) Uri.fromFile(localFile)
         else Uri.parse(chapterTiming.audioUrl)
 
@@ -721,7 +848,9 @@ class AudioController(
         if (startPosition > 0L || endPosition != null) {
             val clippingBuilder = MediaItem.ClippingConfiguration.Builder()
                 .setStartPositionMs(startPosition)
-            if (endPosition != null) clippingBuilder.setEndPositionMs(endPosition)
+            if (endPosition != null) {
+                clippingBuilder.setEndPositionMs(endPosition)
+            }
             mediaItemBuilder.setClippingConfiguration(clippingBuilder.build())
         }
 
@@ -729,7 +858,11 @@ class AudioController(
             (infinite || remaining > 1) && request.repeat.pauseMs <= 0
 
         mediaController.repeatMode =
-            if (gaplessRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            if (gaplessRepeat) {
+                Player.REPEAT_MODE_ONE
+            } else {
+                Player.REPEAT_MODE_OFF
+            }
 
         mediaController.setMediaItem(mediaItemBuilder.build())
         mediaController.setPlaybackSpeed(request.speed)
@@ -744,11 +877,17 @@ class AudioController(
         if (isRestore) {
             val maxPos = if (endPosition != null) {
                 (endPosition - startPosition).coerceAtLeast(0L)
-            } else restorePos
+            } else {
+                restorePos
+            }
             mediaController.seekTo(restorePos.coerceIn(0L, maxPos))
         }
 
-        val source = if (localFile != null) AudioSource.DOWNLOADED else AudioSource.STREAMING
+        val source = if (localFile != null) {
+            AudioSource.DOWNLOADED
+        } else {
+            AudioSource.STREAMING
+        }
 
         _state.value = _state.value.copy(
             ayahNumber = if (isRestore) restoreAyah else startAyah,
@@ -770,7 +909,10 @@ class AudioController(
                 if (d == C.TIME_UNSET || d < 0L) 0L else d
             }
             val oldState = _state.value
-            if (oldState.currentPositionMs != position || oldState.durationMs != duration) {
+            if (
+                oldState.currentPositionMs != position ||
+                oldState.durationMs != duration
+            ) {
                 _state.value = oldState.copy(
                     currentPositionMs = position,
                     durationMs = duration
@@ -788,17 +930,25 @@ class AudioController(
         }
         val clipDuration = if (clipEnd > 0L) {
             (clipEnd - clipStart).coerceAtLeast(0L)
-        } else playerDuration
+        } else {
+            playerDuration
+        }
 
         val absolutePosition = clipStart + position
         val location = chapterTiming.ayahAt(absolutePosition)
-        val ayah = location.ayah.coerceIn(currentRequest.startAyah, currentRequest.endAyah)
+        val ayah = location.ayah.coerceIn(
+            currentRequest.startAyah,
+            currentRequest.endAyah
+        )
         val word = if (ayah == location.ayah) {
             chapterTiming.wordAt(location, absolutePosition)
-        } else -1
+        } else {
+            -1
+        }
 
         val oldState = _state.value
-        if (oldState.ayahNumber != ayah ||
+        if (
+            oldState.ayahNumber != ayah ||
             oldState.activeWord != word ||
             oldState.currentPositionMs != position ||
             oldState.durationMs != clipDuration
@@ -826,7 +976,12 @@ class AudioController(
         var streaming = 0
 
         val items = playlistAyahs.map { ayah ->
-            val localFile = AudioStorage.localAyah(context, reciter.id, request.surah, ayah)
+            val localFile = AudioStorage.localAyah(
+                context,
+                reciter.id,
+                request.surah,
+                ayah
+            )
             val uri = if (localFile != null) {
                 downloaded++
                 Uri.fromFile(localFile)
@@ -834,6 +989,7 @@ class AudioController(
                 streaming++
                 Uri.parse(reciter.audioUrl(request.surah, ayah))
             }
+
             MediaItem.Builder()
                 .setUri(uri)
                 .setMediaId("${request.surah}:$ayah")
@@ -853,10 +1009,16 @@ class AudioController(
         }
 
         val singleItem = items.size == 1
-        val gaplessRepeat = singleItem && (infinite || remaining > 1) && request.repeat.pauseMs <= 0
+        val gaplessRepeat =
+            singleItem && (infinite || remaining > 1) &&
+                request.repeat.pauseMs <= 0
 
         mediaController.repeatMode =
-            if (gaplessRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            if (gaplessRepeat) {
+                Player.REPEAT_MODE_ONE
+            } else {
+                Player.REPEAT_MODE_OFF
+            }
 
         mediaController.setMediaItems(items, 0, 0L)
         mediaController.setPlaybackSpeed(request.speed)
@@ -903,7 +1065,9 @@ class AudioController(
         if (infinite || remaining > 1) {
             if (!infinite) {
                 remaining--
-                _state.value = _state.value.copy(repeatRemaining = remaining)
+                _state.value = _state.value.copy(
+                    repeatRemaining = remaining
+                )
             }
 
             val pauseDuration = currentRequest.repeat.pauseMs.toLong()
@@ -948,17 +1112,25 @@ class AudioController(
         startAyah: Int,
         endAyah: Int
     ): AudioSource {
-        val hasLocalChapter = AudioStorage.localChapter(context, reciter.id, surah) != null
-        val hasTiming = AudioStorage.timingFile(context, reciter.id, surah).exists()
+        val hasLocalChapter =
+            AudioStorage.localChapter(context, reciter.id, surah) != null
+        val hasTiming =
+            AudioStorage.timingFile(context, reciter.id, surah).exists()
+
         if (hasLocalChapter) return AudioSource.DOWNLOADED
         if (hasTiming) return AudioSource.STREAMING
 
         var downloaded = 0
         var streaming = 0
+
         for (a in startAyah..endAyah) {
-            if (AudioStorage.localAyah(context, reciter.id, surah, a) != null) downloaded++
-            else streaming++
+            if (AudioStorage.localAyah(context, reciter.id, surah, a) != null) {
+                downloaded++
+            } else {
+                streaming++
+            }
         }
+
         return when {
             streaming == 0 && downloaded > 0 -> AudioSource.DOWNLOADED
             downloaded == 0 -> AudioSource.STREAMING
@@ -967,7 +1139,11 @@ class AudioController(
     }
 
     companion object {
-        fun hasLocalChapter(context: Context, reciterId: String, surah: Int): Boolean {
+        fun hasLocalChapter(
+            context: Context,
+            reciterId: String,
+            surah: Int
+        ): Boolean {
             return AudioStorage.localChapter(context, reciterId, surah) != null &&
                 AudioStorage.timingFile(context, reciterId, surah).exists()
         }

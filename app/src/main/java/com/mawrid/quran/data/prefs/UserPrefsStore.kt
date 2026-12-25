@@ -15,6 +15,7 @@ import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.domain.model.RepeatScope
+import com.mawrid.quran.domain.model.RepeatSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -50,7 +51,8 @@ data class SavedSession(
     val positionMs: Long,
     val repeatScope: RepeatScope,
     val repeatCount: Int,
-    val repeatPauseMs: Int
+    val repeatPauseMs: Int,
+    val repeatRemaining: Int = repeatCount
 )
 
 class UserPrefsStore(private val context: Context) {
@@ -70,13 +72,16 @@ class UserPrefsStore(private val context: Context) {
         val FOLLOW_ALONG = booleanPreferencesKey("follow_along")
         val PLAYER_VISIBLE = booleanPreferencesKey("player_visible")
         val PLAYER_EXPANDED = booleanPreferencesKey("player_expanded")
+
         /**
          * Reader chrome visibility mode:
          * always | auto_toolbar | auto_all
          */
         val CHROME_MODE = stringPreferencesKey("chrome_mode")
+
         /** Auto-hide idle delay in seconds: 2 | 5 | 10 | 20 | 30 */
         val CHROME_HIDE_SECONDS = intPreferencesKey("chrome_hide_seconds")
+
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
@@ -92,6 +97,8 @@ class UserPrefsStore(private val context: Context) {
         val SESSION_POSITION = longPreferencesKey("session_position")
         val SESSION_REPEAT_SCOPE = stringPreferencesKey("session_repeat_scope")
         val SESSION_REPEAT_COUNT = intPreferencesKey("session_repeat_count")
+        val SESSION_REPEAT_REMAINING =
+            intPreferencesKey("session_repeat_remaining")
         val SESSION_REPEAT_PAUSE = intPreferencesKey("session_repeat_pause")
 
         // Translation preferences.
@@ -264,7 +271,14 @@ class UserPrefsStore(private val context: Context) {
         }
 
     val repeatCount: Flow<Int> =
-        data.map { (it[Keys.REPEAT_COUNT] ?: 1).coerceAtLeast(1) }
+        data.map { preferences ->
+            val count = preferences[Keys.REPEAT_COUNT] ?: 1
+            if (count == RepeatSettings.INFINITE) {
+                RepeatSettings.INFINITE
+            } else {
+                count.coerceAtLeast(1)
+            }
+        }
 
     val repeatPauseMs: Flow<Int> =
         data.map { (it[Keys.REPEAT_PAUSE_MS] ?: 0).coerceAtLeast(0) }
@@ -304,10 +318,25 @@ class UserPrefsStore(private val context: Context) {
                                 preferences[Keys.SESSION_REPEAT_SCOPE] ?: "OFF"
                             )
                         }.getOrDefault(RepeatScope.OFF),
-                        repeatCount = (preferences[Keys.SESSION_REPEAT_COUNT] ?: 1)
-                            .coerceAtLeast(1),
+                        repeatCount = (preferences[Keys.SESSION_REPEAT_COUNT] ?: 1).let {
+                            if (it == RepeatSettings.INFINITE) {
+                                it
+                            } else {
+                                it.coerceAtLeast(1)
+                            }
+                        },
                         repeatPauseMs = (preferences[Keys.SESSION_REPEAT_PAUSE] ?: 0)
-                            .coerceAtLeast(0)
+                            .coerceAtLeast(0),
+                        repeatRemaining = if (
+                            preferences[Keys.SESSION_REPEAT_COUNT] ==
+                            RepeatSettings.INFINITE
+                        ) {
+                            RepeatSettings.INFINITE
+                        } else {
+                            (preferences[Keys.SESSION_REPEAT_REMAINING]
+                                ?: preferences[Keys.SESSION_REPEAT_COUNT]
+                                ?: 1).coerceAtLeast(1)
+                        }
                     )
                 }
             } else {
@@ -325,7 +354,8 @@ class UserPrefsStore(private val context: Context) {
         positionMs: Long,
         repeatScope: RepeatScope,
         repeatCount: Int,
-        repeatPauseMs: Int
+        repeatPauseMs: Int,
+        repeatRemaining: Int = repeatCount
     ) {
         context.dataStore.edit { preferences ->
             preferences[Keys.SESSION_ACTIVE] = true
@@ -336,9 +366,23 @@ class UserPrefsStore(private val context: Context) {
             preferences[Keys.SESSION_RECITER] = reciterId
             preferences[Keys.SESSION_SPEED] = speed.coerceIn(0.5f, 2f)
             preferences[Keys.SESSION_POSITION] = positionMs.coerceAtLeast(0L)
+
+            val safeRepeatCount = if (repeatCount == RepeatSettings.INFINITE) {
+                RepeatSettings.INFINITE
+            } else {
+                repeatCount.coerceAtLeast(1)
+            }
+
             preferences[Keys.SESSION_REPEAT_SCOPE] = repeatScope.name
-            preferences[Keys.SESSION_REPEAT_COUNT] = repeatCount.coerceAtLeast(1)
-            preferences[Keys.SESSION_REPEAT_PAUSE] = repeatPauseMs.coerceAtLeast(0)
+            preferences[Keys.SESSION_REPEAT_COUNT] = safeRepeatCount
+            preferences[Keys.SESSION_REPEAT_REMAINING] =
+                if (safeRepeatCount == RepeatSettings.INFINITE) {
+                    RepeatSettings.INFINITE
+                } else {
+                    repeatRemaining.coerceIn(1, safeRepeatCount)
+                }
+            preferences[Keys.SESSION_REPEAT_PAUSE] =
+                repeatPauseMs.coerceAtLeast(0)
         }
     }
 
@@ -543,7 +587,12 @@ class UserPrefsStore(private val context: Context) {
     ) {
         context.dataStore.edit {
             it[Keys.REPEAT_SCOPE] = scope.name
-            it[Keys.REPEAT_COUNT] = count.coerceAtLeast(1)
+            it[Keys.REPEAT_COUNT] =
+                if (count == RepeatSettings.INFINITE) {
+                    RepeatSettings.INFINITE
+                } else {
+                    count.coerceAtLeast(1)
+                }
             it[Keys.REPEAT_PAUSE_MS] = pauseMs.coerceAtLeast(0)
         }
     }

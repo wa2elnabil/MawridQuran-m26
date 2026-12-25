@@ -120,7 +120,10 @@ fun PlayerPanel(
                             Icon(
                                 imageVector = if (ar) Icons.Default.SkipNext
                                 else Icons.Default.SkipPrevious,
-                                contentDescription = tr("Previous ayah", "الآية السابقة")
+                                contentDescription = tr(
+                                    "Previous ayah",
+                                    "الآية السابقة"
+                                )
                             )
                         }
 
@@ -132,9 +135,15 @@ fun PlayerPanel(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = if (state.isPlaying) Icons.Default.Pause
-                                    else Icons.Default.PlayArrow,
-                                    contentDescription = tr("Play / pause", "تشغيل / إيقاف"),
+                                    imageVector = if (state.isPlaying) {
+                                        Icons.Default.Pause
+                                    } else {
+                                        Icons.Default.PlayArrow
+                                    },
+                                    contentDescription = tr(
+                                        "Play / pause",
+                                        "تشغيل / إيقاف"
+                                    ),
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -144,7 +153,10 @@ fun PlayerPanel(
                             Icon(
                                 imageVector = if (ar) Icons.Default.SkipPrevious
                                 else Icons.Default.SkipNext,
-                                contentDescription = tr("Next ayah", "الآية التالية")
+                                contentDescription = tr(
+                                    "Next ayah",
+                                    "الآية التالية"
+                                )
                             )
                         }
                     }
@@ -152,7 +164,10 @@ fun PlayerPanel(
                     IconButton(onClick = onReplay) {
                         Icon(
                             Icons.Default.Replay,
-                            contentDescription = tr("Replay ayah", "إعادة الآية")
+                            contentDescription = tr(
+                                "Replay ayah",
+                                "إعادة الآية"
+                            )
                         )
                     }
 
@@ -166,8 +181,11 @@ fun PlayerPanel(
                                 .fillMaxWidth()
                                 .clickable(
                                     onClick = {
-                                        if (state.hasSession) onOpenPlayingLocation()
-                                        else onToggleExpand()
+                                        if (state.hasSession) {
+                                            onOpenPlayingLocation()
+                                        } else {
+                                            onToggleExpand()
+                                        }
                                     }
                                 )
                         ) {
@@ -176,7 +194,9 @@ fun PlayerPanel(
                                     "$surahTitle · ${tr("Ayah", "آية")} ${
                                         digits(state.ayahNumber, ar)
                                     }"
-                                } else surahTitle,
+                                } else {
+                                    surahTitle
+                                },
                                 style = MaterialTheme.typography.titleSmall,
                                 maxLines = 1,
                                 color = if (state.isPlaying) {
@@ -200,8 +220,11 @@ fun PlayerPanel(
 
                     IconButton(onClick = onToggleExpand) {
                         Icon(
-                            imageVector = if (expanded) Icons.Default.ExpandMore
-                            else Icons.Default.ExpandLess,
+                            imageVector = if (expanded) {
+                                Icons.Default.ExpandMore
+                            } else {
+                                Icons.Default.ExpandLess
+                            },
                             contentDescription = tr("More", "المزيد")
                         )
                     }
@@ -209,7 +232,10 @@ fun PlayerPanel(
                     IconButton(onClick = onHide) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = tr("Hide player", "إخفاء المشغّل")
+                            contentDescription = tr(
+                                "Hide player",
+                                "إخفاء المشغّل"
+                            )
                         )
                     }
                 }
@@ -227,8 +253,11 @@ fun PlayerPanel(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
                     Slider(
-                        value = displayPosition.coerceIn(0L, maxMs).toFloat(),
+                        value = displayPosition
+                            .coerceIn(0L, maxMs)
+                            .toFloat(),
                         onValueChange = {
                             isDragging = true
                             dragValue = it.toLong()
@@ -241,6 +270,7 @@ fun PlayerPanel(
                         enabled = state.hasSession && state.durationMs > 0L,
                         modifier = Modifier.weight(1f)
                     )
+
                     Text(
                         text = formatTime(state.durationMs),
                         style = MaterialTheme.typography.labelSmall,
@@ -262,11 +292,17 @@ fun PlayerPanel(
                             onExpandedChange = { menu = it }
                         ) {
                             OutlinedTextField(
-                                value = if (ar) reciter.nameAr else reciter.nameEn,
+                                value = if (ar) {
+                                    reciter.nameAr
+                                } else {
+                                    reciter.nameEn
+                                },
                                 onValueChange = {},
                                 readOnly = true,
                                 singleLine = true,
-                                label = { Text(tr("Reciter", "القارئ")) },
+                                label = {
+                                    Text(tr("Reciter", "القارئ"))
+                                },
                                 modifier = Modifier
                                     .menuAnchor()
                                     .fillMaxWidth(),
@@ -281,7 +317,12 @@ fun PlayerPanel(
                             ) {
                                 Reciter.ALL.forEach { item ->
                                     DropdownMenuItem(
-                                        text = { Text(if (ar) item.nameAr else item.nameEn) },
+                                        text = {
+                                            Text(
+                                                if (ar) item.nameAr
+                                                else item.nameEn
+                                            )
+                                        },
                                         onClick = {
                                             onReciter(item.id)
                                             menu = false
@@ -294,7 +335,13 @@ fun PlayerPanel(
                         Label(tr("Speed", "السرعة"))
 
                         ChipRow {
-                            listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                            listOf(
+                                0.75f,
+                                1f,
+                                1.25f,
+                                1.5f,
+                                2f
+                            ).forEach { speed ->
                                 FilterChip(
                                     selected = state.speed == speed,
                                     onClick = { onSpeed(speed) },
@@ -316,16 +363,28 @@ fun PlayerPanel(
                                     selected = repeat.scope == scope,
                                     onClick = {
                                         var updated = repeat.copy(scope = scope)
+
                                         if (scope == RepeatScope.RANGE) {
-                                            val ayah = currentAyah.coerceIn(1, ayahCount)
+                                            val ayah = currentAyah.coerceIn(
+                                                1,
+                                                ayahCount
+                                            )
                                             updated = updated.copy(
                                                 rangeStart = ayah,
-                                                rangeEnd = minOf(ayahCount, ayah + 4)
+                                                rangeEnd = minOf(
+                                                    ayahCount,
+                                                    ayah + 4
+                                                )
                                             )
                                         }
-                                        if (scope != RepeatScope.OFF && updated.count < 2) {
+
+                                        if (
+                                            scope != RepeatScope.OFF &&
+                                            updated.count < 2
+                                        ) {
                                             updated = updated.copy(count = 3)
                                         }
+
                                         onRepeat(updated)
                                     },
                                     label = { Text(label) }
@@ -334,7 +393,8 @@ fun PlayerPanel(
                         }
 
                         // Repeat progress indicator when a repeat is active.
-                        if (state.hasSession &&
+                        if (
+                            state.hasSession &&
                             repeat.scope != RepeatScope.OFF &&
                             state.repeatCount != 1
                         ) {
@@ -347,27 +407,41 @@ fun PlayerPanel(
                                 value = repeat.rangeStart,
                                 min = 1,
                                 max = repeat.rangeEnd
-                            ) { onRepeat(repeat.copy(rangeStart = it)) }
+                            ) {
+                                onRepeat(repeat.copy(rangeStart = it))
+                            }
 
                             Stepper(
                                 label = tr("To ayah", "إلى آية"),
                                 value = repeat.rangeEnd,
                                 min = repeat.rangeStart,
                                 max = ayahCount
-                            ) { onRepeat(repeat.copy(rangeEnd = it)) }
+                            ) {
+                                onRepeat(repeat.copy(rangeEnd = it))
+                            }
 
                             OutlinedButton(
                                 onClick = {
                                     onRepeat(
                                         repeat.copy(
-                                            rangeStart = currentAyah.coerceIn(1, ayahCount),
-                                            rangeEnd = maxOf(currentAyah, repeat.rangeEnd)
-                                                .coerceIn(1, ayahCount)
+                                            rangeStart = currentAyah.coerceIn(
+                                                1,
+                                                ayahCount
+                                            ),
+                                            rangeEnd = maxOf(
+                                                currentAyah,
+                                                repeat.rangeEnd
+                                            ).coerceIn(1, ayahCount)
                                         )
                                     )
                                 }
                             ) {
-                                Text(tr("Start at current ayah", "ابدأ من الآية الحالية"))
+                                Text(
+                                    tr(
+                                        "Start at current ayah",
+                                        "ابدأ من الآية الحالية"
+                                    )
+                                )
                             }
                         }
 
@@ -375,31 +449,63 @@ fun PlayerPanel(
                             Label(tr("Times", "عدد المرات"))
 
                             ChipRow {
-                                listOf(2, 3, 5, 10, RepeatSettings.INFINITE).forEach { count ->
+                                listOf(
+                                    2,
+                                    3,
+                                    5,
+                                    10,
+                                    RepeatSettings.INFINITE
+                                ).forEach { count ->
                                     FilterChip(
                                         selected = repeat.count == count,
-                                        onClick = { onRepeat(repeat.copy(count = count)) },
+                                        onClick = {
+                                            onRepeat(repeat.copy(count = count))
+                                        },
                                         label = {
                                             Text(
-                                                if (count == RepeatSettings.INFINITE) "∞"
-                                                else "${digits(count, ar)}×"
+                                                if (
+                                                    count ==
+                                                    RepeatSettings.INFINITE
+                                                ) {
+                                                    "∞"
+                                                } else {
+                                                    "${digits(count, ar)}×"
+                                                }
                                             )
                                         }
                                     )
                                 }
                             }
 
-                            Label(tr("Pause between repeats", "فاصل بين التكرارات"))
+                            Label(
+                                tr(
+                                    "Pause between repeats",
+                                    "فاصل بين التكرارات"
+                                )
+                            )
 
                             ChipRow {
-                                listOf(0, 1000, 2000, 3000, 5000).forEach { ms ->
+                                listOf(
+                                    0,
+                                    1000,
+                                    2000,
+                                    3000,
+                                    5000
+                                ).forEach { ms ->
                                     FilterChip(
                                         selected = repeat.pauseMs == ms,
-                                        onClick = { onRepeat(repeat.copy(pauseMs = ms)) },
+                                        onClick = {
+                                            onRepeat(repeat.copy(pauseMs = ms))
+                                        },
                                         label = {
                                             Text(
-                                                if (ms == 0) tr("None", "بدون")
-                                                else "${digits(ms / 1000, ar)} ${tr("s", "ث")}"
+                                                if (ms == 0) {
+                                                    tr("None", "بدون")
+                                                } else {
+                                                    "${digits(ms / 1000, ar)} ${
+                                                        tr("s", "ث")
+                                                    }"
+                                                }
                                             )
                                         }
                                     )
@@ -415,7 +521,10 @@ fun PlayerPanel(
                                 ),
                                 Modifier.weight(1f)
                             )
-                            Switch(checked = followAlong, onCheckedChange = onFollow)
+                            Switch(
+                                checked = followAlong,
+                                onCheckedChange = onFollow
+                            )
                         }
 
                         Text(
@@ -425,16 +534,20 @@ fun PlayerPanel(
                                         "The recited ayah is washed continuously while audio plays.",
                                         "تظليل الكلمات يعتمد على توقيتات منشورة للكلمات."
                                     )
+
                                     state.gapless -> tr(
                                         "Continuous recording: full-ayah wash (this reciter has no word timings).",
                                         "تسجيل متصل: تظليل الآيات فقط (لا توجد توقيتات كلمات لهذا القارئ)."
                                     )
+
                                     else -> tr(
                                         "Per-ayah files: full-ayah wash while that ayah plays.",
                                         "ملفات آية بآية: تظليل الآيات فقط."
                                     )
                                 }
-                            } else "",
+                            } else {
+                                ""
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -454,11 +567,20 @@ fun PlayerPanel(
 
 @Composable
 private fun SourceIcon(source: AudioSource) {
+    if (source == AudioSource.UNKNOWN) return
+
     val (icon, desc) = when (source) {
-        AudioSource.DOWNLOADED -> Icons.Default.CloudDownload to "Downloaded"
-        AudioSource.STREAMING -> Icons.Default.CloudQueue to "Streaming"
-        AudioSource.MIXED -> Icons.Default.CloudDownload to "Mixed"
+        AudioSource.UNKNOWN -> return
+        AudioSource.DOWNLOADED ->
+            Icons.Default.CloudDownload to "Downloaded"
+
+        AudioSource.STREAMING ->
+            Icons.Default.CloudQueue to "Streaming"
+
+        AudioSource.MIXED ->
+            Icons.Default.CloudDownload to "Mixed"
     }
+
     Icon(
         imageVector = icon,
         contentDescription = desc,
@@ -468,11 +590,17 @@ private fun SourceIcon(source: AudioSource) {
 }
 
 @Composable
-private fun RepeatProgressBadge(state: PlaybackState, ar: Boolean) {
+private fun RepeatProgressBadge(
+    state: PlaybackState,
+    ar: Boolean
+) {
     val total = state.repeatCount
     val remaining = state.repeatRemaining
-    val done = if (total == RepeatSettings.INFINITE) null
-    else (total - remaining + 1).coerceAtLeast(1)
+    val done = if (total == RepeatSettings.INFINITE) {
+        null
+    } else {
+        (total - remaining + 1).coerceAtLeast(1)
+    }
 
     val text = if (total == RepeatSettings.INFINITE) {
         tr("Repeating ∞", "تكرار ∞")
@@ -489,7 +617,10 @@ private fun RepeatProgressBadge(state: PlaybackState, ar: Boolean) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(
+                horizontal = 8.dp,
+                vertical = 4.dp
+            ),
             color = MaterialTheme.colorScheme.primary
         )
     }
@@ -502,40 +633,65 @@ private fun formatTime(ms: Long): String {
     return "$minutes:${seconds.toString().padStart(2, '0')}"
 }
 
-private fun statusLine(state: PlaybackState, reciter: Reciter, ar: Boolean): String {
+private fun statusLine(
+    state: PlaybackState,
+    reciter: Reciter,
+    ar: Boolean
+): String {
     val name = if (ar) reciter.nameAr else reciter.nameEn
     val parts = ArrayList<String>()
 
     when {
-        state.isLoading -> parts.add(if (ar) "جاري التحميل…" else "Loading…")
-        state.isPlaying -> parts.add(if (ar) "يُتلى" else "Playing")
-        state.hasSession -> parts.add(if (ar) "متوقف" else "Paused")
-        else -> parts.add(if (ar) "جاهز" else "Ready")
+        state.isLoading -> parts.add(
+            if (ar) "جاري التحميل…" else "Loading…"
+        )
+
+        state.isPlaying -> parts.add(
+            if (ar) "يُتلى" else "Playing"
+        )
+
+        state.hasSession -> parts.add(
+            if (ar) "متوقف" else "Paused"
+        )
+
+        else -> parts.add(
+            if (ar) "جاهز" else "Ready"
+        )
     }
 
     parts.add(name)
 
-    if (state.error != null) parts.add(state.error)
-    else if (state.inPause) parts.add(if (ar) "استراحة…" else "pause…")
+    if (state.error != null) {
+        parts.add(state.error)
+    } else if (state.inPause) {
+        parts.add(if (ar) "استراحة…" else "pause…")
+    }
 
     if (state.repeatCount == RepeatSettings.INFINITE) {
         parts.add("∞")
     } else if (state.repeatCount > 1) {
         parts.add(
-            "${digits((state.repeatCount - state.repeatRemaining + 1).coerceAtLeast(1), ar)}/${
-                digits(state.repeatCount, ar)
-            }"
+            "${digits(
+                (state.repeatCount - state.repeatRemaining + 1)
+                    .coerceAtLeast(1),
+                ar
+            )}/${digits(state.repeatCount, ar)}"
         )
     }
 
-    if (state.hasSession) parts.add(if (ar) "اضغط للآية" else "Tap ayah")
+    if (state.hasSession) {
+        parts.add(if (ar) "اضغط للآية" else "Tap ayah")
+    }
 
     return parts.joinToString(" · ")
 }
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge
+    )
 }
 
 @Composable
@@ -545,7 +701,9 @@ private fun ChipRow(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) { content() }
+    ) {
+        content()
+    }
 }
 
 @Composable
@@ -558,12 +716,32 @@ private fun Stepper(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(96.dp))
-        IconButton(onClick = { onChange((value - 1).coerceAtLeast(min)) }) {
-            Icon(Icons.Default.Remove, contentDescription = null)
+
+        IconButton(
+            onClick = {
+                onChange((value - 1).coerceAtLeast(min))
+            }
+        ) {
+            Icon(
+                Icons.Default.Remove,
+                contentDescription = null
+            )
         }
-        Text("$value", style = MaterialTheme.typography.titleMedium)
-        IconButton(onClick = { onChange((value + 1).coerceAtMost(max)) }) {
-            Icon(Icons.Default.Add, contentDescription = null)
+
+        Text(
+            "$value",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        IconButton(
+            onClick = {
+                onChange((value + 1).coerceAtMost(max))
+            }
+        ) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = null
+            )
         }
     }
 }
