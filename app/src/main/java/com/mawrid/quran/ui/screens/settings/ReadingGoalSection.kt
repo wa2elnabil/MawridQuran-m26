@@ -1,4 +1,3 @@
-
 package com.mawrid.quran.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,8 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -32,130 +30,91 @@ internal fun ReadingGoalSection(
     progressStore: ReadingProgressStore
 ) {
     val scope = rememberCoroutineScope()
-
-    val progress by progressStore.progress.collectAsState(
-        initial = null
-    )
-
-    val goal = progress?.dailyGoal
-        ?: ReadingProgressStore.DEFAULT_DAILY_GOAL
-
+    val progress by progressStore.progress.collectAsState(initial = null)
+    val goal = progress?.dailyGoal ?: ReadingProgressStore.DEFAULT_DAILY_GOAL
     val visited = progress?.todayPagesRead ?: 0
-
-    var sliderValue by remember {
-        mutableFloatStateOf(goal.toFloat())
-    }
+    var sliderValue by remember { mutableFloatStateOf(goal.toFloat()) }
 
     LaunchedEffect(goal) {
         sliderValue = goal.toFloat()
     }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionTitle(
-            tr("Daily reading goal", "هدف القراءة اليومي")
+    SettingsGroup(
+        title = tr("Daily reading goal", "هدف القراءة اليومي"),
+        subtitle = tr(
+            "Counts distinct mushaf pages you open today.",
+            "يحسب صفحات المصحف المختلفة التي تفتحها اليوم."
         )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                tr("Pages per day", "صفحات في اليوم"),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                goal.toString(),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+
+        Slider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = {
+                scope.launch {
+                    progressStore.setDailyGoal(sliderValue.toInt().coerceIn(1, 100))
+                }
+            },
+            valueRange = 1f..100f,
+            steps = 98
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(5, 10, 20, 40).forEach { preset ->
+                FilterChip(
+                    selected = goal == preset,
+                    onClick = {
+                        scope.launch { progressStore.setDailyGoal(preset) }
+                    },
+                    label = { Text("$preset") }
+                )
+            }
+        }
 
         Text(
             tr(
-                "Build a consistent habit with a daily page target.",
-                "حافظ على عادة يومية بتحديد عدد مستهدف من الصفحات."
+                "Today: $visited / $goal pages",
+                "اليوم: $visited / $goal صفحة"
             ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.bodyMedium
         )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerLow
+        LinearProgressIndicator(
+            progress = { progress?.todayProgress ?: 0f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        )
+
+        if (progress?.todayGoalReached == true) {
+            Text(
+                tr(
+                    "Daily goal reached. Excellent consistency!",
+                    "لقد حققت هدف اليوم. أحسنت!"
+                ),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 8.dp)
             )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        tr("Daily target", "الهدف اليومي"),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-
-                    Text(
-                        tr("$goal pages", "$goal صفحات"),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { sliderValue = it },
-                    onValueChangeFinished = {
-                        scope.launch {
-                            progressStore.setDailyGoal(
-                                sliderValue.toInt().coerceIn(1, 100)
-                            )
-                        }
-                    },
-                    valueRange = 1f..100f,
-                    steps = 98
-                )
-
-                Text(
-                    tr(
-                        "Today's distinct pages visited: $visited / $goal",
-                        "الصفحات المختلفة التي زرتها اليوم: $visited / $goal"
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                LinearProgressIndicator(
-                    progress = {
-                        progress?.todayProgress ?: 0f
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (progress?.todayGoalReached == true) {
-                    Text(
-                        tr(
-                            "Daily goal reached. Excellent consistency!",
-                            "لقد حققت هدف اليوم. أحسنت في المحافظة على الاستمرار!"
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(5, 10, 20).forEach { preset ->
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    progressStore.setDailyGoal(preset)
-                                }
-                            },
-                            enabled = goal != preset,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                tr("$preset pages", "$preset صفحات")
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

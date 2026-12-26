@@ -1,70 +1,76 @@
 package com.mawrid.quran.ui.screens.settings
 
-import androidx.compose.ui.text.font.FontWeight
-
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.work.WorkManager
-import com.mawrid.quran.ui.components.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
-
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.mawrid.quran.ui.theme.MawridDimens
 import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
+import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.theme.MawridDimens
 
 @Composable
 internal fun SettingsSwitch(
     title: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f)
-        )
-
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -73,57 +79,11 @@ internal fun TextButtonRow(
     text: String,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-}
-
-internal fun isRunning(info: WorkInfo?): Boolean {
-    return info != null && (
-        info.state == WorkInfo.State.RUNNING ||
-            info.state == WorkInfo.State.ENQUEUED ||
-            info.state == WorkInfo.State.BLOCKED
-        )
-}
-
-@Composable
-internal fun WorkProgress(info: WorkInfo?) {
-    if (info == null || !isRunning(info)) {
-        return
-    }
-
-    val done = info.progress.getInt(
-        ResourceDownloadWorker.KEY_DONE,
-        0
-    )
-
-    val total = info.progress.getInt(
-        ResourceDownloadWorker.KEY_TOTAL,
-        0
-    )
-
-    if (total > 0) {
-        LinearProgressIndicator(
-            progress = {
-                done.toFloat() / total
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-    } else {
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth()
-        )
+        Text(text)
     }
 }
 
@@ -131,32 +91,65 @@ internal fun WorkProgress(info: WorkInfo?) {
 internal fun SectionTitle(text: String) {
     Text(
         text = text,
-        modifier = Modifier.padding(
-            top = 12.dp,
-            bottom = 6.dp
-        ),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
     )
 }
 
 @Composable
 internal fun Gap() {
-    Spacer(
-        modifier = Modifier.height(10.dp)
-    )
+    Spacer(modifier = Modifier.height(MawridDimens.sectionGap))
+}
 
-    HorizontalDivider()
-
-    Spacer(
-        modifier = Modifier.height(6.dp)
-    )
+/**
+ * Groups related preferences inside one elevated surface.
+ */
+@Composable
+internal fun SettingsGroup(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(MawridDimens.cardRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
+                )
+            } else {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+            content()
+        }
+    }
 }
 
 @Composable
 internal fun SettingsHubCard(
     title: String,
     subtitle: String,
+    icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
     Card(
@@ -176,17 +169,34 @@ internal fun SettingsHubCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(5.dp)
-                    .height(64.dp)
+                    .width(MawridDimens.accentWidth)
+                    .height(MawridDimens.hubAccentHeight)
                     .background(
                         MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(topStart = MawridDimens.cardRadius, bottomStart = MawridDimens.cardRadius)
+                        RoundedCornerShape(
+                            topStart = MawridDimens.cardRadius,
+                            bottomStart = MawridDimens.cardRadius
+                        )
                     )
             )
+            if (icon != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    }
+                }
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .padding(horizontal = 12.dp, vertical = 14.dp)
             ) {
                 Text(
                     title,
@@ -210,9 +220,38 @@ internal fun SettingsHubCard(
     }
 }
 
+@Composable
+internal fun isRunning(info: WorkInfo?): Boolean {
+    val state = info?.state ?: return false
+    return state == WorkInfo.State.RUNNING ||
+        state == WorkInfo.State.ENQUEUED ||
+        state == WorkInfo.State.BLOCKED
+}
+
+@Composable
+internal fun WorkProgress(info: WorkInfo?) {
+    if (info == null || !isRunning(info)) return
+    val done = info.progress.getInt(ResourceDownloadWorker.KEY_DONE, 0)
+    val total = info.progress.getInt(ResourceDownloadWorker.KEY_TOTAL, 114)
+        .coerceAtLeast(1)
+    val fraction = (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+        )
+        Text(
+            tr("Downloading $done / $total", "جاري التنزيل $done / $total"),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
 
 /**
- * One catalogue row: select, favourite, per-edition download with live WorkManager progress.
+ * One catalogue row: select, favourite, per-edition download with live progress.
  */
 @Composable
 internal fun StudyEditionRow(
@@ -238,97 +277,115 @@ internal fun StudyEditionRow(
     val total = info?.progress?.getInt(ResourceDownloadWorker.KEY_TOTAL, 114) ?: 114
     val complete = downloadedSurahs >= 114
 
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(MawridDimens.chipRadius),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            }
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
-            RadioButton(selected = selected, onClick = onSelect)
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onSelect)
-                    .padding(vertical = 4.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, style = MaterialTheme.typography.bodyMedium)
-                if (subtitle.isNotBlank()) {
+                RadioButton(selected = selected, onClick = onSelect)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onSelect)
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
-                        subtitle,
+                        when {
+                            complete -> tr("Downloaded · 114/114", "منزّل · ١١٤/١١٤")
+                            downloadedSurahs > 0 -> tr(
+                                "Partial · $downloadedSurahs/114",
+                                "جزئي · $downloadedSurahs/١١٤"
+                            )
+                            else -> tr("Not downloaded", "غير منزّل")
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (complete) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
-                    when {
-                        complete -> tr("Downloaded · 114/114", "منزّل · ١١٤/١١٤")
-                        downloadedSurahs > 0 -> tr(
-                            "Partial · $downloadedSurahs/114",
-                            "جزئي · $downloadedSurahs/١١٤"
-                        )
-                        else -> tr("Not downloaded", "غير منزّل")
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (complete) MaterialTheme.colorScheme.primary
+                    if (favorite) "★" else "☆",
+                    modifier = Modifier
+                        .clickable(onClick = onToggleFavorite)
+                        .padding(8.dp),
+                    color = if (favorite) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                if (favorite) "★" else "☆",
-                modifier = Modifier
-                    .clickable(onClick = onToggleFavorite)
-                    .padding(8.dp),
-                color = if (favorite) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
 
-        if (running) {
-            val fraction = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-            LinearProgressIndicator(
-                progress = fraction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 48.dp, end = 8.dp, bottom = 4.dp)
-            )
-            Text(
-                tr("Downloading $done / $total", "جاري التنزيل $done / $total"),
-                modifier = Modifier.padding(start = 48.dp, bottom = 4.dp),
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
-
-        Row(
-            modifier = Modifier.padding(start = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (running && onCancel != null) {
-                OutlinedButton(onClick = onCancel) {
-                    Text(tr("Cancel", "إلغاء"))
+            if (running) {
+                val fraction = if (total > 0) {
+                    (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    0f
                 }
-            } else {
-                Button(
-                    onClick = onDownload,
-                    enabled = !running && !complete
-                ) {
-                    Text(
-                        if (downloadedSurahs > 0 && !complete) tr("Resume", "استئناف")
-                        else tr("Download", "تنزيل")
-                    )
-                }
+                LinearProgressIndicator(
+                    progress = fraction,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 48.dp, end = 8.dp, bottom = 4.dp)
+                )
+                Text(
+                    tr("Downloading $done / $total", "جاري التنزيل $done / $total"),
+                    modifier = Modifier.padding(start = 48.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
-            if (downloadedSurahs > 0) {
-                OutlinedButton(
-                    onClick = onDelete,
-                    enabled = !running
-                ) {
-                    Text(tr("Delete", "حذف"))
+
+            Row(
+                modifier = Modifier.padding(start = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (running && onCancel != null) {
+                    OutlinedButton(onClick = onCancel) {
+                        Text(tr("Cancel", "إلغاء"))
+                    }
+                } else {
+                    Button(
+                        onClick = onDownload,
+                        enabled = !running && !complete
+                    ) {
+                        Text(
+                            if (downloadedSurahs > 0 && !complete) tr("Resume", "استئناف")
+                            else tr("Download", "تنزيل")
+                        )
+                    }
+                }
+                if (downloadedSurahs > 0) {
+                    OutlinedButton(
+                        onClick = onDelete,
+                        enabled = !running
+                    ) {
+                        Text(tr("Delete", "حذف"))
+                    }
                 }
             }
         }
-        HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
     }
 }

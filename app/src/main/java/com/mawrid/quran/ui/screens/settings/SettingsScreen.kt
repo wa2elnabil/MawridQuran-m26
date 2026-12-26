@@ -14,6 +14,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Palette
+
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -366,7 +372,7 @@ fun SettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
             OutlinedTextField(
@@ -374,6 +380,7 @@ fun SettingsScreen(
                 onValueChange = { settingsQuery = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                 label = {
                     Text(tr("Search settings", "بحث في الإعدادات"))
                 },
@@ -408,6 +415,7 @@ fun SettingsScreen(
                         "Language, theme, mushaf, tajweed, toolbar",
                         "اللغة، السمة، المصحف، التجويد، الشريط"
                     ),
+                    icon = Icons.Default.Palette,
                     onClick = { openCategory = SettingsCategory.READING }
                 )
                 SettingsHubCard(
@@ -416,6 +424,7 @@ fun SettingsScreen(
                         "Translations, tafsir, word meanings",
                         "الترجمات، التفسير، معاني الكلمات"
                     ),
+                    icon = Icons.Default.MenuBook,
                     onClick = { openCategory = SettingsCategory.STUDY }
                 )
                 SettingsHubCard(
@@ -424,6 +433,7 @@ fun SettingsScreen(
                         "Reciters, surahs, and offline audio",
                         "القراء والسور والصوت دون اتصال"
                     ),
+                    icon = Icons.Default.CloudDownload,
                     onClick = onOpenDownloads
                 )
                 SettingsHubCard(
@@ -432,6 +442,7 @@ fun SettingsScreen(
                         "Reading goal and progress",
                         "هدف القراءة والتقدّم"
                     ),
+                    icon = Icons.Default.Flag,
                     onClick = { openCategory = SettingsCategory.GOAL }
                 )
                 SettingsHubCard(
@@ -440,6 +451,7 @@ fun SettingsScreen(
                         "Database and pack notes",
                         "ملاحظات قاعدة البيانات والحزم"
                     ),
+                    icon = Icons.Default.Info,
                     onClick = { openCategory = SettingsCategory.ABOUT }
                 )
             }
@@ -818,19 +830,20 @@ if (
                     "about", "حول", "version", "license", "qpc", "font"
                 )
             ) {
-            SectionTitle(
-                tr("About", "حول التطبيق")
-            )
-
-            Text(
-                stringResource(R.string.about_db_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
+            SettingsGroup(
+                title = tr("About Mawrid", "حول مَوْرِد"),
+                subtitle = tr(
+                    "Text integrity and pack notes",
+                    "سلامة النص وملاحظات الحزم"
+                )
+            ) {
+                Text(
+                    stringResource(R.string.about_db_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
             } // end about search section
         }
     }
