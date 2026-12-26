@@ -393,6 +393,15 @@ fun SettingsScreen(
             val showHub = openCategory == null && !searching
 
             if (showHub) {
+                Text(
+                    tr(
+                        "Choose a group — or search above",
+                        "اختر مجموعة — أو ابحث في الأعلى"
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 8.dp, top = 4.dp)
+                )
                 SettingsHubCard(
                     title = tr("Reading & appearance", "القراءة والمظهر"),
                     subtitle = tr(
