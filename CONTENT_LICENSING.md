@@ -1,9 +1,12 @@
 # Optional study content
 
-Translations, tafsir, and word-by-word glosses (including transliteration) are **offered and downloadable**.
+Translations, tafsir, and word-by-word glosses are downloadable from Settings → Study content.
 
-Licence labels are stored on each catalogue row when the source provides one. `ContentLicensePolicy` only recognises common open-licence strings. It does **not** hide editions and it does **not** block downloads.
+Licence strings from upstream catalogues are stored when present. They do not block downloads.
+A redistribution review is still outstanding for study text, audio, QPC fonts, and `quran_hafs.db`.
 
-Audio recitations stay available (everyayah.com per ayah, Quran.com chapter audio).
+## Launcher icon
 
-A proper redistribution review is still outstanding for translations, tafsir, transliteration, audio, QPC fonts, and `quran_hafs.db`. Do not describe any of those as cleared.
+API 26+ uses `mipmap-anydpi-v26/ic_launcher.xml` → `drawable/ic_launcher_foreground.png`.
+Density `mipmap-*/ic_launcher.png` files are the pre-26 fallback. Replace both when changing the icon.
+After installing a new APK, clear the launcher cache or reinstall if the old icon is still shown.

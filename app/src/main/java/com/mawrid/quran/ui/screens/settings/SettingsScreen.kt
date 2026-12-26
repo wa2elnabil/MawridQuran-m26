@@ -61,6 +61,13 @@ import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
 import kotlinx.coroutines.launch
 
+private enum class SettingsCategory {
+    READING,
+    STUDY,
+    GOAL,
+    ABOUT
+}
+
 private const val WORK_WORDS = "res_words"
 private const val CATALOGUE_PREVIEW_COUNT = 6
 
@@ -78,13 +85,10 @@ private fun settingsSectionVisible(
 }
 
 /**
- * Settings, grouped for humans:
- * 1. Language, theme, chrome, reading mode, page fonts, tajweed
- * 2. Daily goal
- * 3. Translations, tafsir, word meanings and transliteration
- * 4. About
- *
- * Search filters sections by keyword (Arabic and English).
+ * Settings hub: four categories, not one endless list.
+ * Reading · Study · Goal · About
+ * Search still filters across categories when the query is non-empty.
+ * LayoutDirection follows the app language (RTL Arabic / LTR English).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,6 +148,9 @@ fun SettingsScreen(
 
     var showAllTranslations by remember { mutableStateOf(false) }
     var showAllTafsirs by remember { mutableStateOf(false) }
+
+    /** null = category hub; otherwise one focused panel. */
+    var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
     val catalogueFallbackError = tr(
         "Unable to load the resource catalogue.",
         "تعذّر تحميل فهرس المحتوى."
@@ -320,8 +327,54 @@ fun SettingsScreen(
 
             Gap()
 
-            // 1) Look & reading behaviour first
+            val searching = settingsQuery.trim().isNotEmpty()
+            val showHub = openCategory == null && !searching
+
+            if (showHub) {
+                SettingsHubCard(
+                    title = tr("Reading & appearance", "القراءة والمظهر"),
+                    subtitle = tr(
+                        "Language, theme, mushaf, tajweed, toolbar",
+                        "اللغة، السمة، المصحف، التجويد، الشريط"
+                    ),
+                    onClick = { openCategory = SettingsCategory.READING }
+                )
+                SettingsHubCard(
+                    title = tr("Study content", "مواد الدراسة"),
+                    subtitle = tr(
+                        "Translations, tafsir, word meanings",
+                        "الترجمات، التفسير، معاني الكلمات"
+                    ),
+                    onClick = { openCategory = SettingsCategory.STUDY }
+                )
+                SettingsHubCard(
+                    title = tr("Daily goal", "الهدف اليومي"),
+                    subtitle = tr(
+                        "Reading goal and progress",
+                        "هدف القراءة والتقدّم"
+                    ),
+                    onClick = { openCategory = SettingsCategory.GOAL }
+                )
+                SettingsHubCard(
+                    title = tr("About", "حول التطبيق"),
+                    subtitle = tr(
+                        "Database and pack notes",
+                        "ملاحظات قاعدة البيانات والحزم"
+                    ),
+                    onClick = { openCategory = SettingsCategory.ABOUT }
+                )
+            }
+
+            if (openCategory != null && !searching) {
+                TextButtonRow(
+                    text = tr("← All settings", "← كل الإعدادات"),
+                    onClick = { openCategory = null }
+                )
+            }
+
+            // Reading & appearance
             if (
+                (openCategory == SettingsCategory.READING || searching) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "theme", "language", "appearance", "tajweed",
@@ -340,8 +393,9 @@ fun SettingsScreen(
                 Gap()
             }
 
-            // 2) Daily reading goal
+            // Daily goal
             if (
+                (openCategory == SettingsCategory.GOAL || searching) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "goal", "reading", "هدف", "قراءة", "daily", "streak"
@@ -354,6 +408,7 @@ fun SettingsScreen(
             }
 
             if (
+                (openCategory == SettingsCategory.STUDY || settingsQuery.trim().isNotEmpty()) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "translation", "ترجمة", "translate"
@@ -637,6 +692,7 @@ fun SettingsScreen(
             Gap()
 
             if (
+                (openCategory == SettingsCategory.STUDY || settingsQuery.trim().isNotEmpty()) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "tafsir", "تفسير", "commentary"
@@ -735,6 +791,7 @@ fun SettingsScreen(
             Gap()
 
             if (
+                (openCategory == SettingsCategory.STUDY || settingsQuery.trim().isNotEmpty()) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "word", "words", "معنى", "كلمات", "transliteration", "نقل"
@@ -775,6 +832,7 @@ fun SettingsScreen(
             Gap()
 
             if (
+                (openCategory == SettingsCategory.ABOUT || settingsQuery.trim().isNotEmpty()) &&
                 settingsSectionVisible(
                     settingsQuery,
                     "about", "حول", "version", "license", "qpc", "font"
