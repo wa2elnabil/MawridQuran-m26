@@ -1,5 +1,15 @@
 package com.mawrid.quran.ui.screens.settings
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.work.WorkManager
+import com.mawrid.quran.ui.components.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -155,5 +165,121 @@ internal fun SettingsHubCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+
+/**
+ * One catalogue row: select, favourite, per-edition download with live WorkManager progress.
+ */
+@Composable
+internal fun StudyEditionRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    favorite: Boolean,
+    downloadedSurahs: Int,
+    uniqueWorkName: String,
+    onSelect: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val wm = remember(ctx) { WorkManager.getInstance(ctx) }
+    val workInfos by wm.getWorkInfosForUniqueWorkFlow(uniqueWorkName)
+        .collectAsState(initial = emptyList())
+    val info = workInfos.firstOrNull()
+    val running = isRunning(info)
+    val done = info?.progress?.getInt(ResourceDownloadWorker.KEY_DONE, 0) ?: 0
+    val total = info?.progress?.getInt(ResourceDownloadWorker.KEY_TOTAL, 114) ?: 114
+    val complete = downloadedSurahs >= 114
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = selected, onClick = onSelect)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onSelect)
+                    .padding(vertical = 4.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.bodyMedium)
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    when {
+                        complete -> tr("Downloaded · 114/114", "منزّل · ١١٤/١١٤")
+                        downloadedSurahs > 0 -> tr(
+                            "Partial · $downloadedSurahs/114",
+                            "جزئي · $downloadedSurahs/١١٤"
+                        )
+                        else -> tr("Not downloaded", "غير منزّل")
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (complete) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                if (favorite) "★" else "☆",
+                modifier = Modifier
+                    .clickable(onClick = onToggleFavorite)
+                    .padding(8.dp),
+                color = if (favorite) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (running) {
+            val fraction = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+            LinearProgressIndicator(
+                progress = fraction,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 48.dp, end = 8.dp, bottom = 4.dp)
+            )
+            Text(
+                tr("Downloading $done / $total", "جاري التنزيل $done / $total"),
+                modifier = Modifier.padding(start = 48.dp, bottom = 4.dp),
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+
+        Row(
+            modifier = Modifier.padding(start = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = onDownload,
+                enabled = !running && !complete
+            ) {
+                Text(
+                    if (downloadedSurahs > 0 && !complete) tr("Resume", "استئناف")
+                    else tr("Download", "تنزيل")
+                )
+            }
+            if (downloadedSurahs > 0) {
+                OutlinedButton(
+                    onClick = onDelete,
+                    enabled = !running
+                ) {
+                    Text(tr("Delete", "حذف"))
+                }
+            }
+        }
+        HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
     }
 }

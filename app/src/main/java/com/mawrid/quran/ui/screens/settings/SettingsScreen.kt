@@ -148,6 +148,8 @@ fun SettingsScreen(
 
     var showAllTranslations by remember { mutableStateOf(false) }
     var showAllTafsirs by remember { mutableStateOf(false) }
+    var transCounts by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }
+    var tafsirCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
     /** null = category hub; otherwise one focused panel. */
     var openCategory by remember { mutableStateOf<SettingsCategory?>(null) }
@@ -198,13 +200,24 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(wordsWork, transWork, tafsirWork, translationId, selectedTafsirId) {
+    LaunchedEffect(wordsWork, transWork, tafsirWork, translationId, selectedTafsirId, translations, tafsirs) {
         wordSurahs = repository.wordSurahCount()
         transSurahs = repository.translationSurahCount(translationId)
         tafsirSurahs = selectedTafsirId
             ?.takeIf { it.isNotBlank() }
             ?.let { repository.tafsirSurahCount(it) }
             ?: 0
+        val tMap = mutableMapOf<Int, Int>()
+        for (r in translations) {
+            val id = r.translationId ?: continue
+            tMap[id] = repository.translationSurahCount(id)
+        }
+        transCounts = tMap
+        val fMap = mutableMapOf<String, Int>()
+        for (r in tafsirs) {
+            fMap[r.id] = repository.tafsirSurahCount(r.id)
+        }
+        tafsirCounts = fMap
     }
 
     fun enqueue(
@@ -523,90 +536,41 @@ fun SettingsScreen(
                 val id = resource.translationId ?: return@forEach
                 val selected = translationId == id
                 val favorite = id in favoriteTranslationIds
-
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = {
-                                scope.launch {
-                                    prefsStore.setTranslationId(id)
-                                }
-                            }
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable {
-                                    scope.launch {
-                                        prefsStore.setTranslationId(id)
-                                    }
-                                }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Text(
-                                resource.name,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-
-                            Text(
-                                buildString {
-                                    append(resource.language)
-                                    resource.author?.let {
-                                        append(" • ")
-                                        append(it)
-                                    }
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            if (selected) {
-                                Text(
-                                    tr("Currently selected", "محدد حاليًا"),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-
-                        Text(
-                            if (favorite) "★" else "☆",
-                            modifier = Modifier
-                                .clickable {
-                                    scope.launch {
-                                        prefsStore.toggleFavoriteTranslation(id)
-                                    }
-                                }
-                                .padding(12.dp),
-                            color = if (favorite) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-
-                    resource.attribution
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { attribution ->
-                            Text(
-                                attribution,
-                                modifier = Modifier.padding(
-                                    start = 56.dp,
-                                    bottom = 6.dp
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                    HorizontalDivider()
+                val subtitle = buildString {
+                    append(resource.language)
+                    resource.author?.let { append(" · "); append(it) }
                 }
+                StudyEditionRow(
+                    title = resource.name,
+                    subtitle = subtitle,
+                    selected = selected,
+                    favorite = favorite,
+                    downloadedSurahs = transCounts[id] ?: 0,
+                    uniqueWorkName = workTrans(id),
+                    onSelect = {
+                        scope.launch {
+                            prefsStore.setTranslationId(id)
+                            prefsStore.setTranslationOn(true)
+                        }
+                    },
+                    onToggleFavorite = {
+                        scope.launch { prefsStore.toggleFavoriteTranslation(id) }
+                    },
+                    onDownload = {
+                        enqueue(
+                            workTrans(id),
+                            ResourceDownloadWorker.KIND_TRANSLATION,
+                            id
+                        )
+                    },
+                    onDelete = {
+                        scope.launch {
+                            repository.clearTranslation(id)
+                            transCounts = transCounts + (id to 0)
+                            if (translationId == id) transSurahs = 0
+                        }
+                    }
+                )
             }
 
             if (translations.size > CATALOGUE_PREVIEW_COUNT) {
@@ -625,66 +589,15 @@ fun SettingsScreen(
                 )
             }
 
-            selectedTranslation?.let { resource ->
+            if (selectedTranslation == null && translationId > 0) {
                 Text(
-                    "${tr("Selected translation", "الترجمة المحددة")}: ${resource.name}",
-                    style = MaterialTheme.typography.bodySmall
+                    tr(
+                        "Saved translation is not in the catalogue. Pick another edition.",
+                        "الترجمة المحفوظة ليست في الفهرس. اختر إصدارًا آخر."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
-            } ?: Text(
-                tr(
-                    "The currently saved translation is not present in the downloaded catalogue. Choose another edition to download it.",
-                    "الترجمة المحفوظة حاليًا غير موجودة في الفهرس. اختر إصدارًا آخر لتنزيله."
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-
-            Text(
-                tr("Offline translation data", "بيانات الترجمة دون اتصال"),
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Text(
-                "${tr("Downloaded surahs", "السور المنزّلة")}: $transSurahs / 114",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            val translationInfo = transWork.firstOrNull()
-            WorkProgress(translationInfo)
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        enqueue(
-                            workTrans(translationId),
-                            ResourceDownloadWorker.KIND_TRANSLATION,
-                            translationId
-                        )
-                    },
-                    enabled = selectedTranslation != null &&
-                        transSurahs < 114 &&
-                        !isRunning(translationInfo)
-                ) {
-                    Text(tr("Download", "تنزيل"))
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            repository.clearTranslation(translationId)
-                            transSurahs = 0
-                        }
-                    },
-                    enabled = transSurahs > 0
-                ) {
-                    Text(tr("Delete downloaded data", "حذف البيانات المنزّلة"))
-                }
             }
 
             } // end translation search section
@@ -716,43 +629,34 @@ fun SettingsScreen(
             visibleTafsirs.forEach { resource ->
                 val selected = selectedTafsirId == resource.id
                 val favorite = resource.id in favoriteTafsirIds
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = { scope.launch { prefsStore.setSelectedTafsirId(resource.id) } }
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { scope.launch { prefsStore.setSelectedTafsirId(resource.id) } }
-                                .padding(vertical = 8.dp)
-                        ) {
-                            Text(resource.name)
-                            Text(
-                                buildString {
-                                    append(resource.language)
-                                    resource.author?.let { append(" • "); append(it) }
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            if (favorite) "★" else "☆",
-                            modifier = Modifier
-                                .clickable { scope.launch { prefsStore.toggleFavoriteTafsir(resource.id) } }
-                                .padding(12.dp),
-                            color = if (favorite) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    HorizontalDivider()
+                val subtitle = buildString {
+                    append(resource.language)
+                    resource.author?.let { append(" · "); append(it) }
                 }
+                StudyEditionRow(
+                    title = resource.name,
+                    subtitle = subtitle,
+                    selected = selected,
+                    favorite = favorite,
+                    downloadedSurahs = tafsirCounts[resource.id] ?: 0,
+                    uniqueWorkName = workTafsir(resource.id),
+                    onSelect = {
+                        scope.launch { prefsStore.setSelectedTafsirId(resource.id) }
+                    },
+                    onToggleFavorite = {
+                        scope.launch { prefsStore.toggleFavoriteTafsir(resource.id) }
+                    },
+                    onDownload = { enqueueTafsir(resource.id) },
+                    onDelete = {
+                        scope.launch {
+                            repository.clearTafsir(resource.id)
+                            tafsirCounts = tafsirCounts + (resource.id to 0)
+                            if (selectedTafsirId == resource.id) tafsirSurahs = 0
+                        }
+                    }
+                )
             }
+
             if (tafsirs.size > CATALOGUE_PREVIEW_COUNT) {
                 TextButtonRow(
                     text = if (showAllTafsirs) {
@@ -763,30 +667,7 @@ fun SettingsScreen(
                     onClick = { showAllTafsirs = !showAllTafsirs }
                 )
             }
-            if (selectedTafsir != null) {
-                Text(
-                    "${tr("Downloaded surahs", "السور المنزّلة")}: $tafsirSurahs / 114",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                val tafsirInfo = tafsirWork.firstOrNull()
-                WorkProgress(tafsirInfo)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { enqueueTafsir(selectedTafsir.id) },
-                        enabled = tafsirSurahs < 114 && !isRunning(tafsirInfo)
-                    ) { Text(tr("Download", "تنزيل")) }
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                repository.clearTafsir(selectedTafsir.id)
-                                tafsirSurahs = 0
-                            }
-                        },
-                        enabled = tafsirSurahs > 0
-                    ) { Text(tr("Delete downloaded data", "حذف البيانات المنزّلة")) }
-                }
-            }
-            }
+            } // end tafsir section
 
             Gap()
 
