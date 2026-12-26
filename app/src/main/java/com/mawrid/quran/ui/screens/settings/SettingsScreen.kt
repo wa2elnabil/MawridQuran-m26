@@ -27,6 +27,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -96,6 +97,7 @@ fun SettingsScreen(
     prefsStore: UserPrefsStore,
     repository: QuranRepository,
     madinahPack: MadinahPack,
+    onOpenDownloads: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -293,17 +295,36 @@ fun SettingsScreen(
         orderedTafsirs.take(CATALOGUE_PREVIEW_COUNT)
     }
 
+
+    // Back is layered: clear search → leave category → leave Settings.
+    fun navigateBack() {
+        when {
+            settingsQuery.isNotBlank() -> settingsQuery = ""
+            openCategory != null -> openCategory = null
+            else -> onBack()
+        }
+    }
+    BackHandler { navigateBack() }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(R.string.settings))
+                    Text(
+                        when (openCategory) {
+                            SettingsCategory.READING -> tr("Reading & display", "القراءة والعرض")
+                            SettingsCategory.STUDY -> tr("Study content", "مواد الدراسة")
+                            SettingsCategory.GOAL -> tr("Daily goal", "الهدف اليومي")
+                            SettingsCategory.ABOUT -> tr("About", "حول التطبيق")
+                            null -> stringResource(R.string.settings)
+                        }
+                    )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { navigateBack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null
+                            contentDescription = tr("Back", "رجوع")
                         )
                     }
                 }
@@ -359,6 +380,14 @@ fun SettingsScreen(
                         "الترجمات، التفسير، معاني الكلمات"
                     ),
                     onClick = { openCategory = SettingsCategory.STUDY }
+                )
+                SettingsHubCard(
+                    title = tr("Audio downloads", "تنزيلات الصوت"),
+                    subtitle = tr(
+                        "Reciters, surahs, and offline audio",
+                        "القراء والسور والصوت دون اتصال"
+                    ),
+                    onClick = onOpenDownloads
                 )
                 SettingsHubCard(
                     title = tr("Daily goal", "الهدف اليومي"),

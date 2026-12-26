@@ -340,10 +340,10 @@ fun HomeScreen(
 
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
-                            title = tr("Offline library", "المكتبة دون اتصال"),
+                            title = tr("Audio downloads", "تنزيلات الصوت"),
                             subtitle = tr(
-                                "Translations and tafsir",
-                                "الترجمات والتفسير"
+                                "Reciters and offline surahs",
+                                "القراء والسور دون اتصال"
                             ),
                             icon = {
                                 Icon(
