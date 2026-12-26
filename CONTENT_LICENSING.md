@@ -1,3 +1,7 @@
+# Content licensing (working notes)
+
+**Policy for assistants:** do not delete study or audio catalogue entries unless the owner explicitly orders it. Prefer documenting uncertain rights over stripping features during development.
+
 # Optional study content
 
 Translations, tafsir, and word-by-word glosses are downloadable from Settings → Study content.

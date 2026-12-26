@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mawrid.quran.ui.theme.MawridDimens
 import androidx.work.WorkInfo
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
 
@@ -150,15 +151,21 @@ internal fun SettingsHubCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = MawridDimens.tightGap)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
+        ),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(MawridDimens.cardRadius)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = MawridDimens.screenGutter,
+                vertical = 14.dp
+            )
+        ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(MawridDimens.tightGap))
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -183,7 +190,8 @@ internal fun StudyEditionRow(
     onSelect: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownload: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onCancel: (() -> Unit)? = null
 ) {
     val ctx = LocalContext.current
     val wm = remember(ctx) { WorkManager.getInstance(ctx) }
@@ -262,14 +270,20 @@ internal fun StudyEditionRow(
             modifier = Modifier.padding(start = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(
-                onClick = onDownload,
-                enabled = !running && !complete
-            ) {
-                Text(
-                    if (downloadedSurahs > 0 && !complete) tr("Resume", "استئناف")
-                    else tr("Download", "تنزيل")
-                )
+            if (running && onCancel != null) {
+                OutlinedButton(onClick = onCancel) {
+                    Text(tr("Cancel", "إلغاء"))
+                }
+            } else {
+                Button(
+                    onClick = onDownload,
+                    enabled = !running && !complete
+                ) {
+                    Text(
+                        if (downloadedSurahs > 0 && !complete) tr("Resume", "استئناف")
+                        else tr("Download", "تنزيل")
+                    )
+                }
             }
             if (downloadedSurahs > 0) {
                 OutlinedButton(

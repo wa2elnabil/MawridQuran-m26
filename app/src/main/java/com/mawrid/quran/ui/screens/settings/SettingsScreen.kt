@@ -150,6 +150,7 @@ fun SettingsScreen(
 
     var showAllTranslations by remember { mutableStateOf(false) }
     var showAllTafsirs by remember { mutableStateOf(false) }
+    var studyFilter by remember { mutableStateOf("") }
     var transCounts by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }
     var tafsirCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
@@ -274,10 +275,21 @@ fun SettingsScreen(
             .thenBy { it.name }
     )
 
-    val visibleTranslations = if (showAllTranslations) {
-        orderedTranslations
+    val filteredTranslations = orderedTranslations.filter { r ->
+        val q = studyFilter.trim()
+        if (q.isEmpty()) {
+            true
+        } else {
+            val hay = listOfNotNull(r.name, r.language, r.author, r.attribution)
+                .joinToString(" ")
+                .lowercase()
+            q.lowercase() in hay
+        }
+    }
+    val visibleTranslations = if (showAllTranslations || studyFilter.isNotBlank()) {
+        filteredTranslations
     } else {
-        orderedTranslations.take(CATALOGUE_PREVIEW_COUNT)
+        filteredTranslations.take(CATALOGUE_PREVIEW_COUNT)
     }
 
     val orderedTafsirs = tafsirs.sortedWith(
@@ -289,18 +301,34 @@ fun SettingsScreen(
             }
         }.thenBy { it.language }.thenBy { it.name }
     )
-    val visibleTafsirs = if (showAllTafsirs) {
-        orderedTafsirs
-    } else {
-        orderedTafsirs.take(CATALOGUE_PREVIEW_COUNT)
+    val filteredTafsirs = orderedTafsirs.filter { r ->
+        val q = studyFilter.trim()
+        if (q.isEmpty()) {
+            true
+        } else {
+            val hay = listOfNotNull(r.name, r.language, r.author, r.attribution)
+                .joinToString(" ")
+                .lowercase()
+            q.lowercase() in hay
+        }
     }
+    val visibleTafsirs = if (showAllTafsirs || studyFilter.isNotBlank()) {
+        filteredTafsirs
+    } else {
+        filteredTafsirs.take(CATALOGUE_PREVIEW_COUNT)
+    }
+
 
 
     // Back is layered: clear search → leave category → leave Settings.
     fun navigateBack() {
         when {
             settingsQuery.isNotBlank() -> settingsQuery = ""
-            openCategory != null -> openCategory = null
+            studyFilter.isNotBlank() && openCategory == SettingsCategory.STUDY -> studyFilter = ""
+            openCategory != null -> {
+                studyFilter = ""
+                openCategory = null
+            }
             else -> onBack()
         }
     }
@@ -449,7 +477,23 @@ fun SettingsScreen(
                 Gap()
             }
 
-            if (
+                        if (openCategory == SettingsCategory.STUDY && settingsQuery.isBlank()) {
+                OutlinedTextField(
+                    value = studyFilter,
+                    onValueChange = { studyFilter = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text(tr("Filter editions", "تصفية الإصدارات"))
+                    },
+                    placeholder = {
+                        Text(tr("Name, language, or author", "الاسم أو اللغة أو المؤلف"))
+                    }
+                )
+                Gap()
+            }
+
+if (
                 (openCategory == SettingsCategory.STUDY || settingsQuery.trim().isNotEmpty()) &&
                 settingsSectionVisible(
                     settingsQuery,
@@ -598,6 +642,9 @@ fun SettingsScreen(
                             transCounts = transCounts + (id to 0)
                             if (translationId == id) transSurahs = 0
                         }
+                    },
+                    onCancel = {
+                        wm.cancelUniqueWork(workTrans(id))
                     }
                 )
             }
@@ -682,6 +729,9 @@ fun SettingsScreen(
                             tafsirCounts = tafsirCounts + (resource.id to 0)
                             if (selectedTafsirId == resource.id) tafsirSurahs = 0
                         }
+                    },
+                    onCancel = {
+                        wm.cancelUniqueWork(workTafsir(resource.id))
                     }
                 )
             }
@@ -723,10 +773,21 @@ fun SettingsScreen(
             val wordsInfo = wordsWork.firstOrNull()
             WorkProgress(wordsInfo)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { enqueue(WORK_WORDS, ResourceDownloadWorker.KIND_WORDS) },
-                    enabled = wordSurahs < 114 && !isRunning(wordsInfo)
-                ) { Text(tr("Download", "تنزيل")) }
+                if (isRunning(wordsInfo)) {
+                    OutlinedButton(
+                        onClick = { wm.cancelUniqueWork(WORK_WORDS) }
+                    ) { Text(tr("Cancel", "إلغاء")) }
+                } else {
+                    Button(
+                        onClick = { enqueue(WORK_WORDS, ResourceDownloadWorker.KIND_WORDS) },
+                        enabled = wordSurahs < 114
+                    ) {
+                        Text(
+                            if (wordSurahs > 0 && wordSurahs < 114) tr("Resume", "استئناف")
+                            else tr("Download", "تنزيل")
+                        )
+                    }
+                }
                 OutlinedButton(
                     onClick = {
                         scope.launch {
@@ -734,8 +795,8 @@ fun SettingsScreen(
                             wordSurahs = 0
                         }
                     },
-                    enabled = wordSurahs > 0
-                ) { Text(tr("Delete downloaded data", "حذف البيانات المنزّلة")) }
+                    enabled = wordSurahs > 0 && !isRunning(wordsInfo)
+                ) { Text(tr("Delete", "حذف")) }
             }
             }
 

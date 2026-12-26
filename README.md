@@ -1,5 +1,8 @@
 # Mawrid Quran
 
+Collaborators: read **[AGENTS.md](AGENTS.md)** (priority order, mushaf constraints, content catalogue rules, branding).
+
+
 Offline-first Android Quran reader and recitation player.
 
 - **Package:** `com.mawrid.quran`
