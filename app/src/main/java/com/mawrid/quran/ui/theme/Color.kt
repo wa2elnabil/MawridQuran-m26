@@ -41,17 +41,18 @@ val WhiteError = Color(0xFFBA1A1A)
 // Sepia
 // -----------------------------------------------------------------------------
 
-val SepiaBg = Color(0xFFF4ECD8)
-val SepiaSurface = Color(0xFFFAF6EB)
-val SepiaPrimary = Color(0xFF5D4037)
-val SepiaOnPrimary = Color(0xFFFFF8E1)
-val SepiaSecondary = Color(0xFF8D6E63)
-val SepiaHighlight = Color(0x33A1887F)
+// Darker parchment sepia — default reading theme.
+val SepiaBg = Color(0xFFE8D9B8)
+val SepiaSurface = Color(0xFFF0E4C8)
+val SepiaPrimary = Color(0xFF4A2F24)
+val SepiaOnPrimary = Color(0xFFFFF3E0)
+val SepiaSecondary = Color(0xFF6D4C41)
+val SepiaHighlight = Color(0x446D4C41)
 
-val SepiaSurfaceVariant = Color(0xFFE9DFC9)
-val SepiaOnSurface = Color(0xFF332820)
-val SepiaOnSurfaceVariant = Color(0xFF655548)
-val SepiaOutline = Color(0xFF827363)
+val SepiaSurfaceVariant = Color(0xFFDCCDB0)
+val SepiaOnSurface = Color(0xFF2A1C14)
+val SepiaOnSurfaceVariant = Color(0xFF5A4638)
+val SepiaOutline = Color(0xFF6F5B4A)
 val SepiaError = Color(0xFFBA1A1A)
 
 // -----------------------------------------------------------------------------

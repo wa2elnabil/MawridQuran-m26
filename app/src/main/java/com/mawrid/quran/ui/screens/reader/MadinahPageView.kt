@@ -42,6 +42,9 @@ import com.mawrid.quran.data.mushaf.QpcFontPalette
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.ui.components.SurahBanner
+import com.mawrid.quran.ui.theme.mushafOrnamentPalette
+import com.mawrid.quran.ui.components.MushafPageFrame
+import com.mawrid.quran.ui.components.BasmalaOrnament
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -308,16 +311,23 @@ private fun GlyphPage(
     val slotCount = 15
     val isOpening = pack.page <= 2
 
+    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
+
+    MushafPageFrame(
+        palette = ornamentPalette,
+        modifier = modifier.fillMaxSize()
+    ) {
     BoxWithConstraints(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .padding(vertical = 3.dp)
+            .padding(vertical = 6.dp, horizontal = 6.dp)
     ) {
         val hPx = with(density) { maxHeight.toPx() }
         val wPx = with(density) { maxWidth.toPx() }
 
         val slotPx = hPx / slotCount.toFloat()
 
+        // Keep text width budget; frame sits in outer padding only.
         val availableTextWidthPx =
             (wPx - with(density) { 8.dp.toPx() }).coerceAtLeast(1f)
 
@@ -446,22 +456,31 @@ private fun GlyphPage(
                                         pageTextPx * 0.78f
                                     ).coerceAtLeast(1f)
 
-                                    AndroidView(
-                                        factory = { ctx -> QpcLineView(ctx) },
-                                        update = { view ->
-                                            view.bind(
-                                                text = basmalaText,
-                                                face = basmalaTypeface,
-                                                textPx = basmalaTextPx,
-                                                scaleX = 1f,
-                                                color = foregroundArgb,
-                                                onTapOffset = null
-                                            )
-                                        },
+                                    BasmalaOrnament(
+                                        palette = ornamentPalette,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .wrapContentHeight(unbounded = true)
-                                    )
+                                            .height(
+                                                with(density) {
+                                                    (slotPx * 0.88f).toDp()
+                                                }
+                                            )
+                                    ) {
+                                        AndroidView(
+                                            factory = { ctx -> QpcLineView(ctx) },
+                                            update = { view ->
+                                                view.bind(
+                                                    text = basmalaText,
+                                                    face = basmalaTypeface,
+                                                    textPx = basmalaTextPx,
+                                                    scaleX = 1f,
+                                                    color = foregroundArgb,
+                                                    onTapOffset = null
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 } else {
                                     Text(
                                         text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
@@ -489,9 +508,8 @@ private fun GlyphPage(
 
                                 var pos = 0
 
-                                // First pass: marker typefaces + character ranges for taps.
-                                // Second pass: one continuous BackgroundColorSpan over the
-                                // playing ayah on this line (spaces included, markers excluded).
+                                // Marker typefaces + ranges. Ayah wash is drawn by QpcLineView
+                                // (not BackgroundColorSpan) to avoid COLR tashkeel fringe.
                                 var ayahHighlightStart = -1
                                 var ayahHighlightEnd = -1
 
@@ -527,20 +545,6 @@ private fun GlyphPage(
                                     pos = end + 1
                                 }
 
-                                if (
-                                    ayahHighlightStart >= 0 &&
-                                    ayahHighlightEnd > ayahHighlightStart
-                                ) {
-                                    spanned.setSpan(
-                                        android.text.style.BackgroundColorSpan(
-                                            highlightArgb
-                                        ),
-                                        ayahHighlightStart,
-                                        ayahHighlightEnd,
-                                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                    )
-                                }
-
                                 val onTap: (Int) -> Unit = { offset ->
                                     val words = line.words.filterNot {
                                         it.isMarker
@@ -574,7 +578,13 @@ private fun GlyphPage(
                                             textPx = pageTextPx,
                                             scaleX = 1f,
                                             color = foregroundArgb,
-                                            onTapOffset = onTap
+                                            onTapOffset = onTap,
+                                            highlightStart = ayahHighlightStart,
+                                            highlightEnd = ayahHighlightEnd,
+                                            highlightColor = if (
+                                                ayahHighlightStart >= 0 &&
+                                                    ayahHighlightEnd > ayahHighlightStart
+                                            ) highlightArgb else 0
                                         )
                                     },
                                     modifier = Modifier
@@ -588,5 +598,6 @@ private fun GlyphPage(
                 }
             }
         }
+    }
     }
 }

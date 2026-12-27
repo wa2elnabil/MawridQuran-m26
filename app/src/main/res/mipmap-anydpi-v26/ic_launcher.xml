@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      Foreground is a full-bleed floral mark. Negative inset avoids the adaptive
-      mask cropping it twice (bitmap padding + system mask).
+      Full-bleed floral foreground. Stronger negative inset so the system
+      adaptive mask does not crop the mark.
     -->
     <background android:drawable="@color/ic_launcher_background" />
     <foreground>
         <inset
             android:drawable="@drawable/ic_launcher_foreground"
-            android:inset="-16%" />
+            android:inset="-28%" />
     </foreground>
 </adaptive-icon>

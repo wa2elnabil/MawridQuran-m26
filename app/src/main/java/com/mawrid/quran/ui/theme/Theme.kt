@@ -67,12 +67,12 @@ private val ClassicWhiteScheme = lightColorScheme(
 private val SepiaScheme = lightColorScheme(
     primary = SepiaPrimary,
     onPrimary = SepiaOnPrimary,
-    primaryContainer = Color(0xFFEBD5C8),
+    primaryContainer = Color(0xFFD4B8A0),
     onPrimaryContainer = Color(0xFF2B160F),
 
     secondary = SepiaSecondary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEEDCCF),
+    secondaryContainer = Color(0xFFD8C4B0),
     onSecondaryContainer = Color(0xFF2C160F),
 
     background = SepiaBg,
@@ -84,7 +84,7 @@ private val SepiaScheme = lightColorScheme(
     onSurfaceVariant = SepiaOnSurfaceVariant,
 
     outline = SepiaOutline,
-    outlineVariant = Color(0xFFD1C3AD),
+    outlineVariant = Color(0xFFB8A68E),
 
     error = SepiaError,
     onError = Color.White,
@@ -193,7 +193,7 @@ fun highlightColorFor(theme: AppTheme): Color = when (theme) {
  */
 @Composable
 fun MawridQuranTheme(
-    appTheme: AppTheme = AppTheme.MADINAH_CREAM,
+    appTheme: AppTheme = AppTheme.SEPIA,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (appTheme) {

@@ -116,7 +116,7 @@ fun SettingsScreen(
     val language by prefsStore.language.collectAsState(initial = "ar")
 
     val theme by prefsStore.theme.collectAsState(
-        initial = AppTheme.MADINAH_CREAM
+        initial = AppTheme.SEPIA
     )
 
     val mode by prefsStore.readerMode.collectAsState(
