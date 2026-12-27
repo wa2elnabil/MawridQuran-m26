@@ -68,6 +68,8 @@ import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.OrnamentalDivider
+import com.mawrid.quran.ui.components.FloralBackdrop
+import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
@@ -195,6 +197,7 @@ fun HomeScreen(
             )
         }
     ) { innerPadding ->
+        FloralBackdrop(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -433,6 +436,8 @@ fun HomeScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
+        } // FloralBackdrop
+
     }
 
     if (showJump) {

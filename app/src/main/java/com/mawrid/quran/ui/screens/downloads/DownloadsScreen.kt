@@ -160,20 +160,68 @@ fun DownloadsScreen(
             item {
                 Text(tr("Download", "تنزيل"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    tr("A juz is downloaded as whole surahs, so partly-covered surahs come in full.", "يُنزَّل الجزء بسوره كاملة، فالسور التي يشملها جزئيًا تُنزَّل كاملة."),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    tr(
+                        "Download the whole Quran, any juz (1–30), or a single surah. A juz is stored as full surah files (edge surahs may span two juz).",
+                        "نزّل القرآن كاملًا أو أي جزء (١–٣٠) أو سورة. الجزء يُحفظ كسور كاملة (قد تمتد بعض السور على جزأين)."
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             item {
                 JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, paused.value, ::start, ::pause)
             }
             item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (1..30).forEach { j -> FilterChip(selected = juz == j, onClick = { juz = j }, label = { Text(num(j)) }) }
+                Text(
+                    tr("Choose a juz (1–30)", "اختر جزءًا (١–٣٠)"),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                )
+                Text(
+                    tr("Selected juz", "الجزء المحدد") + ": " + num(juz) +
+                        " · " + num(juzSurahs[juz].orEmpty().size) + " " + tr("surahs", "سور"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            item {
+                // Two rows of juz chips — all 30 always reachable without missing any.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (1..15).forEach { j ->
+                            FilterChip(
+                                selected = juz == j,
+                                onClick = { juz = j },
+                                label = { Text(num(j)) }
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (16..30).forEach { j ->
+                            FilterChip(
+                                selected = juz == j,
+                                onClick = { juz = j },
+                                label = { Text(num(j)) }
+                            )
+                        }
+                    }
                 }
             }
             item {
-                JobCard("${tr("Juz", "الجزء")} ${num(juz)}", jobs[1], infos, paused.value, ::start, ::pause)
+                JobCard(
+                    tr("Download juz", "تنزيل الجزء") + " " + num(juz),
+                    jobs[1],
+                    infos,
+                    paused.value,
+                    ::start,
+                    ::pause
+                )
             }
             item { Text(tr("Surahs", "السور"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             items(surahs, key = { it.id }) { s ->
