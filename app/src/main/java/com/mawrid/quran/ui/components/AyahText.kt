@@ -53,11 +53,20 @@ fun buildAyahText(
             if (c != Color.Unspecified) addStyle(SpanStyle(color = c), sp.start, sp.end)
         }
     }
-    // Full-ayah wash while this ayah is active in playback.
-    // continuous span over the whole Uthmani string — no per-word gaps.
+    // Faint full-ayah wash + darker active-word wash while playing.
     // Ayah number marker is appended after this range and stays unhighlighted.
     if (activeWord >= 0 && text.isNotEmpty()) {
-        addStyle(SpanStyle(background = highlight), 0, text.length)
+        val faint = highlight.copy(alpha = (highlight.alpha * 0.45f).coerceIn(0.12f, 0.28f))
+        addStyle(SpanStyle(background = faint), 0, text.length)
+        val toks = words.tokensOfWord(activeWord)
+        if (toks.isNotEmpty()) {
+            val from = words.tokenRanges[toks.first].first
+            val to = words.tokenRanges[toks.last].last + 1
+            if (from in 0 until text.length && to in 1..text.length && from < to) {
+                val dark = highlight.copy(alpha = (highlight.alpha * 1.35f).coerceIn(0.45f, 0.72f))
+                addStyle(SpanStyle(background = dark), from, to)
+            }
+        }
     }
     if (ayahNumber != null) {
         append("\u00A0")

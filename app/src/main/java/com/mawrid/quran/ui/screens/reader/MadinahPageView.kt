@@ -300,13 +300,13 @@ private fun GlyphPage(
         }
     }
 
-    // Continuous ayah wash (spaces included). Markers stay unhighlighted.
-    val highlightArgb = android.graphics.Color.argb(
-        72,
-        (activeColor.red * 255).toInt().coerceIn(0, 255),
-        (activeColor.green * 255).toInt().coerceIn(0, 255),
-        (activeColor.blue * 255).toInt().coerceIn(0, 255)
-    )
+    // Continuous ayah wash is faint; the active word uses a darker wash on top.
+    // Markers stay unhighlighted.
+    val r = (activeColor.red * 255).toInt().coerceIn(0, 255)
+    val g = (activeColor.green * 255).toInt().coerceIn(0, 255)
+    val b = (activeColor.blue * 255).toInt().coerceIn(0, 255)
+    val highlightArgb = android.graphics.Color.argb(32, r, g, b)       // faint ayah
+    val wordHighlightArgb = android.graphics.Color.argb(150, r, g, b)  // darker word
 
     val slotCount = 15
     val isOpening = pack.page <= 2
@@ -508,10 +508,12 @@ private fun GlyphPage(
 
                                 var pos = 0
 
-                                // Marker typefaces + ranges. Ayah wash is drawn by QpcLineView
+                                // Marker typefaces + ranges. Washes drawn by QpcLineView
                                 // (not BackgroundColorSpan) to avoid COLR tashkeel fringe.
                                 var ayahHighlightStart = -1
                                 var ayahHighlightEnd = -1
+                                var wordHighlightStart = -1
+                                var wordHighlightEnd = -1
 
                                 for (word in line.words) {
                                     val end = (
@@ -540,6 +542,14 @@ private fun GlyphPage(
                                             ayahHighlightStart = pos
                                         }
                                         ayahHighlightEnd = end
+                                        // activeWord0 is 0-based body word index for this ayah.
+                                        if (
+                                            activeWord0 >= 0 &&
+                                            word.word - 1 == activeWord0
+                                        ) {
+                                            wordHighlightStart = pos
+                                            wordHighlightEnd = end
+                                        }
                                     }
 
                                     pos = end + 1
@@ -584,7 +594,13 @@ private fun GlyphPage(
                                             highlightColor = if (
                                                 ayahHighlightStart >= 0 &&
                                                     ayahHighlightEnd > ayahHighlightStart
-                                            ) highlightArgb else 0
+                                            ) highlightArgb else 0,
+                                            wordHighlightStart = wordHighlightStart,
+                                            wordHighlightEnd = wordHighlightEnd,
+                                            wordHighlightColor = if (
+                                                wordHighlightStart >= 0 &&
+                                                    wordHighlightEnd > wordHighlightStart
+                                            ) wordHighlightArgb else 0
                                         )
                                     },
                                     modifier = Modifier

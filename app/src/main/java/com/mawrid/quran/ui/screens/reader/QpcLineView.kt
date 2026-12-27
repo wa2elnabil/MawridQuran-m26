@@ -17,9 +17,11 @@ import kotlin.math.ceil
 /**
  * One printed mushaf line, laid out once and drawn centred (no horizontal scroll).
  *
- * Ayah wash is a soft rectangle behind glyphs — not [android.text.style.BackgroundColorSpan] —
- * so COLR tashkeel next to waqf marks does not pick up rectangular fringe outlines.
- * Subpixel text flags are omitted for the same reason on colour fonts.
+ * Two soft washes (not BackgroundColorSpan — avoids COLR tashkeel fringe):
+ *  - **Ayah** range: faint continuous wash (spaces included)
+ *  - **Word** range: darker wash for the word currently recited
+ *
+ * Vertical insets keep washes inside this line slot.
  */
 class QpcLineView(context: Context) : View(context) {
 
@@ -32,9 +34,14 @@ class QpcLineView(context: Context) : View(context) {
     private var text: CharSequence = ""
     private var textLayout: Layout? = null
     private var onTapOffset: ((Int) -> Unit)? = null
-    private var highlightStart: Int = -1
-    private var highlightEnd: Int = -1
-    private var highlightColor: Int = 0
+
+    private var ayahStart: Int = -1
+    private var ayahEnd: Int = -1
+    private var ayahColor: Int = 0
+
+    private var wordStart: Int = -1
+    private var wordEnd: Int = -1
+    private var wordColor: Int = 0
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
@@ -53,13 +60,19 @@ class QpcLineView(context: Context) : View(context) {
         onTapOffset: ((Int) -> Unit)?,
         highlightStart: Int = -1,
         highlightEnd: Int = -1,
-        highlightColor: Int = 0
+        highlightColor: Int = 0,
+        wordHighlightStart: Int = -1,
+        wordHighlightEnd: Int = -1,
+        wordHighlightColor: Int = 0
     ) {
         this.text = text
         this.onTapOffset = onTapOffset
-        this.highlightStart = highlightStart
-        this.highlightEnd = highlightEnd
-        this.highlightColor = highlightColor
+        this.ayahStart = highlightStart
+        this.ayahEnd = highlightEnd
+        this.ayahColor = highlightColor
+        this.wordStart = wordHighlightStart
+        this.wordEnd = wordHighlightEnd
+        this.wordColor = wordHighlightColor
 
         contentDescription = text.toString()
 
@@ -106,30 +119,43 @@ class QpcLineView(context: Context) : View(context) {
         setMeasuredDimension(width, height)
     }
 
+    private fun drawWash(
+        canvas: Canvas,
+        layout: Layout,
+        start: Int,
+        end: Int,
+        color: Int,
+        verticalInsetPx: Float
+    ) {
+        if (start < 0 || end <= start || end > text.length || color == 0) return
+
+        highlightPaint.color = color
+        val x0 = layout.getPrimaryHorizontal(start)
+        val x1 = layout.getPrimaryHorizontal(end.coerceAtMost(text.length))
+        val leftX = minOf(x0, x1)
+        val rightX = maxOf(x0, x1)
+        val y0 = layout.getLineTop(0).toFloat() + verticalInsetPx
+        val y1 = layout.getLineBottom(0).toFloat() - verticalInsetPx
+        if (y1 <= y0 + 2f) return
+        val top = y0.coerceAtLeast(0f)
+        val bottom = y1.coerceAtMost(height.toFloat())
+        if (bottom <= top) return
+        highlightRect.set(leftX - 1.5f, top, rightX + 1.5f, bottom)
+        canvas.drawRoundRect(highlightRect, 5f, 5f, highlightPaint)
+    }
+
     override fun onDraw(canvas: Canvas) {
         val l = ensureLayout()
         val left = lineLeft(l)
         val top = (height - l.height) / 2f
 
         canvas.save()
+        canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         canvas.translate(left, top)
 
-        if (
-            highlightStart >= 0 &&
-            highlightEnd > highlightStart &&
-            highlightEnd <= text.length &&
-            highlightColor != 0
-        ) {
-            highlightPaint.color = highlightColor
-            val x0 = l.getPrimaryHorizontal(highlightStart)
-            val x1 = l.getPrimaryHorizontal(highlightEnd.coerceAtMost(text.length))
-            val leftX = minOf(x0, x1)
-            val rightX = maxOf(x0, x1)
-            val y0 = l.getLineTop(0).toFloat()
-            val y1 = l.getLineBottom(0).toFloat()
-            highlightRect.set(leftX - 2f, y0 + 1f, rightX + 2f, y1 - 1f)
-            canvas.drawRoundRect(highlightRect, 6f, 6f, highlightPaint)
-        }
+        // Faint continuous ayah wash, then darker active-word wash on top.
+        drawWash(canvas, l, ayahStart, ayahEnd, ayahColor, verticalInsetPx = 3.5f)
+        drawWash(canvas, l, wordStart, wordEnd, wordColor, verticalInsetPx = 2.5f)
 
         l.draw(canvas)
         canvas.restore()
@@ -156,11 +182,9 @@ class QpcLineView(context: Context) : View(context) {
                     )
                     performClick()
                 }
-
                 return true
             }
         }
-
         return true
     }
 

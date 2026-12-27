@@ -106,7 +106,7 @@ private fun buildUnicodeLine(
     line.leadingMarker?.let(::appendMarker)
 
     val highlightArgb = activeColor.copy(
-        alpha = 72f / 255f
+        alpha = 32f / 255f
     ).toArgb()
 
     for (ref in line.words) {

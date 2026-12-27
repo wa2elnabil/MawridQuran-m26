@@ -308,7 +308,7 @@ fun ReaderScreen(
         }
     }
 
-    val highlight = highlightColorFor(theme).copy(alpha = 0.55f)
+    val highlight = highlightColorFor(theme).copy(alpha = 0.28f)
 
     val tints = remember(bookmarks, flashKey, highlight) {
         HashMap<Int, Color>().also { result ->
