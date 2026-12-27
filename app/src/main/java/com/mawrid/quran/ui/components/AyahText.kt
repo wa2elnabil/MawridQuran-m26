@@ -55,7 +55,7 @@ fun buildAyahText(
     }
     // Faint full-ayah wash + darker active-word wash while playing.
     // Ayah number marker is appended after this range and stays unhighlighted.
-    if (activeWord >= 0 && text.isNotEmpty()) {
+    if (activeWord >= 0 && text.length > 0) {
         val faint = highlight.copy(alpha = (highlight.alpha * 0.45f).coerceIn(0.12f, 0.28f))
         addStyle(SpanStyle(background = faint), 0, text.length)
         val toks = words.tokensOfWord(activeWord)
