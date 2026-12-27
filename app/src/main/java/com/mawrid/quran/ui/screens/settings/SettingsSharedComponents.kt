@@ -1,5 +1,6 @@
 package com.mawrid.quran.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,8 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.OrnamentalDivider
+import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.MawridDimens
 
 @Composable
@@ -115,6 +118,7 @@ internal fun SettingsGroup(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(MawridDimens.cardRadius),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -125,21 +129,31 @@ internal fun SettingsGroup(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(GoldAntique.copy(alpha = 0.85f))
                 )
-            } else {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
+            OrnamentalDivider(muted = true)
             content()
         }
     }

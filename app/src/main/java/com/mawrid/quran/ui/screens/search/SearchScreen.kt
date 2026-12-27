@@ -1,5 +1,6 @@
 package com.mawrid.quran.ui.screens.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.MatchTier
 import com.mawrid.quran.data.search.SearchResult
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
@@ -179,7 +181,7 @@ fun SearchScreen(
                 }
                 if (directTarget != null) item {
                     val (s, a) = directTarget
-                    Card(Modifier.fillMaxWidth().clickable { onOpen(s, a) }) {
+                    Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth().clickable { onOpen(s, a) }) {
                         Text(
                             "${tr("Open", "افتح")} ${num(s)}:${num(a)} · " +
                                 (surahNames[s]?.let { if (ar) it.nameAr else it.nameEn } ?: ""),
@@ -189,7 +191,7 @@ fun SearchScreen(
                     }
                 }
                 items(surahMatches, key = { "s${it.id}" }) { s ->
-                    Card(Modifier.fillMaxWidth().clickable { onOpen(s.id, 1) }) {
+                    Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth().clickable { onOpen(s.id, 1) }) {
                         Row(Modifier.padding(14.dp)) {
                             Text(num(s.id), Modifier.padding(end = 12.dp), color = MaterialTheme.colorScheme.primary)
                             Text(if (ar) s.nameAr else s.nameEn, style = MaterialTheme.typography.titleMedium)
@@ -213,7 +215,7 @@ fun SearchScreen(
                             append(hit.indexed.text.substring(pos))
                         }
                     }
-                    Card(Modifier.fillMaxWidth().clickable { onOpen(a.surahId, a.ayahNumber) }) {
+                    Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth().clickable { onOpen(a.surahId, a.ayahNumber) }) {
                         Column(Modifier.padding(12.dp)) {
                             Text(
                                 "${surahNames[a.surahId]?.let { if (ar) it.nameAr else it.nameEn } ?: num(a.surahId)} ${num(a.surahId)}:${num(a.ayahNumber)} · ${tr("p.", "ص")} ${num(a.page)}",

@@ -8,12 +8,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Typography for application UI only.
+ * Typography for application UI only (Islamic chrome, not mushaf glyphs).
  *
- * Quran text typography is intentionally managed separately by
- * the Mushaf/QPC rendering and Quran text components.
- *
- * Sizes use sp so that Android font scaling remains available.
+ * Quran text typography is managed separately by Mushaf/QPC rendering.
+ * UI uses system fonts so Arabic and Latin both remain readable at scale.
  */
 val MawridTypography = Typography(
 

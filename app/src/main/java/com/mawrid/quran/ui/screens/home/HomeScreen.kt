@@ -3,6 +3,7 @@ package com.mawrid.quran.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,9 @@ import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
+import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
 
@@ -468,6 +471,7 @@ private fun DailyReadingProgressCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
@@ -604,6 +608,7 @@ private fun ContinueReadingCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 4.dp
         ),
@@ -739,6 +744,7 @@ private fun HomeActionCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
@@ -808,6 +814,7 @@ private fun SurahRow(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
@@ -820,7 +827,7 @@ private fun SurahRow(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(40.dp)
             ) {

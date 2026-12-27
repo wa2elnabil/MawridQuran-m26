@@ -11,7 +11,7 @@ import com.mawrid.quran.domain.model.AppTheme
 private val MadinahCreamScheme = lightColorScheme(
     primary = CreamPrimary,
     onPrimary = CreamOnPrimary,
-    primaryContainer = Color(0xFFD0E8DC),
+    primaryContainer = Color(0xFFD5EBE0),
     onPrimaryContainer = Color(0xFF002116),
 
     secondary = CreamSecondary,
@@ -39,13 +39,13 @@ private val MadinahCreamScheme = lightColorScheme(
 private val ClassicWhiteScheme = lightColorScheme(
     primary = WhitePrimary,
     onPrimary = WhiteOnPrimary,
-    primaryContainer = Color(0xFFD8E2FF),
-    onPrimaryContainer = Color(0xFF001A43),
+    primaryContainer = Color(0xFFD6EADF),
+    onPrimaryContainer = Color(0xFF002116),
 
     secondary = WhiteSecondary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE5EB),
-    onSecondaryContainer = Color(0xFF101F27),
+    secondaryContainer = Color(0xFFF0E6D4),
+    onSecondaryContainer = Color(0xFF2A1C10),
 
     background = WhiteBg,
     onBackground = WhiteOnSurface,
@@ -208,6 +208,7 @@ fun MawridQuranTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = MawridTypography,
+        shapes = MawridShapes,
         content = content
     )
 }

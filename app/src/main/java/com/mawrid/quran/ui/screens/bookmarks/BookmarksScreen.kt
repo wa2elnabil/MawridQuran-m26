@@ -1,5 +1,6 @@
 package com.mawrid.quran.ui.screens.bookmarks
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
@@ -371,6 +373,7 @@ fun BookmarksScreen(
                                     }
 
                                     Card(
+                                    border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(

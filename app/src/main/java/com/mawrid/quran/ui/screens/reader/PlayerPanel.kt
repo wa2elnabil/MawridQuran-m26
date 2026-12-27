@@ -35,7 +35,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
+import com.mawrid.quran.ui.theme.GoldAntique
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,8 +102,11 @@ fun PlayerPanel(
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp
+            tonalElevation = 4.dp,
+            shadowElevation = 6.dp,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.30f)),
+            color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.fillMaxWidth()) {
 

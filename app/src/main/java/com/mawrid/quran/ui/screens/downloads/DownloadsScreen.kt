@@ -1,5 +1,6 @@
 package com.mawrid.quran.ui.screens.downloads
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import kotlinx.coroutines.delay
@@ -180,7 +182,7 @@ fun DownloadsScreen(
                 val job = Job("s${s.id}", "s", listOf(s.id))
                 val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.state != WorkInfo.State.SUCCEEDED && it.state != WorkInfo.State.CANCELLED && it.state != WorkInfo.State.FAILED }
                 val inAggregate = running.any { w -> w.tags.contains("job_all") || w.tags.any { it.startsWith("job_juz") } }
-                Card(Modifier.fillMaxWidth()) {
+                Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(num(s.id), Modifier.width(34.dp), color = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)) {
@@ -231,7 +233,7 @@ private fun JobCard(
 ) {
     val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && (it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED) }
     val isPaused = paused.containsKey(job.key)
-    Card(Modifier.fillMaxWidth()) {
+    Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
             if (info != null) {
