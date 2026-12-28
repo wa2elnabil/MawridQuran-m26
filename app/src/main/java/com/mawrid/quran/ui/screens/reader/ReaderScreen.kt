@@ -96,7 +96,7 @@ fun ReaderScreen(
         initial = AppTheme.SEPIA
     )
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
-    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
     val pageFontsConsent by prefsStore.pageFontsConsent.collectAsState(initial = "ask")
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
     val follow by prefsStore.followAlong.collectAsState(initial = true)
@@ -385,7 +385,7 @@ fun ReaderScreen(
                 tajweedRepository = tajweedRepository,
                 madinahPack = madinahPack,
                 ornamentFonts = ornamentFonts,
-                pageFontOn = pageFontOn,
+                pageFontOn = pageFontOn && pageFontsConsent == "yes",
                 playback = playback,
                 playingKey = playingKey,
                 follow = follow,
