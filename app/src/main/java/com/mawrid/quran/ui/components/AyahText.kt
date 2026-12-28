@@ -59,7 +59,7 @@ fun buildAyahText(
         val faint = highlight.copy(alpha = (highlight.alpha * 0.45f).coerceIn(0.12f, 0.28f))
         addStyle(SpanStyle(background = faint), 0, text.length)
         val toks = words.tokensOfWord(activeWord)
-        if (toks.isNotEmpty()) {
+        if (!toks.isEmpty()) {
             val from = words.tokenRanges[toks.first].first
             val to = words.tokenRanges[toks.last].last + 1
             if (from in 0 until text.length && to in 1..text.length && from < to) {
