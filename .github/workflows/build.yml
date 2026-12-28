@@ -39,6 +39,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Prepare persistent debug signing key
+        id: signing
         env:
           MAWRID_DEBUG_KEYSTORE_BASE64: ${{ secrets.MAWRID_DEBUG_KEYSTORE_BASE64 }}
           MAWRID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEYSTORE_PASSWORD }}
@@ -46,16 +47,23 @@ jobs:
           MAWRID_DEBUG_KEY_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          missing=0
           for name in MAWRID_DEBUG_KEYSTORE_BASE64 MAWRID_DEBUG_KEYSTORE_PASSWORD MAWRID_DEBUG_KEY_ALIAS MAWRID_DEBUG_KEY_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
-              echo "::error::Missing GitHub Actions secret: $name"
-              exit 1
+              echo "::warning::Missing GitHub Actions secret: $name"
+              missing=1
             fi
           done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::This build uses the runner's temporary debug key and must not be treated as an install-over update."
+            exit 0
+          fi
           KEYSTORE_PATH="$RUNNER_TEMP/mawrid-debug.keystore"
           printf '%s' "$MAWRID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$MAWRID_DEBUG_KEYSTORE_PASSWORD" -alias "$MAWRID_DEBUG_KEY_ALIAS" >/dev/null
           echo "MAWRID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Build debug APKs
         env:
@@ -69,7 +77,7 @@ jobs:
         run: find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \;
 
       - name: Publish APKs to GitHub Release
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

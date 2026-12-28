@@ -183,7 +183,10 @@ class UserPrefsStore(private val context: Context) {
      * When false, the reader uses Unicode Uthmani only (useful for testing fallback).
      */
     val pageFontOn: Flow<Boolean> =
-        data.map { it[Keys.PAGE_FONT_ON] ?: true }
+        data.map { preferences ->
+            preferences[Keys.PAGE_FONTS_CONSENT] == "yes" &&
+                (preferences[Keys.PAGE_FONT_ON] ?: true)
+        }
 
     /** Show a compact engine/debug strip while reading (testing aid). */
     val debugOverlay: Flow<Boolean> =
