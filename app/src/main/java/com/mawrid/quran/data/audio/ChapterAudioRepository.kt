@@ -9,14 +9,15 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
 /**
  * Continuous-surah recordings with published ayah + word timings (Quran.com chapter recitations).
  *
- * Reciter resolution: the Quran.com reciter list is fetched once and each local [Reciter] is matched by
- * name and style. The result is cached; if a reciter cannot be matched (or the list was never reachable)
- * the app uses the per-ayah EveryAyah files for that reciter instead, so the wrong voice never plays.
+ * Timing JSON is stored locally with the chapter download. Playback checks this cache first,
+ * so a completed chapter package can play and WordSync can run without a network connection.
  */
 class ChapterAudioRepository(private val context: Context) {
 
@@ -46,14 +47,20 @@ class ChapterAudioRepository(private val context: Context) {
             val arr = JSONObject(body).getJSONArray("reciters")
             val e = prefs.edit()
             for (r in Reciter.ALL) {
-                if (r.qcKeywords.isEmpty()) { e.putInt("map_${r.id}", -1); continue }
+                if (r.qcKeywords.isEmpty()) {
+                    e.putInt("map_${r.id}", -1)
+                    continue
+                }
                 var found = -1
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     val style = o.optJSONObject("style")?.optString("name").orEmpty()
                     val text = (o.optString("name") + " " + style + " " + o.optString("relative_path") + " " +
                         o.optJSONObject("translated_name")?.optString("name").orEmpty()).lowercase()
-                    if (matches(r, text)) { found = o.getInt("id"); break }
+                    if (matches(r, text)) {
+                        found = o.getInt("id")
+                        break
+                    }
                 }
                 e.putInt("map_${r.id}", found)
             }
@@ -77,28 +84,84 @@ class ChapterAudioRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Returns only a structurally valid local timing package. A missing/corrupt cache is treated
+     * as unavailable, allowing an online refresh instead of trusting a broken JSON file.
+     */
     fun cachedTiming(reciterId: String, surah: Int): ChapterTiming? {
         val f = AudioStorage.timingFile(context, reciterId, surah)
-        if (!f.exists()) return null
-        return try { parseOwn(f.readText()) } catch (t: Throwable) { null }
+        if (!f.isFile || f.length() <= 10L) return null
+        return try {
+            parseOwn(f.readText()).takeIf(::isValidTiming)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Cached timing is invalid for $reciterId/$surah", t)
+            null
+        }
     }
 
-    /** Timing from cache, else from the network (and cached). Null = not available for this reciter/surah. */
+    /** Timing from cache, else from the network (and atomically cached). */
     suspend fun timing(reciter: Reciter, surah: Int): ChapterTiming? {
         cachedTiming(reciter.id, surah)?.let { return it }
         val qc = qcIdFor(reciter) ?: return null
         return withContext(Dispatchers.IO) {
-            val body = get("$API/chapter_recitations/$qc/$surah?segments=true") ?: return@withContext null
+            val body = get("$API/chapter_recitations/$qc/$surah?segments=true")
+                ?: return@withContext null
             try {
-                val t = parseApi(body, surah) ?: return@withContext null
-                val f = AudioStorage.timingFile(context, reciter.id, surah)
-                f.parentFile?.mkdirs()
-                f.writeText(toOwn(t))
-                t
+                val parsed = parseApi(body, surah) ?: return@withContext null
+                if (!isValidTiming(parsed)) return@withContext null
+
+                val file = AudioStorage.timingFile(context, reciter.id, surah)
+                file.parentFile?.mkdirs()
+                writeAtomically(file, toOwn(parsed))
+                parsed
             } catch (t: Throwable) {
-                Log.w(TAG, "timing parse failed", t)
+                Log.w(TAG, "timing parse/save failed", t)
                 null
             }
+        }
+    }
+
+    private fun isValidTiming(timing: ChapterTiming): Boolean {
+        if (!timing.audioUrl.startsWith("https://") && !timing.audioUrl.startsWith("http://")) return false
+        if (timing.ayahs.isEmpty()) return false
+
+        for (i in timing.ayahs.indices) {
+            val ayah = timing.ayahs[i]
+            if (ayah.ayah < 1 || ayah.fromMs < 0L || ayah.toMs <= ayah.fromMs) return false
+            if (i > 0) {
+                val previous = timing.ayahs[i - 1]
+                if (ayah.ayah <= previous.ayah || ayah.fromMs < previous.fromMs) return false
+            }
+
+            var previousWord = 0
+            var previousStart = -1L
+            for (word in ayah.words) {
+                if (word.word <= previousWord || word.startMs < previousStart) return false
+                if (word.startMs < ayah.fromMs - 50L || word.endMs <= word.startMs ||
+                    word.endMs > ayah.toMs + 200L
+                ) return false
+                previousWord = word.word
+                previousStart = word.startMs
+            }
+        }
+        return true
+    }
+
+    private fun writeAtomically(target: File, content: String) {
+        val temp = File(target.parentFile, target.name + ".tmp")
+        try {
+            FileOutputStream(temp).use { output ->
+                output.write(content.toByteArray(Charsets.UTF_8))
+                output.fd.sync()
+            }
+            if (target.exists() && !target.delete()) {
+                throw IllegalStateException("Could not replace timing cache")
+            }
+            if (!temp.renameTo(target)) {
+                throw IllegalStateException("Could not install timing cache")
+            }
+        } finally {
+            temp.delete()
         }
     }
 
@@ -129,8 +192,7 @@ class ChapterAudioRepository(private val context: Context) {
 
     /**
      * Segments are [wordPosition, startMs, endMs]; some payloads carry a leading extra field
-     * ([idx, wordPosition, startMs, endMs]). Anything that is not monotonic or outside the ayah is
-     * discarded so a bad payload can never produce wrong highlights.
+     * ([idx, wordPosition, startMs, endMs]). Anything non-monotonic or outside its ayah is rejected.
      */
     private fun parseSegments(arr: JSONArray?, from: Long, to: Long): List<WordSeg> {
         if (arr == null) return emptyList()
@@ -146,11 +208,15 @@ class ChapterAudioRepository(private val context: Context) {
             out.add(seg)
         }
         if (out.isEmpty()) return out
-        for (i in 1 until out.size) if (out[i].startMs < out[i - 1].startMs || out[i].word <= out[i - 1].word) return emptyList()
+        for (i in 1 until out.size) {
+            if (out[i].startMs < out[i - 1].startMs || out[i].word <= out[i - 1].word) return emptyList()
+        }
         // Segment times are file-absolute in chapter payloads; if they look ayah-relative, shift them.
-        val absolute = out.first().startMs >= from - 50 && out.last().endMs <= to + 200
-        return if (absolute) out else out.map { it.copy(startMs = it.startMs + from, endMs = it.endMs + from) }
-            .takeIf { l -> l.last().endMs <= to + 200 } ?: emptyList()
+        val absolute = out.first().startMs >= from - 50L && out.last().endMs <= to + 200L
+        return if (absolute) out else {
+            out.map { it.copy(startMs = it.startMs + from, endMs = it.endMs + from) }
+                .takeIf { segments -> segments.last().endMs <= to + 200L } ?: emptyList()
+        }
     }
 
     private fun toOwn(t: ChapterTiming): String {

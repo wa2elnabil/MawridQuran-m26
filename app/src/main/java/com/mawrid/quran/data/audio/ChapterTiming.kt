@@ -25,23 +25,43 @@ class ChapterTiming(val audioUrl: String, val ayahs: List<AyahTiming>) {
 
     /** Ayah being recited at an absolute file position. */
     fun ayahAt(posMs: Long): AyahTiming {
+        require(ayahs.isNotEmpty()) { "Chapter timing contains no ayahs" }
         var lo = 0
         var hi = ayahs.lastIndex
         var ans = 0
         while (lo <= hi) {
             val mid = (lo + hi) ushr 1
-            if (ayahs[mid].fromMs <= posMs) { ans = mid; lo = mid + 1 } else hi = mid - 1
+            if (ayahs[mid].fromMs <= posMs) {
+                ans = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
         }
         return ayahs[ans]
     }
 
-    /** 0-based word index being recited, or -1 when there are no real segments for this ayah. */
+    /**
+     * 0-based word index active at [posMs], or -1 outside every published word interval.
+     *
+     * Checking endMs matters: without it, the previous word remains highlighted during pauses
+     * between segments, which makes the highlight drift from the recitation.
+     */
     fun wordAt(t: AyahTiming, posMs: Long): Int {
-        if (t.words.isEmpty()) return -1
-        var cur = -1
-        for (w in t.words) {
-            if (posMs >= w.startMs) cur = w.word - 1 else break
+        val words = t.words
+        if (words.isEmpty()) return -1
+
+        var lo = 0
+        var hi = words.lastIndex
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            val word = words[mid]
+            when {
+                posMs < word.startMs -> hi = mid - 1
+                posMs >= word.endMs -> lo = mid + 1
+                else -> return word.word - 1
+            }
         }
-        return cur
+        return -1
     }
 }
