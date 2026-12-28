@@ -52,6 +52,7 @@ import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.delay
 
 /**
@@ -113,6 +114,14 @@ fun SearchScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            MawridHeroBanner(
+                title = tr("Search the Quran", "البحث في القرآن"),
+                subtitle = tr(
+                    "Find ayahs by Arabic text, surah name or reference.",
+                    "اعثر على الآيات بالنص العربي أو اسم السورة أو رقمها."
+                ),
+                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
+            )
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),

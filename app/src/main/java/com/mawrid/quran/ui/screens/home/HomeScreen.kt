@@ -71,6 +71,7 @@ import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
@@ -208,6 +209,16 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            item {
+                MawridHeroBanner(
+                    title = tr("Welcome to Mawrid", "مرحبًا بك في مورد"),
+                    subtitle = tr(
+                        "Read, listen and explore the Quran at your own pace.",
+                        "اقرأ واستمع وتدبّر القرآن على مهل."
+                    )
+                )
+            }
+
             item {
                 ContinueReadingCard(
                     surahName = lastName,

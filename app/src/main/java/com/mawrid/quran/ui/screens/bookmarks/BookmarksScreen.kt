@@ -52,6 +52,7 @@ import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.launch
 
 private const val ALL_COLLECTIONS = "__all_collections__"
@@ -171,6 +172,14 @@ fun BookmarksScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                MawridHeroBanner(
+                    title = tr("Your saved places", "مواضعك المحفوظة"),
+                    subtitle = tr(
+                        "Bookmarks and personal notes stay close at hand.",
+                        "علاماتك المرجعية وملاحظاتك في متناول يدك."
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
                 Icon(
                     imageVector = Icons.Default.Folder,
                     contentDescription = null,
@@ -208,6 +217,17 @@ fun BookmarksScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+
+                item(key = "bookmarks_hero") {
+                    MawridHeroBanner(
+                        title = tr("Your saved places", "مواضعك المحفوظة"),
+                        subtitle = tr(
+                            "${num(bookmarks.size)} saved ayahs across your collections.",
+                            "${num(bookmarks.size)} آية محفوظة ضمن مجموعاتك."
+                        ),
+                        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
+                    )
+                }
 
                 item(key = "collection_filter") {
                     Column(
