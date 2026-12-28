@@ -105,7 +105,7 @@ internal object QpcFontArchive {
     }
 
     private fun gitHeader(size: Long): ByteArray =
-        ("blob " + size + String(charArrayOf(0))).toByteArray(Charsets.UTF_8)
+        ("blob " + size + String(charArrayOf('\u0000'))).toByteArray(Charsets.UTF_8)
 
     private fun ByteArray.toHex(): String =
         joinToString("") { "%02x".format(it.toInt() and 0xff) }
