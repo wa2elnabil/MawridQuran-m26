@@ -1,0 +1,101 @@
+name: Build debug APKs
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install SDK platforms
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Prepare persistent debug signing key
+        id: signing
+        env:
+          MAWRID_DEBUG_KEYSTORE_BASE64: ${{ secrets.MAWRID_DEBUG_KEYSTORE_BASE64 }}
+          MAWRID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEYSTORE_PASSWORD }}
+          MAWRID_DEBUG_KEY_ALIAS: ${{ secrets.MAWRID_DEBUG_KEY_ALIAS }}
+          MAWRID_DEBUG_KEY_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in MAWRID_DEBUG_KEYSTORE_BASE64 MAWRID_DEBUG_KEYSTORE_PASSWORD MAWRID_DEBUG_KEY_ALIAS MAWRID_DEBUG_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::warning::Missing GitHub Actions secret: $name"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::APK will use a temporary signing key and cannot reliably update an existing installation."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/mawrid-debug.keystore"
+          printf '%s' "$MAWRID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$MAWRID_DEBUG_KEYSTORE_PASSWORD" -alias "$MAWRID_DEBUG_KEY_ALIAS" >/dev/null
+          echo "MAWRID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Persistent debug signing key validated."
+
+      - name: Build debug APKs
+        env:
+          GRADLE_OPTS: -Xmx4g -Dorg.gradle.daemon=false
+          MAWRID_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEYSTORE_PASSWORD }}
+          MAWRID_DEBUG_KEY_ALIAS: ${{ secrets.MAWRID_DEBUG_KEY_ALIAS }}
+          MAWRID_DEBUG_KEY_PASSWORD: ${{ secrets.MAWRID_DEBUG_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: List APKs
+        run: find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \;
+
+      - name: Publish separate APK downloads to GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="debug-${GITHUB_RUN_NUMBER}"
+          APK_DIR="app/build/outputs/apk/debug"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | sort)
+          if [[ ${#APKS[@]} -eq 0 ]]; then
+            echo "No APKs found under $APK_DIR"
+            find app/build/outputs -type f -name '*.apk' || true
+            exit 1
+          fi
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+          gh release create "$TAG" "${APKS[@]}" \
+            --title "Mawrid Quran debug ${GITHUB_RUN_NUMBER}" \
+            --notes "Debug APKs from ${GITHUB_SHA}. Each ABI APK is a separate download. Prefer arm64-v8a on modern phones." \
+            --prerelease
+          echo "Release URL: $(gh release view "$TAG" --json url --jq .url)"

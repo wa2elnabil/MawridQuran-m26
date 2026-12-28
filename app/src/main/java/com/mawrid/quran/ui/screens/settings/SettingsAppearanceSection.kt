@@ -1,0 +1,337 @@
+package com.mawrid.quran.ui.screens.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.mawrid.quran.data.prefs.UserPrefsStore
+import com.mawrid.quran.domain.model.AppTheme
+import com.mawrid.quran.domain.model.ReaderMode
+import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.screens.reader.TajweedLegendDialog
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun SettingsAppearanceSection(
+    prefsStore: UserPrefsStore,
+    language: String,
+    theme: AppTheme,
+    mode: ReaderMode,
+    tajweed: Boolean,
+    keepOn: Boolean
+) {
+    val scope = rememberCoroutineScope()
+    var legend by remember { mutableStateOf(false) }
+    val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
+    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
+    val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SettingsGroup(
+            title = tr("Language", "اللغة"),
+            subtitle = tr(
+                "Interface language. Quran text stays Arabic.",
+                "لغة الواجهة. نص القرآن يبقى عربيًا."
+            )
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = language == "en",
+                    onClick = { scope.launch { prefsStore.setLanguage("en") } },
+                    label = { Text("English") }
+                )
+                FilterChip(
+                    selected = language == "ar",
+                    onClick = { scope.launch { prefsStore.setLanguage("ar") } },
+                    label = { Text("العربية") }
+                )
+            }
+        }
+
+        SettingsGroup(
+            title = tr("Theme", "السمة"),
+            subtitle = tr(
+                "Page colours for long reading. Tajweed colours stay fixed.",
+                "ألوان الصفحة للقراءة الطويلة. ألوان التجويد ثابتة."
+            )
+        ) {
+            AppTheme.entries.chunked(3).forEach { rowThemes ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowThemes.forEach { t ->
+                        val swatch = themeSwatch(t)
+                        val selected = theme == t
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                .clickable {
+                                    scope.launch { prefsStore.setTheme(t) }
+                                }
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 64.dp, height = 42.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(swatch.background)
+                                    .border(
+                                        1.dp,
+                                        swatch.ink.copy(alpha = 0.25f),
+                                        RoundedCornerShape(8.dp)
+                                    )
+                            )
+                            Text(
+                                themeLabel(t),
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(top = 6.dp),
+                                maxLines = 2
+                            )
+                        }
+                    }
+                    repeat(3 - rowThemes.size) {
+                        Box(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        SettingsGroup(
+            title = tr("Reading mode", "وضع القراءة"),
+            subtitle = tr(
+                "Mushaf pages use QPC fonts when downloaded.",
+                "صفحات المصحف تستخدم خطوط QPC عند التنزيل."
+            )
+        ) {
+            ReaderMode.entries.forEach { readerMode ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch { prefsStore.setReaderMode(readerMode) }
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = mode == readerMode,
+                        onClick = {
+                            scope.launch { prefsStore.setReaderMode(readerMode) }
+                        }
+                    )
+                    Text(
+                        when (readerMode) {
+                            ReaderMode.MUSHAF_PAGE ->
+                                tr("Madinah 15-line mushaf", "مصحف المدينة ١٥ سطرًا")
+                            ReaderMode.AYAH_SCROLL ->
+                                tr("Ayah scrolling list", "قائمة آية بآية")
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+            SettingsSwitch(
+                title = tr("QPC Mushaf page fonts", "خطوط صفحات المصحف QPC"),
+                subtitle = tr(
+                    "On: use the downloaded QPC pack (~65 MB). Off: use built-in Unicode Uthmani text without downloading.",
+                    "التشغيل: استخدام حزمة QPC بعد تنزيلها (نحو ٦٥ ميجابايت). الإيقاف: استخدام النص العثماني المضمّن دون تنزيل."
+                ),
+                checked = pageFontOn,
+                onCheckedChange = { on ->
+                    scope.launch {
+                        prefsStore.setPageFontOn(on)
+                        prefsStore.setPageFontsConsent(if (on) "yes" else "no")
+                    }
+                }
+            )
+        }
+
+        SettingsGroup(
+            title = tr("Reader chrome", "شريط القارئ"),
+            subtitle = tr(
+                "Toolbar on top, player at the bottom. Never changes mushaf scale.",
+                "الشريط أعلى والمشغّل أسفل. لا يغيّر مقياس المصحف."
+            )
+        ) {
+            listOf(
+                "always" to tr("Always show", "إظهار دائم"),
+                "auto_toolbar" to tr(
+                    "Auto-hide toolbar · keep player",
+                    "إخفاء الشريط · إبقاء المشغّل"
+                ),
+                "auto_all" to tr(
+                    "Auto-hide toolbar and player",
+                    "إخفاء الشريط والمشغّل"
+                )
+            ).forEach { (value, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch { prefsStore.setChromeMode(value) }
+                        }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = chromeMode == value,
+                        onClick = {
+                            scope.launch { prefsStore.setChromeMode(value) }
+                        }
+                    )
+                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (chromeMode != "always") {
+                Text(
+                    tr("Hide after", "الإخفاء بعد"),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(2, 5, 10, 20, 30).forEach { sec ->
+                        FilterChip(
+                            selected = chromeHideSeconds == sec,
+                            onClick = {
+                                scope.launch { prefsStore.setChromeHideSeconds(sec) }
+                            },
+                            label = {
+                                Text(
+                                    if (language == "ar") {
+                                        when (sec) {
+                                            2 -> "٢ ث"
+                                            5 -> "٥ ث"
+                                            10 -> "١٠ ث"
+                                            20 -> "٢٠ ث"
+                                            else -> "٣٠ ث"
+                                        }
+                                    } else {
+                                        "${sec}s"
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+            SettingsSwitch(
+                title = tr("Keep screen on while reading", "إبقاء الشاشة مضاءة أثناء القراءة"),
+                checked = keepOn,
+                onCheckedChange = { enabled ->
+                    scope.launch { prefsStore.setKeepScreenOn(enabled) }
+                }
+            )
+        }
+
+        SettingsGroup(
+            title = tr("Tajweed", "التجويد"),
+            subtitle = tr(
+                "Colours follow the QPC tajweed encoding when page fonts are on.",
+                "الألوان تتبع ترميز التجويد في خطوط الصفحات."
+            )
+        ) {
+            SettingsSwitch(
+                title = tr("Tajweed colours", "ألوان التجويد"),
+                checked = tajweed,
+                onCheckedChange = { enabled ->
+                    scope.launch { prefsStore.setTajweedEnabled(enabled) }
+                }
+            )
+            OutlinedButton(onClick = { legend = true }) {
+                Text(tr("Colour legend", "دليل الألوان"))
+            }
+        }
+
+        SettingsGroup(
+            title = tr("Diagnostics", "التشخيص"),
+            subtitle = tr(
+                "For testing Unicode fallback and pack status.",
+                "لاختبار يونيكود وحالة الحزم."
+            )
+        ) {
+            SettingsSwitch(
+                title = tr("Debug strip on reader", "شريط التشخيص في القارئ"),
+                subtitle = tr(
+                    "Engine badge and short log. Filter Logcat: MawridQuran.",
+                    "شارة المحرك وسجل قصير. في Logcat: MawridQuran."
+                ),
+                checked = debugOverlay,
+                onCheckedChange = { on ->
+                    scope.launch { prefsStore.setDebugOverlay(on) }
+                }
+            )
+        }
+    }
+
+    if (legend) {
+        TajweedLegendDialog { legend = false }
+    }
+}
+
+@Composable
+private fun themeLabel(theme: AppTheme): String = when (theme) {
+    AppTheme.MADINAH_CREAM -> tr("Madinah", "المدينة")
+    AppTheme.CLASSIC_WHITE -> tr("Porcelain", "خزفي")
+    AppTheme.SEPIA -> tr("Manuscript", "مخطوط")
+    AppTheme.EMERALD_NIGHT -> tr("Garden night", "حديقة ليلية")
+    AppTheme.SLATE_DARK -> tr("Midnight", "منتصف الليل")
+    AppTheme.AMOLED_BLACK -> tr("Obsidian", "سبج")
+}
+
+private data class ThemeSwatch(
+    val background: Color,
+    val ink: Color
+)
+
+private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
+    AppTheme.MADINAH_CREAM -> ThemeSwatch(Color(0xFFF4F0E6), Color(0xFF214E40))
+    AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFF5F6F2), Color(0xFF244D42))
+    AppTheme.SEPIA -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
+    AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
+    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF111715), Color(0xFFB0CDB9))
+    AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
+}

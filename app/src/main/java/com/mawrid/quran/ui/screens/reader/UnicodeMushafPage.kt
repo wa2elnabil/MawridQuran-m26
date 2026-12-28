@@ -243,7 +243,6 @@ internal fun UnicodeMushafPage(
 
     val foreground = MaterialTheme.colorScheme.onBackground
     val pageBackground = MaterialTheme.colorScheme.background
-
     val ornamentFonts = remember(context) { OrnamentFonts(context) }
     val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
     val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
@@ -295,7 +294,10 @@ internal fun UnicodeMushafPage(
 
     MushafPageFrame(palette = ornamentPalette, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().clipToBounds().padding(vertical = 3.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .padding(vertical = 3.dp)
     ) {
         val heightPx = with(density) {
             maxHeight.toPx()
@@ -390,7 +392,7 @@ internal fun UnicodeMushafPage(
                                         "سورة"
                                     }
 
-                                val glyph = if (line.surah in 1..114) ornamentFonts.surahHeaderGlyph(line.surah) else ""
+                                val glyph = ornamentFonts.surahHeaderGlyph(line.surah)
                                 SurahBanner(
                                     surahNameAr = name,
                                     headerGlyph = glyph,
@@ -428,23 +430,38 @@ internal fun UnicodeMushafPage(
                                         if (unitHeight > 0f) slotPx * 0.76f / unitHeight else pageTextPx,
                                         pageTextPx * 0.78f
                                     ).coerceAtLeast(1f)
-                                    BasmalaOrnament(palette = ornamentPalette,
+                                    BasmalaOrnament(
+                                        palette = ornamentPalette,
                                         modifier = Modifier.fillMaxWidth().height(
                                             with(density) { (slotPx * 0.88f).toDp() }
-                                        )) {
-                                        AndroidView(factory = { ctx -> QpcLineView(ctx) },
+                                        )
+                                    ) {
+                                        AndroidView(
+                                            factory = { ctx -> QpcLineView(ctx) },
                                             update = { view ->
-                                                view.bind(glyphs, ornamentTypeface, textPx, 1f,
-                                                    foreground.toArgb(), onTapOffset = null)
-                                            }, modifier = Modifier.fillMaxWidth())
+                                                view.bind(
+                                                    text = glyphs,
+                                                    face = ornamentTypeface,
+                                                    textPx = textPx,
+                                                    scaleX = 1f,
+                                                    color = foreground.toArgb(),
+                                                    onTapOffset = null
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
                                     }
                                 } else {
-                                    Text(text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                    Text(
+                                        text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
                                         fontFamily = QuranTextFont,
                                         fontSize = with(density) { (pageTextPx * 0.78f).toSp() },
-                                        color = foreground, textAlign = TextAlign.Center,
-                                        maxLines = 1, softWrap = false,
-                                        modifier = Modifier.fillMaxWidth())
+                                        color = foreground,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
 

@@ -1,0 +1,619 @@
+
+package com.mawrid.quran.ui.screens.reader
+
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.mawrid.quran.data.entity.SurahEntity
+import com.mawrid.quran.data.mushaf.MushafLayout
+import com.mawrid.quran.data.mushaf.OrnamentFonts
+import com.mawrid.quran.data.mushaf.PagePack
+import com.mawrid.quran.data.mushaf.QpcFontPalette
+import com.mawrid.quran.data.search.QuranIndex
+import com.mawrid.quran.data.tajweed.TajweedRepository
+import com.mawrid.quran.ui.components.SurahBanner
+import com.mawrid.quran.ui.theme.mushafOrnamentPalette
+import com.mawrid.quran.ui.components.MushafPageFrame
+import com.mawrid.quran.ui.components.BasmalaOrnament
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Uses the marker-specific typeface for ayah medallions while leaving
+ * the surrounding Quran words in the selected monochrome/Tajweed font.
+ */
+private class AyahMarkerTypefaceSpan(
+    private val markerTypeface: Typeface
+) : MetricAffectingSpan() {
+
+    override fun updateMeasureState(textPaint: TextPaint) {
+        textPaint.typeface = markerTypeface
+    }
+
+    override fun updateDrawState(textPaint: TextPaint) {
+        textPaint.typeface = markerTypeface
+    }
+}
+
+/**
+ * Reject incomplete QPC pages before rendering.
+ */
+internal fun isCompleteQpcPage(pack: PagePack): Boolean {
+    if (pack.page !in 1..604) return false
+    if (pack.lines.isEmpty() || pack.lines.size > 15) return false
+
+    var textLineCount = 0
+    val displayedWords = HashSet<String>()
+
+    for (line in pack.lines) {
+        when (line.type) {
+            "text" -> {
+                textLineCount++
+
+                if (line.lineText.isBlank() || line.words.isEmpty()) {
+                    return false
+                }
+
+                if (
+                    line.words.any {
+                        it.glyph.isBlank() ||
+                            it.glyph.any { c ->
+                                c.isWhitespace() || c.isISOControl()
+                            } ||
+                            it.surah !in 1..114 ||
+                            it.ayah <= 0 ||
+                            it.word <= 0 ||
+                            it.location != "${it.surah}:${it.ayah}:${it.word}"
+                    }
+                ) {
+                    return false
+                }
+
+                if (
+                    line.words.joinToString(" ") { it.glyph } !=
+                    line.lineText
+                ) {
+                    return false
+                }
+
+                for (word in line.words) {
+                    if (!displayedWords.add(word.location)) {
+                        return false
+                    }
+
+                    if (pack.glyphs[word.location] != word.glyph) {
+                        return false
+                    }
+                }
+            }
+
+            "basmala", "surah-header" -> Unit
+
+            else -> return false
+        }
+    }
+
+    return textLineCount > 0
+}
+
+@Composable
+fun MadinahPageView(
+    page: Int,
+    index: QuranIndex,
+    layout: MushafLayout,
+    surahs: Map<Int, SurahEntity>,
+    language: String,
+    pack: PagePack?,
+    ornamentFonts: OrnamentFonts,
+    tajweed: Boolean,
+    tajweedRepo: TajweedRepository,
+    playingAyahKey: Int,
+    activeWord0: Int,
+    activeColor: Color,
+    ayahTints: Map<Int, Color>,
+    onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    loading: Boolean,
+    loadFailed: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isArabic = language == "ar"
+
+    var ornamentTf by remember {
+        mutableStateOf<Typeface?>(ornamentFonts.typefaceOrNull())
+    }
+
+    LaunchedEffect(Unit) {
+        ornamentTf = ornamentFonts.ensure()
+    }
+
+    val validPack = pack?.takeIf {
+        it.page == page && isCompleteQpcPage(it)
+    }
+
+    when {
+        validPack != null -> {
+            key(validPack.page, validPack.colored) {
+                GlyphPage(
+                    pack = validPack,
+                    ornamentTf = ornamentTf,
+                    ornamentFonts = ornamentFonts,
+                    surahs = surahs,
+                    language = language,
+                    playingAyahKey = playingAyahKey,
+                    activeWord0 = activeWord0,
+                    activeColor = activeColor,
+                    onWordTap = onWordTap,
+                    modifier = modifier
+                )
+            }
+        }
+
+        loadFailed -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = if (isArabic) {
+                            "تعذّر تحميل صفحة القرآن."
+                        } else {
+                            "Unable to load this Quran page."
+                        },
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    OutlinedButton(onClick = onRetry) {
+                        Text(
+                            if (isArabic) {
+                                "إعادة المحاولة"
+                            } else {
+                                "Retry"
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        loading || pack == null -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator()
+
+                    Text(
+                        text = if (isArabic) {
+                            "جارٍ تحميل صفحة القرآن…"
+                        } else {
+                            "Loading Quran page…"
+                        },
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+
+        else -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isArabic) {
+                        "بيانات صفحة القرآن غير صالحة."
+                    } else {
+                        "Quran page data is invalid."
+                    },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlyphPage(
+    pack: PagePack,
+    ornamentTf: Typeface?,
+    ornamentFonts: OrnamentFonts,
+    surahs: Map<Int, SurahEntity>,
+    language: String,
+    playingAyahKey: Int,
+    activeWord0: Int,
+    activeColor: Color,
+    onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val onBg = MaterialTheme.colorScheme.onBackground
+
+    val foregroundArgb = android.graphics.Color.argb(
+        255,
+        (onBg.red * 255).toInt().coerceIn(0, 255),
+        (onBg.green * 255).toInt().coerceIn(0, 255),
+        (onBg.blue * 255).toInt().coerceIn(0, 255)
+    )
+
+    // Build a marker-specific font off the UI thread.
+    // It preserves the marker's original decorative colours,
+    // retints dark neutral layers for the active theme, and
+    // forces all marker layers to full opacity.
+    var markerTypeface by remember(
+        pack.page,
+        pack.fontFile,
+        foregroundArgb
+    ) {
+        mutableStateOf<Typeface?>(null)
+    }
+
+    LaunchedEffect(pack.page, pack.fontFile, foregroundArgb) {
+        markerTypeface = withContext(Dispatchers.IO) {
+            pack.fontFile?.let { fontFile ->
+                QpcFontPalette.markerTypeface(
+                    page = pack.page,
+                    fontFile = fontFile,
+                    foregroundArgb = foregroundArgb
+                )
+            } ?: pack.typeface
+        }
+    }
+
+    // Continuous ayah wash is faint; the active word uses a darker wash on top.
+    // Markers stay unhighlighted.
+    val r = (activeColor.red * 255).toInt().coerceIn(0, 255)
+    val g = (activeColor.green * 255).toInt().coerceIn(0, 255)
+    val b = (activeColor.blue * 255).toInt().coerceIn(0, 255)
+    val highlightArgb = android.graphics.Color.argb(32, r, g, b)       // faint ayah
+    val wordHighlightArgb = android.graphics.Color.argb(150, r, g, b)  // darker word
+
+    val slotCount = 15
+    val isOpening = pack.page <= 2
+
+    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
+
+    MushafPageFrame(
+        palette = ornamentPalette,
+        modifier = modifier.fillMaxSize()
+    ) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(vertical = 6.dp, horizontal = 6.dp)
+    ) {
+        val hPx = with(density) { maxHeight.toPx() }
+        val wPx = with(density) { maxWidth.toPx() }
+
+        val slotPx = hPx / slotCount.toFloat()
+
+        // Keep text width budget; frame sits in outer padding only.
+        val availableTextWidthPx =
+            (wPx - with(density) { 8.dp.toPx() }).coerceAtLeast(1f)
+
+        val unitPaint = android.graphics.Paint(
+            android.graphics.Paint.ANTI_ALIAS_FLAG
+        ).apply {
+            typeface = pack.typeface
+            textSize = 1f
+        }
+
+        val widest = pack.lines
+            .filter { it.type == "text" && it.lineText.isNotEmpty() }
+            .maxOfOrNull {
+                unitPaint.measureText(it.lineText)
+            }?.coerceAtLeast(0.001f) ?: 1f
+
+        // Use identical width-based sizing in monochrome and Tajweed modes.
+        // The colour setting must change glyph appearance, not page geometry.
+        val pageTextPx =
+            (availableTextWidthPx * 0.985f / widest).coerceAtLeast(1f)
+
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = if (isOpening) {
+                    Arrangement.Center
+                } else {
+                    Arrangement.Top
+                },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                pack.lines.forEach { line ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(with(density) { slotPx.toDp() }),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        when (line.type) {
+                            "surah-header" -> {
+                                val name = surahs[line.surahId]?.nameAr
+                                    .orEmpty()
+                                    .ifBlank { line.lineText }
+                                    .ifBlank { "سورة" }
+
+                                val glyph = if (line.surahId in 1..114) {
+                                    ornamentFonts.surahHeaderGlyph(line.surahId)
+                                } else {
+                                    ""
+                                }
+
+                                SurahBanner(
+                                    surahNameAr = name,
+                                    headerGlyph = glyph,
+                                    ornamentTypeface = ornamentTf,
+                                    modifier = Modifier
+                                        .fillMaxWidth(
+                                            if (isOpening) 0.92f else 1f
+                                        )
+                                        .height(
+                                            with(density) {
+                                                (slotPx * 0.88f).toDp()
+                                            }
+                                        )
+                                )
+                            }
+
+                            "basmala" -> {
+                                val qbsmlBas = ornamentFonts.basmalaGlyphs()
+
+                                val pageBas = line.lineText.ifBlank {
+                                    pack.basmala.firstOrNull().orEmpty()
+                                }
+
+                                val useQbsml =
+                                    ornamentTf != null &&
+                                        qbsmlBas.isNotEmpty()
+
+                                val usePage =
+                                    !useQbsml && pageBas.isNotEmpty()
+
+                                if (useQbsml || usePage) {
+                                    val basmalaTypeface = if (useQbsml) {
+                                        ornamentTf
+                                    } else {
+                                        pack.typeface
+                                    }
+
+                                    val basmalaText =
+                                        if (useQbsml) qbsmlBas else pageBas
+
+                                    val paint = android.graphics.Paint(
+                                        android.graphics.Paint.ANTI_ALIAS_FLAG
+                                    ).apply {
+                                        typeface = basmalaTypeface
+                                        textSize = 1f
+                                    }
+
+                                    val unitWidth =
+                                        paint.measureText(basmalaText)
+
+                                    val metrics = paint.fontMetrics
+                                    val unitBasmalaHeight =
+                                        metrics.descent - metrics.ascent
+
+                                    val basmalaWidthLimit =
+                                        if (unitWidth > 0f) {
+                                            availableTextWidthPx / unitWidth
+                                        } else {
+                                            pageTextPx
+                                        }
+
+                                    val basmalaHeightLimit =
+                                        if (unitBasmalaHeight > 0f) {
+                                            slotPx * 0.78f /
+                                                unitBasmalaHeight
+                                        } else {
+                                            pageTextPx
+                                        }
+
+                                    val basmalaTextPx = minOf(
+                                        basmalaWidthLimit,
+                                        basmalaHeightLimit,
+                                        pageTextPx * 0.78f
+                                    ).coerceAtLeast(1f)
+
+                                    BasmalaOrnament(
+                                        palette = ornamentPalette,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(
+                                                with(density) {
+                                                    (slotPx * 0.88f).toDp()
+                                                }
+                                            )
+                                    ) {
+                                        AndroidView(
+                                            factory = { ctx -> QpcLineView(ctx) },
+                                            update = { view ->
+                                                view.bind(
+                                                    text = basmalaText,
+                                                    face = basmalaTypeface,
+                                                    textPx = basmalaTextPx,
+                                                    scaleX = 1f,
+                                                    color = foregroundArgb,
+                                                    onTapOffset = null
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                        fontSize = with(density) {
+                                            (pageTextPx * 0.78f).toSp()
+                                        },
+                                        color = onBg,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+
+                            "text" -> {
+                                // [start, end) of each word; lineText has one space between words.
+                                val spanned = android.text.SpannableString(
+                                    line.lineText
+                                )
+
+                                val ranges = ArrayList<IntRange>(
+                                    line.words.size
+                                )
+
+                                var pos = 0
+
+                                // Marker typefaces + ranges. Washes drawn by QpcLineView
+                                // (not BackgroundColorSpan) to avoid COLR tashkeel fringe.
+                                var ayahHighlightStart = -1
+                                var ayahHighlightEnd = -1
+                                var wordHighlightStart = -1
+                                var wordHighlightEnd = -1
+
+                                for (word in line.words) {
+                                    val end = (
+                                        pos + word.glyph.length
+                                    ).coerceAtMost(spanned.length)
+
+                                    ranges.add(pos until end)
+
+                                    if (word.isMarker && pos < end) {
+                                        markerTypeface?.let { markerFace ->
+                                            spanned.setSpan(
+                                                AyahMarkerTypefaceSpan(markerFace),
+                                                pos,
+                                                end,
+                                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                            )
+                                        }
+                                    } else if (
+                                        !word.isMarker &&
+                                        pos < end &&
+                                        playingAyahKey > 0 &&
+                                        word.surah * 1000 + word.ayah ==
+                                            playingAyahKey
+                                    ) {
+                                        if (ayahHighlightStart < 0) {
+                                            ayahHighlightStart = pos
+                                        }
+                                        ayahHighlightEnd = end
+                                        // activeWord0 is 0-based body word index for this ayah.
+                                        if (
+                                            activeWord0 >= 0 &&
+                                            word.word - 1 == activeWord0
+                                        ) {
+                                            wordHighlightStart = pos
+                                            wordHighlightEnd = end
+                                        }
+                                    }
+
+                                    pos = end + 1
+                                }
+
+                                val onTap: (Int) -> Unit = { offset ->
+                                    val words = line.words.filterNot {
+                                        it.isMarker
+                                    }
+
+                                    if (words.isNotEmpty()) {
+                                        val hit = ranges.indexOfFirst {
+                                            offset >= it.first &&
+                                                offset <= it.last + 1
+                                        }
+
+                                        val chosen = line.words
+                                            .getOrNull(hit)
+                                            ?.takeUnless { it.isMarker }
+                                            ?: words.first()
+
+                                        onWordTap(
+                                            chosen.surah,
+                                            chosen.ayah,
+                                            chosen.word - 1
+                                        )
+                                    }
+                                }
+
+                                AndroidView(
+                                    factory = { ctx -> QpcLineView(ctx) },
+                                    update = { view ->
+                                        view.bind(
+                                            text = spanned,
+                                            face = pack.typeface,
+                                            textPx = pageTextPx,
+                                            scaleX = 1f,
+                                            color = foregroundArgb,
+                                            onTapOffset = onTap,
+                                            highlightStart = ayahHighlightStart,
+                                            highlightEnd = ayahHighlightEnd,
+                                            highlightColor = if (
+                                                ayahHighlightStart >= 0 &&
+                                                    ayahHighlightEnd > ayahHighlightStart
+                                            ) highlightArgb else 0,
+                                            wordHighlightStart = wordHighlightStart,
+                                            wordHighlightEnd = wordHighlightEnd,
+                                            wordHighlightColor = if (
+                                                wordHighlightStart >= 0 &&
+                                                    wordHighlightEnd > wordHighlightStart
+                                            ) wordHighlightArgb else 0
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .wrapContentHeight(unbounded = true)
+                                        .padding(horizontal = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+}
