@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -98,10 +99,8 @@ private fun MushafPageFrame(
                 style = Stroke(0.55.dp.toPx())
             )
 
-            val cx = 16.dp.toPx()
-            val cy = 16.dp.toPx()
-            val orbit = 4.8.dp.toPx()
-            val petalRadius = 2.15.dp.toPx()
+            val cx = 11.dp.toPx()
+            val cy = 11.dp.toPx()
             val centers = listOf(
                 androidx.compose.ui.geometry.Offset(cx, cy),
                 androidx.compose.ui.geometry.Offset(size.width - cx, cy),
@@ -110,18 +109,30 @@ private fun MushafPageFrame(
             )
             centers.forEach { center ->
                 for (i in 0 until 8) {
-                    val angle = i * Math.PI / 4.0
-                    drawCircle(
-                        color = accent,
-                        radius = petalRadius,
-                        center = androidx.compose.ui.geometry.Offset(
-                            center.x + cos(angle).toFloat() * orbit,
-                            center.y + sin(angle).toFloat() * orbit
-                        ),
-                        style = Stroke(0.75.dp.toPx())
-                    )
+                    rotate(degrees = i * 45f, pivot = center) {
+                        drawOval(
+                            color = accent,
+                            topLeft = androidx.compose.ui.geometry.Offset(
+                                center.x - 1.45.dp.toPx(),
+                                center.y - 7.2.dp.toPx()
+                            ),
+                            size = androidx.compose.ui.geometry.Size(
+                                2.9.dp.toPx(),
+                                5.8.dp.toPx()
+                            ),
+                            style = Stroke(0.75.dp.toPx())
+                        )
+                    }
                 }
-                drawCircle(gold, radius = 1.45.dp.toPx(), center = center)
+                drawCircle(gold, radius = 1.35.dp.toPx(), center = center)
+                val diamond = Path().apply {
+                    moveTo(center.x, center.y - 2.1.dp.toPx())
+                    lineTo(center.x + 2.1.dp.toPx(), center.y)
+                    lineTo(center.x, center.y + 2.1.dp.toPx())
+                    lineTo(center.x - 2.1.dp.toPx(), center.y)
+                    close()
+                }
+                drawPath(diamond, gold.copy(alpha = 0.8f), style = Stroke(0.65.dp.toPx()))
             }
 
             val stem = 8.dp.toPx()
@@ -142,7 +153,7 @@ private fun MushafPageFrame(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 18.dp)
+                .padding(horizontal = 22.dp, vertical = 22.dp)
         ) {
             content()
         }
