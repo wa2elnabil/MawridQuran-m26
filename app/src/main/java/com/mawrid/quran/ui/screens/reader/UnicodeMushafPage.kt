@@ -416,7 +416,7 @@ internal fun UnicodeMushafPage(
                                 if (ornamentTypeface != null && glyphs.isNotEmpty()) {
                                     val paint = remember(ornamentTypeface) {
                                         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                            typeface = ornamentTypeface
+                                            this.typeface = ornamentTypeface
                                             textSize = 1f
                                         }
                                     }
