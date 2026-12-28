@@ -78,16 +78,8 @@ jobs:
       - name: List APKs
         run: find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \;
 
-      - name: Upload debug APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: mawrid-debug-apks-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish APKs to GitHub Release
-        if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
+      - name: Publish separate APK downloads to GitHub Release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -104,6 +96,6 @@ jobs:
           git push origin ":refs/tags/$TAG" 2>/dev/null || true
           gh release create "$TAG" "${APKS[@]}" \
             --title "Mawrid Quran debug ${GITHUB_RUN_NUMBER}" \
-            --notes "Persistently signed debug APKs from ${GITHUB_SHA}. Prefer arm64-v8a on modern phones." \
+            --notes "Debug APKs from ${GITHUB_SHA}. Each ABI APK is a separate download. Prefer arm64-v8a on modern phones." \
             --prerelease
           echo "Release URL: $(gh release view "$TAG" --json url --jq .url)"
