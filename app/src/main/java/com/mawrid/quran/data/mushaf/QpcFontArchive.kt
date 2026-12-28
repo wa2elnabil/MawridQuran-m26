@@ -1,6 +1,5 @@
 package com.mawrid.quran.data.mushaf
 
-import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +25,7 @@ internal object QpcFontArchive {
         .callTimeout(10, TimeUnit.MINUTES)
         .build()
 
-    suspend fun download(context: Context, root: File): File? =
+    suspend fun download(root: File): File? =
         withContext(Dispatchers.IO) {
             val archive = File(root, "fonts.zip")
             if (archive.isFile && archive.length() == EXPECTED_SIZE &&

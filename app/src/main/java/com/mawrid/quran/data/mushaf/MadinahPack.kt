@@ -713,7 +713,7 @@ class MadinahPack(
         var foundEntries = 0
         var failedEntries = 0
 
-        val archive = QpcFontArchive.download(context, root)
+        val archive = QpcFontArchive.download(root)
             ?: return@withLock false
         archive.inputStream().buffered().use { asset ->
             ZipInputStream(asset).use { zip ->

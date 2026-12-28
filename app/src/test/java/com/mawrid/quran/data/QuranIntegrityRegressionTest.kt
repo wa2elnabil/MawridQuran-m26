@@ -6,10 +6,21 @@ import com.mawrid.quran.data.audio.WordSeg
 import com.mawrid.quran.data.tajweed.TajweedSnap
 import com.mawrid.quran.data.tajweed.TajweedSpan
 import com.mawrid.quran.data.words.WordMap
+import com.mawrid.quran.data.resources.VerseCoverage
 import org.junit.Assert.*
 import org.junit.Test
 
 class QuranIntegrityRegressionTest {
+
+    @Test fun chapterDownloadCoverageRejectsMissingDuplicateAndUnexpectedAyahs() {
+        val expected = setOf(1, 2, 3)
+        assertTrue(VerseCoverage.isComplete(expected, listOf(1, 2, 3)))
+        assertFalse(VerseCoverage.isComplete(expected, listOf(1, 2)))
+        assertFalse(VerseCoverage.isComplete(expected, listOf(1, 2, 2)))
+        assertFalse(VerseCoverage.isComplete(expected, listOf(1, 2, 4)))
+        assertFalse(VerseCoverage.isComplete(emptySet(), emptyList()))
+    }
+
     @Test fun wordMapPreservesTokenBoundaries() {
         val map = WordMap.fromRanges(listOf(0..2, 4..5, 7..7))
         assertEquals(3, map.wordCount)

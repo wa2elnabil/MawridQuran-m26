@@ -174,9 +174,7 @@ object StaticResourceDownloader {
                     }
 
                     val downloadedAyahs = items.map { it.ayahNumber }.toSet()
-                    if (items.size != expectedAyahs.size ||
-                        downloadedAyahs != expectedAyahs
-                    ) {
+                    if (!VerseCoverage.isComplete(expectedAyahs, items.map { it.ayahNumber })) {
                         throw IOException(
                             "Translation chapter $surah is incomplete: " +
                                 "${downloadedAyahs.size}/${expectedAyahs.size} ayahs"
@@ -285,9 +283,7 @@ object StaticResourceDownloader {
                     }
 
                     val downloadedAyahs = items.map { it.ayahNumber }.toSet()
-                    if (items.size != expectedAyahs.size ||
-                        downloadedAyahs != expectedAyahs
-                    ) {
+                    if (!VerseCoverage.isComplete(expectedAyahs, items.map { it.ayahNumber })) {
                         throw IOException(
                             "Tafsir chapter $surah is incomplete: " +
                                 "${downloadedAyahs.size}/${expectedAyahs.size} ayahs"

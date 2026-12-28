@@ -76,6 +76,30 @@ class QuranPackIntegrityTest {
         }
     }
 
+
+    @Test
+    fun qpcGlyphMapHasExpectedRecordCountAndValidLocations() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val glyphs = org.json.JSONObject(
+            context.assets.open("qpc/v4/glyphs.json").bufferedReader().use { it.readText() }
+        )
+        assertEquals(83668, glyphs.length())
+        val keys = glyphs.keys()
+        val seenIds = HashSet<Int>(83668)
+        while (keys.hasNext()) {
+            val item = glyphs.getJSONObject(keys.next())
+            val id = item.getInt("id")
+            val surah = item.getString("surah").toInt()
+            val ayah = item.getString("ayah").toInt()
+            val word = item.getString("word").toInt()
+            assertTrue(id > 0 && seenIds.add(id))
+            assertTrue(surah in 1..114)
+            assertTrue(ayah > 0 && word > 0)
+            assertTrue(item.getString("text").isNotEmpty())
+        }
+        assertEquals(83668, seenIds.size)
+    }
+
     @Test
     fun qpcLayoutDatabasePassesSqliteIntegrityCheck() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -103,6 +127,18 @@ class QuranPackIntegrityTest {
                 it.getInt(0)
             }
             assertTrue("QPC layout has no application tables", tableCount > 0)
+
+            val pageStats = db.rawQuery(
+                "SELECT COUNT(DISTINCT page_number), MIN(page_number), MAX(page_number), COUNT(*) FROM pages",
+                null
+            ).use {
+                assertTrue(it.moveToFirst())
+                IntArray(4) { column -> it.getInt(column) }
+            }
+            assertEquals("QPC page coverage", 604, pageStats[0])
+            assertEquals(1, pageStats[1])
+            assertEquals(604, pageStats[2])
+            assertTrue("QPC page line records are missing", pageStats[3] >= 604)
         } finally {
             db.close()
             target.delete()

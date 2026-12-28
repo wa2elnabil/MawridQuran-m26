@@ -134,7 +134,7 @@ object ResourceDownloader {
                 "${it.ayahNumber}:${it.word}"
             }.toSet()
             if (items.isEmpty() ||
-                seenAyahs != expectedAyahs ||
+                !VerseCoverage.isComplete(expectedAyahs, seenAyahs.toList()) ||
                 uniqueWordKeys.size != items.size ||
                 items.any { it.word <= 0 }
             ) {
