@@ -48,7 +48,7 @@ internal fun SettingsAppearanceSection(
     var legend by remember { mutableStateOf(false) }
     val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
     val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
-    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
 
     Column(
