@@ -172,14 +172,17 @@ internal fun SettingsAppearanceSection(
                 }
             }
             SettingsSwitch(
-                title = tr("Page fonts (QPC)", "خطوط الصفحات (QPC)"),
+                title = tr("QPC Mushaf page fonts", "خطوط صفحات المصحف QPC"),
                 subtitle = tr(
-                    "Off forces Unicode fallback for testing.",
-                    "إيقافه يفرض يونيكود للاختبار."
+                    "On: use the downloaded QPC pack (~65 MB). Off: use built-in Unicode Uthmani text without downloading.",
+                    "التشغيل: استخدام حزمة QPC بعد تنزيلها (نحو ٦٥ ميجابايت). الإيقاف: استخدام النص العثماني المضمّن دون تنزيل."
                 ),
                 checked = pageFontOn,
                 onCheckedChange = { on ->
-                    scope.launch { prefsStore.setPageFontOn(on) }
+                    scope.launch {
+                        prefsStore.setPageFontOn(on)
+                        prefsStore.setPageFontsConsent(if (on) "yes" else "no")
+                    }
                 }
             )
         }

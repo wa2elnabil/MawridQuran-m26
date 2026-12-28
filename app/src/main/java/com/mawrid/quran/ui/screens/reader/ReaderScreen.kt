@@ -4,7 +4,10 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -94,6 +97,7 @@ fun ReaderScreen(
     )
     val tajweed by prefsStore.tajweedEnabled.collectAsState(initial = true)
     val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val pageFontsConsent by prefsStore.pageFontsConsent.collectAsState(initial = "ask")
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
     val follow by prefsStore.followAlong.collectAsState(initial = true)
     val playerVisible by prefsStore.playerVisible.collectAsState(initial = false)
@@ -652,6 +656,48 @@ fun ReaderScreen(
             )
 
         }
+    }
+
+
+    if (pageFontsConsent == "ask" && mode == ReaderMode.MUSHAF_PAGE) {
+        AlertDialog(
+            onDismissRequest = {
+                scope.launch {
+                    prefsStore.setPageFontsConsent("no")
+                    prefsStore.setPageFontOn(false)
+                }
+            },
+            title = { Text(if (isArabic) "اختيار خطوط صفحات المصحف" else "Choose Mushaf page fonts") },
+            text = {
+                Text(
+                    if (isArabic) {
+                        "يمكن تنزيل خطوط المصحف الملوّنة QPC بحجم يقارب 65 ميجابايت لتحسين تطابق صفحات مصحف المدينة. يمكنك بدلًا من ذلك استخدام نص المصحف العثماني المضمّن دون أي تنزيل إضافي. يمكنك تغيير هذا الاختيار لاحقًا من الإعدادات."
+                    } else {
+                        "Download the QPC page-font pack (about 65 MB) for the closest Madinah Mushaf page rendering, or use the built-in Unicode Uthmani text with no extra download. You can change this choice later in Settings."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        prefsStore.setPageFontsConsent("yes")
+                        prefsStore.setPageFontOn(true)
+                    }
+                }) {
+                    Text(if (isArabic) "تنزيل خطوط QPC" else "Download QPC fonts")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        prefsStore.setPageFontsConsent("no")
+                        prefsStore.setPageFontOn(false)
+                    }
+                }) {
+                    Text(if (isArabic) "استخدام يونيكود" else "Use Unicode instead")
+                }
+            }
+        )
     }
 
     ReaderScreenOverlays(
