@@ -37,13 +37,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MushafLayout
+import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.MushafLine
 import com.mawrid.quran.data.mushaf.WordRef
 import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.data.tajweed.readableTajweed
 import com.mawrid.quran.ui.components.QuranTextFont
+import com.mawrid.quran.ui.components.MushafPageFrame
+import com.mawrid.quran.ui.components.BasmalaOrnament
 import com.mawrid.quran.ui.components.SurahBanner
+import com.mawrid.quran.ui.theme.mushafOrnamentPalette
 import kotlin.math.ceil
 
 private data class UnicodeWordHit(
@@ -240,6 +244,10 @@ internal fun UnicodeMushafPage(
     val foreground = MaterialTheme.colorScheme.onBackground
     val pageBackground = MaterialTheme.colorScheme.background
 
+    val ornamentFonts = remember(context) { OrnamentFonts(context) }
+    val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
+    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
+
     val typeface = remember(context) {
         Typeface.createFromAsset(
             context.assets,
@@ -285,11 +293,9 @@ internal fun UnicodeMushafPage(
 
     val isOpeningPage = page <= 2
 
+    MushafPageFrame(palette = ornamentPalette, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .clipToBounds()
-            .padding(vertical = 3.dp)
+        modifier = Modifier.fillMaxSize().clipToBounds().padding(vertical = 3.dp)
     ) {
         val heightPx = with(density) {
             maxHeight.toPx()
@@ -384,10 +390,11 @@ internal fun UnicodeMushafPage(
                                         "سورة"
                                     }
 
+                                val glyph = if (line.surah in 1..114) ornamentFonts.surahHeaderGlyph(line.surah) else ""
                                 SurahBanner(
                                     surahNameAr = name,
-                                    headerGlyph = "",
-                                    ornamentTypeface = null,
+                                    headerGlyph = glyph,
+                                    ornamentTypeface = ornamentTypeface,
                                     modifier = Modifier
                                         .fillMaxWidth(
                                             if (isOpeningPage) {
@@ -405,18 +412,40 @@ internal fun UnicodeMushafPage(
                             }
 
                             MushafLine.Basmala -> {
-                                Text(
-                                    text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                    fontFamily = QuranTextFont,
-                                    fontSize = with(density) {
-                                        (pageTextPx * 0.78f).toSp()
-                                    },
-                                    color = foreground,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                val glyphs = ornamentFonts.basmalaGlyphs()
+                                if (ornamentTypeface != null && glyphs.isNotEmpty()) {
+                                    val paint = remember(ornamentTypeface) {
+                                        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                            this.typeface = ornamentTypeface
+                                            textSize = 1f
+                                        }
+                                    }
+                                    val unitWidth = paint.measureText(glyphs)
+                                    val fm = paint.fontMetrics
+                                    val unitHeight = fm.descent - fm.ascent
+                                    val textPx = minOf(
+                                        if (unitWidth > 0f) widthPx / unitWidth else pageTextPx,
+                                        if (unitHeight > 0f) slotPx * 0.76f / unitHeight else pageTextPx,
+                                        pageTextPx * 0.78f
+                                    ).coerceAtLeast(1f)
+                                    BasmalaOrnament(palette = ornamentPalette,
+                                        modifier = Modifier.fillMaxWidth().height(
+                                            with(density) { (slotPx * 0.88f).toDp() }
+                                        )) {
+                                        AndroidView(factory = { ctx -> QpcLineView(ctx) },
+                                            update = { view ->
+                                                view.bind(glyphs, ornamentTypeface, textPx, 1f,
+                                                    foreground.toArgb(), onTapOffset = null)
+                                            }, modifier = Modifier.fillMaxWidth())
+                                    }
+                                } else {
+                                    Text(text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                        fontFamily = QuranTextFont,
+                                        fontSize = with(density) { (pageTextPx * 0.78f).toSp() },
+                                        color = foreground, textAlign = TextAlign.Center,
+                                        maxLines = 1, softWrap = false,
+                                        modifier = Modifier.fillMaxWidth())
+                                }
                             }
 
                             is MushafLine.Words -> {
@@ -481,5 +510,6 @@ internal fun UnicodeMushafPage(
                 }
             }
         }
+    }
     }
 }
