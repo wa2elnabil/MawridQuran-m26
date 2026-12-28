@@ -57,6 +57,7 @@ import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
+import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
 
 /**
@@ -109,6 +110,7 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.fillMaxWidth()) {
+                MawridTopRule()
 
                 // Transport controls stay in a stable visual order:
                 // previous | play | next.
