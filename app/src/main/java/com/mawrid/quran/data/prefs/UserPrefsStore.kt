@@ -110,9 +110,9 @@ class UserPrefsStore(private val context: Context) {
         data.map {
             runCatching {
                 AppTheme.valueOf(
-                    it[Keys.THEME] ?: AppTheme.MADINAH_CREAM.name
+                    it[Keys.THEME] ?: AppTheme.SEPIA.name
                 )
-            }.getOrDefault(AppTheme.MADINAH_CREAM)
+            }.getOrDefault(AppTheme.SEPIA)
         }
 
     val readerMode: Flow<ReaderMode> =

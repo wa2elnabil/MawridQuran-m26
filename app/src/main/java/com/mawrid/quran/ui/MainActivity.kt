@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val theme by app.prefsStore.theme.collectAsState(
-                    initial = AppTheme.MADINAH_CREAM
+                    initial = AppTheme.SEPIA
                 )
 
                 val language by app.prefsStore.language.collectAsState(
