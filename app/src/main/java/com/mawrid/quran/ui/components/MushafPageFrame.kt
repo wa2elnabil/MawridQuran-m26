@@ -6,123 +6,84 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.ui.theme.MushafOrnamentPalette
 
-/**
- * Draw-only manuscript border. All ornament is confined to the four outer
- * corner reserves; no vines, medallions or lines cross the reading column.
- * The content slot and its measurement are intentionally unchanged.
- */
+/** Ornate manuscript border, drawn behind content without changing its measurement. */
 @Composable
-fun MushafPageFrame(
-    palette: MushafOrnamentPalette,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
-) {
+fun MushafPageFrame(palette: MushafOrnamentPalette, modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit) {
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val h = size.height
-            val edge = 2.5.dp.toPx()
-            val inner = 7.dp.toPx()
-            val corner = 5.dp.toPx()
-
-            drawRoundRect(
-                color = palette.frame.copy(alpha = 0.46f),
-                topLeft = Offset(edge, edge),
-                size = Size(w - edge * 2f, h - edge * 2f),
-                cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(0.9.dp.toPx())
-            )
-            drawRoundRect(
-                color = palette.frameInner.copy(alpha = 0.32f),
-                topLeft = Offset(inner, inner),
-                size = Size(w - inner * 2f, h - inner * 2f),
-                cornerRadius = CornerRadius(corner * 0.65f, corner * 0.65f),
-                style = Stroke(0.55.dp.toPx())
-            )
-
-            val reserve = 19.dp.toPx()
-            val centers = listOf(
-                Offset(reserve, reserve),
-                Offset(w - reserve, reserve),
-                Offset(reserve, h - reserve),
-                Offset(w - reserve, h - reserve)
-            )
-            centers.forEachIndexed { index, center ->
-                drawCornerRosette(center, palette.gold.copy(alpha = 0.66f), palette.accent.copy(alpha = 0.56f))
-                val sx = if (index % 2 == 0) 1f else -1f
-                val sy = if (index < 2) 1f else -1f
-                drawCornerTendril(center, sx, sy, palette.accent.copy(alpha = 0.42f))
-            }
-
-            // Tiny centered lozenges on the outer edge, not in the text area.
-            val mid = w / 2f
-            drawDiamond(Offset(mid, edge + 1.dp.toPx()), palette.gold.copy(alpha = 0.48f), 2.2.dp.toPx())
-            drawDiamond(Offset(mid, h - edge - 1.dp.toPx()), palette.gold.copy(alpha = 0.48f), 2.2.dp.toPx())
+            val w=size.width; val h=size.height; val e=2.5.dp.toPx(); val i=6.dp.toPx()
+            val g=palette.gold; val a=palette.accent
+            drawRect(palette.frame.copy(alpha=.82f),Offset(e,e),Size(w-2*e,h-2*e),style=Stroke(.9.dp.toPx()))
+            drawRect(g.copy(alpha=.78f),Offset(e+2.dp.toPx(),e+2.dp.toPx()),
+                Size(w-2*(e+2.dp.toPx()),h-2*(e+2.dp.toPx())),style=Stroke(.55.dp.toPx()))
+            drawRect(palette.frameInner.copy(alpha=.58f),Offset(i,i),Size(w-2*i,h-2*i),style=Stroke(.7.dp.toPx()))
+            val n=13.dp.toPx()
+            listOf(Triple(Offset(n,n),1f,1f),Triple(Offset(w-n,n),-1f,1f),
+                Triple(Offset(n,h-n),1f,-1f),Triple(Offset(w-n,h-n),-1f,-1f))
+                .forEach { (p,x,y) -> corner(p,x,y,g,a) }
+            medallion(Offset(w/2,e+1.dp.toPx()),g,a)
+            medallion(Offset(w/2,h-e-1.dp.toPx()),g,a)
+            drawCircle(g.copy(alpha=.75f),3.dp.toPx(),Offset(e+1.dp.toPx(),h/2),style=Stroke(.6.dp.toPx()))
+            drawCircle(g.copy(alpha=.75f),3.dp.toPx(),Offset(w-e-1.dp.toPx(),h/2),style=Stroke(.6.dp.toPx()))
         }
         content()
     }
 }
 
-private fun DrawScope.drawCornerRosette(center: Offset, gold: androidx.compose.ui.graphics.Color, leaf: androidx.compose.ui.graphics.Color) {
-    val petalLong = 5.8.dp.toPx()
-    val petalWide = 2.1.dp.toPx()
-    for (i in 0 until 8) {
-        rotate(i * 45f, pivot = center) {
-            drawOval(
-                color = gold,
-                topLeft = Offset(center.x - petalWide / 2f, center.y - petalLong * 0.9f),
-                size = Size(petalWide, petalLong),
-                style = Stroke(0.7.dp.toPx())
-            )
-        }
+private fun DrawScope.corner(o:Offset,sx:Float,sy:Float,g:androidx.compose.ui.graphics.Color,a:androidx.compose.ui.graphics.Color) {
+    val u=1.dp.toPx()
+    val p=Path().apply {
+        moveTo(o.x+sx*u,o.y+sy*27*u)
+        cubicTo(o.x+sx*u,o.y+sy*12*u,o.x+sx*9*u,o.y+sy*4*u,o.x+sx*27*u,o.y+sy*u)
+        cubicTo(o.x+sx*17*u,o.y+sy*10*u,o.x+sx*10*u,o.y+sy*17*u,o.x+sx*u,o.y+sy*27*u)
     }
-    drawCircle(leaf, 1.15.dp.toPx(), center)
-    drawCircle(gold.copy(alpha = 0.65f), 3.9.dp.toPx(), center, style = Stroke(0.55.dp.toPx()))
+    drawPath(p,g.copy(alpha=.9f),style=Stroke(.9.dp.toPx()))
+    val c=o+Offset(sx*8.5f*u,sy*8.5f*u)
+    drawCircle(g,6*u,c,style=Stroke(.65.dp.toPx()))
+    drawCircle(a,4.5f*u,c,style=Stroke(.55.dp.toPx()))
+    for(k in 0 until 8) rotate(k*45f,pivot=c) {
+        drawOval(g,Offset(c.x-1.1f*u,c.y-4*u),Size(2.2f*u,4*u),style=Stroke(.6.dp.toPx()))
+    }
+    drawCircle(a,1.1f*u,c)
+    leaf(o+Offset(sx*8*u,sy*17*u),sx,sy,4.5f*u,a)
+    leaf(o+Offset(sx*17*u,sy*8*u),-sx,-sy,4f*u,a)
+    leaf(o+Offset(sx*22*u,sy*3*u),sx,sy,3f*u,g)
+    val q=Path().apply {
+        moveTo(o.x+sx*2*u,o.y+sy*22*u)
+        cubicTo(o.x+sx*9*u,o.y+sy*18*u,o.x+sx*7*u,o.y+sy*12*u,o.x+sx*18*u,o.y+sy*8*u)
+        cubicTo(o.x+sx*12*u,o.y+sy*17*u,o.x+sx*19*u,o.y+sy*19*u,o.x+sx*22*u,o.y+sy*2*u)
+    }
+    drawPath(q,a.copy(alpha=.85f),style=Stroke(.7.dp.toPx()))
 }
 
-private fun DrawScope.drawCornerTendril(center: Offset, sx: Float, sy: Float, color: androidx.compose.ui.graphics.Color) {
-    val u = 8.dp.toPx()
-    val path = Path().apply {
-        moveTo(center.x + sx * u * 0.45f, center.y + sy * u * 0.55f)
-        cubicTo(
-            center.x + sx * u * 1.2f, center.y + sy * u * 1.45f,
-            center.x + sx * u * 2.2f, center.y + sy * u * 1.1f,
-            center.x + sx * u * 2.7f, center.y + sy * 0.2f
-        )
+private fun DrawScope.leaf(c:Offset,sx:Float,sy:Float,l:Float,color:androidx.compose.ui.graphics.Color) {
+    val p=Path().apply {
+        moveTo(c.x,c.y)
+        quadraticTo(c.x+sx*l*.8f,c.y-sy*l*.1f,c.x+sx*l,c.y-sy*l)
+        quadraticTo(c.x+sx*l*.1f,c.y-sy*l*.8f,c.x,c.y)
     }
-    drawPath(path, color, style = Stroke(0.75.dp.toPx(), cap = StrokeCap.Round))
-    val leaf = Path().apply {
-        moveTo(center.x + sx * u * 1.25f, center.y + sy * u * 1.15f)
-        quadraticTo(
-            center.x + sx * u * 2.1f, center.y + sy * u * 1.7f,
-            center.x + sx * u * 2.0f, center.y + sy * u * 0.85f
-        )
-        quadraticTo(
-            center.x + sx * u * 1.6f, center.y + sy * u * 0.9f,
-            center.x + sx * u * 1.25f, center.y + sy * u * 1.15f
-        )
-    }
-    drawPath(leaf, color.copy(alpha = 0.8f), style = Stroke(0.65.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(p,color,style=Stroke(.65.dp.toPx()))
+    drawLine(color.copy(alpha=.7f),c,Offset(c.x+sx*l*.8f,c.y-sy*l*.8f),.45.dp.toPx())
 }
 
-private fun DrawScope.drawDiamond(center: Offset, color: androidx.compose.ui.graphics.Color, radius: Float) {
-    val path = Path().apply {
-        moveTo(center.x, center.y - radius)
-        lineTo(center.x + radius, center.y)
-        lineTo(center.x, center.y + radius)
-        lineTo(center.x - radius, center.y)
+private fun DrawScope.medallion(c:Offset,g:androidx.compose.ui.graphics.Color,a:androidx.compose.ui.graphics.Color) {
+    val r=4.dp.toPx()
+    val p=Path().apply {
+        moveTo(c.x,c.y-r)
+        cubicTo(c.x+r*.65f,c.y-r*.35f,c.x+r*.65f,c.y+r*.35f,c.x,c.y+r)
+        cubicTo(c.x-r*.65f,c.y+r*.35f,c.x-r*.65f,c.y-r*.35f,c.x,c.y-r)
         close()
     }
-    drawPath(path, color, style = Stroke(0.65.dp.toPx()))
+    drawPath(p,g,style=Stroke(.7.dp.toPx()))
+    drawCircle(a,1.dp.toPx(),c)
 }
