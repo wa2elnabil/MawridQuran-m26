@@ -61,6 +61,10 @@ object ResourceDownloader {
         for (surah in 1..114) {
             if (!isActive()) return@withContext false
 
+            val expectedAyahs = repo.getAyahsBySurah(surah)
+                .map { it.ayahNumber }
+                .toSet()
+            val seenAyahs = mutableSetOf<Int>()
             val items = ArrayList<WordMeaningEntity>(400)
             var page = 1
 
@@ -86,6 +90,7 @@ object ResourceDownloader {
                     val words = verse.optJSONArray("words")
                         ?: continue
 
+                    var verseHasWord = false
                     for (wordIndex in 0 until words.length()) {
                         val word = words.optJSONObject(wordIndex)
                             ?: continue
@@ -107,7 +112,9 @@ object ResourceDownloader {
                                     .orEmpty()
                             )
                         )
+                        verseHasWord = true
                     }
+                    if (verseHasWord) seenAyahs.add(ayah)
                 }
 
                 val nextPage = json.optJSONObject("pagination")
@@ -123,7 +130,20 @@ object ResourceDownloader {
                 page = nextPage
             }
 
-            if (items.isEmpty()) return@withContext false
+            val uniqueWordKeys = items.map {
+                "${it.ayahNumber}:${it.word}"
+            }.toSet()
+            if (items.isEmpty() ||
+                seenAyahs != expectedAyahs ||
+                uniqueWordKeys.size != items.size ||
+                items.any { it.word <= 0 }
+            ) {
+                android.util.Log.e(
+                    "ResourceDownloader",
+                    "Word data for surah $surah is incomplete or duplicated"
+                )
+                return@withContext false
+            }
 
             repo.saveWords(items)
             onProgress(surah)
