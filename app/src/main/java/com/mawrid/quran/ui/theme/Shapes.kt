@@ -4,23 +4,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/**
- * Corner radii for application chrome (not mushaf geometry).
- * Soft manuscript-card radii — never sharp Material rectangles.
- */
+/** Deliberate, consistent geometry for the app's editorial surfaces. */
 val MawridShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(7.dp),
+    small = RoundedCornerShape(11.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 object MawridRadius {
-    val card = 18.dp
-    val panel = 20.dp
-    val chip = 14.dp
+    val card = 22.dp
+    val panel = 26.dp
+    val chip = 13.dp
     val pill = 999.dp
-    val banner = 16.dp
-    val dialog = 22.dp
+    val banner = 26.dp
+    val dialog = 26.dp
 }
