@@ -66,6 +66,7 @@ import com.mawrid.quran.domain.model.ContentResourceType
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.launch
 
@@ -367,6 +368,7 @@ fun SettingsScreen(
         }
     ) { padding ->
 
+                FloralBackdrop(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -853,6 +855,7 @@ if (
             }
             Spacer(modifier = Modifier.height(24.dp))
             } // end about search section
+        }
         }
     }
 }

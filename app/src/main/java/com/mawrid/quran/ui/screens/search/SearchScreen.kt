@@ -52,6 +52,7 @@ import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.delay
 
@@ -113,6 +114,7 @@ fun SearchScreen(
             )
         }
     ) { padding ->
+                FloralBackdrop(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             MawridHeroBanner(
                 title = tr("Search the Quran", "البحث في القرآن"),
@@ -241,6 +243,7 @@ fun SearchScreen(
                     Text(tr("No matches.", "لا توجد نتائج."), Modifier.padding(16.dp))
                 }
             }
+        }
         }
     }
 }
