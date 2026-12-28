@@ -1,6 +1,7 @@
 
 package com.mawrid.quran.ui.screens.reader
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +61,102 @@ import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.tr
 import kotlinx.coroutines.flow.collectLatest
+
+
+/**
+ * Fine manuscript frame confined to the page's outer margin. The Quran
+ * glyphs and Tajweed spans remain rendered by the existing page views.
+ */
+@Composable
+private fun MushafPageFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val gold = scheme.tertiary.copy(alpha = 0.56f)
+    val accent = scheme.primary.copy(alpha = 0.34f)
+    val hairline = scheme.outline.copy(alpha = 0.24f)
+
+    Box(modifier.padding(4.dp)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 2.dp.toPx()
+            val radius = 9.dp.toPx()
+            drawRoundRect(
+                color = hairline,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                style = Stroke(0.8.dp.toPx())
+            )
+            val inner = inset + 3.dp.toPx()
+            drawRoundRect(
+                color = gold.copy(alpha = 0.48f),
+                topLeft = androidx.compose.ui.geometry.Offset(inner, inner),
+                size = androidx.compose.ui.geometry.Size(size.width - inner * 2f, size.height - inner * 2f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius * 0.72f, radius * 0.72f),
+                style = Stroke(0.55.dp.toPx())
+            )
+
+            val cx = 11.dp.toPx()
+            val cy = 11.dp.toPx()
+            val centers = listOf(
+                androidx.compose.ui.geometry.Offset(cx, cy),
+                androidx.compose.ui.geometry.Offset(size.width - cx, cy),
+                androidx.compose.ui.geometry.Offset(cx, size.height - cy),
+                androidx.compose.ui.geometry.Offset(size.width - cx, size.height - cy)
+            )
+            centers.forEach { center ->
+                for (i in 0 until 8) {
+                    rotate(degrees = i * 45f, pivot = center) {
+                        drawOval(
+                            color = accent,
+                            topLeft = androidx.compose.ui.geometry.Offset(
+                                center.x - 1.45.dp.toPx(),
+                                center.y - 7.2.dp.toPx()
+                            ),
+                            size = androidx.compose.ui.geometry.Size(
+                                2.9.dp.toPx(),
+                                5.8.dp.toPx()
+                            ),
+                            style = Stroke(0.75.dp.toPx())
+                        )
+                    }
+                }
+                drawCircle(gold, radius = 1.35.dp.toPx(), center = center)
+                val diamond = Path().apply {
+                    moveTo(center.x, center.y - 2.1.dp.toPx())
+                    lineTo(center.x + 2.1.dp.toPx(), center.y)
+                    lineTo(center.x, center.y + 2.1.dp.toPx())
+                    lineTo(center.x - 2.1.dp.toPx(), center.y)
+                    close()
+                }
+                drawPath(diamond, gold.copy(alpha = 0.8f), style = Stroke(0.65.dp.toPx()))
+            }
+
+            val stem = 8.dp.toPx()
+            val stems = listOf(
+                Triple(1f, 1f, androidx.compose.ui.geometry.Offset(inset + 5.dp.toPx(), inset + 5.dp.toPx())),
+                Triple(-1f, 1f, androidx.compose.ui.geometry.Offset(size.width - inset - 5.dp.toPx(), inset + 5.dp.toPx())),
+                Triple(1f, -1f, androidx.compose.ui.geometry.Offset(inset + 5.dp.toPx(), size.height - inset - 5.dp.toPx())),
+                Triple(-1f, -1f, androidx.compose.ui.geometry.Offset(size.width - inset - 5.dp.toPx(), size.height - inset - 5.dp.toPx()))
+            )
+            stems.forEach { (sx, sy, origin) ->
+                val path = Path().apply {
+                    moveTo(origin.x, origin.y + sy * stem)
+                    quadraticTo(origin.x + sx * stem * 0.15f, origin.y + sy * stem * 0.2f, origin.x + sx * stem, origin.y)
+                }
+                drawPath(path, accent, style = Stroke(0.8.dp.toPx()))
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 22.dp, vertical = 22.dp)
+        ) {
+            content()
+        }
+    }
+}
 
 internal fun interface AnchorCallback {
     fun onAnchor(surah: Int, ayah: Int)
@@ -309,11 +409,8 @@ internal fun MadinahPager(
 
             val first = index.firstOnPage(page)
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
+            MushafPageFrame(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (language == "ar") {
@@ -412,6 +509,7 @@ internal fun MadinahPager(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
+                }
             }
         }
     }

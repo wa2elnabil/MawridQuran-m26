@@ -13,12 +13,33 @@ android {
         applicationId = "com.mawrid.quran"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.3.0"
+        versionCode = 9
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    val stableDebugStorePath = System.getenv("MAWRID_DEBUG_KEYSTORE_PATH")
+    val stableDebugStorePassword = System.getenv("MAWRID_DEBUG_KEYSTORE_PASSWORD")
+    val stableDebugKeyAlias = System.getenv("MAWRID_DEBUG_KEY_ALIAS")
+    val stableDebugKeyPassword = System.getenv("MAWRID_DEBUG_KEY_PASSWORD")
+
+    signingConfigs {
+        if (
+            !stableDebugStorePath.isNullOrBlank() &&
+            !stableDebugStorePassword.isNullOrBlank() &&
+            !stableDebugKeyAlias.isNullOrBlank() &&
+            !stableDebugKeyPassword.isNullOrBlank()
+        ) {
+            create("stableDebug") {
+                storeFile = file(stableDebugStorePath)
+                storePassword = stableDebugStorePassword
+                keyAlias = stableDebugKeyAlias
+                keyPassword = stableDebugKeyPassword
+            }
         }
     }
 
@@ -34,6 +55,9 @@ android {
         debug {
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
+            if (signingConfigs.findByName("stableDebug") != null) {
+                signingConfig = signingConfigs.getByName("stableDebug")
+            }
         }
     }
 

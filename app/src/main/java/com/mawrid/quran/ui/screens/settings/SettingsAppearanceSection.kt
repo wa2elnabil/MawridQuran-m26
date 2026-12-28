@@ -48,7 +48,7 @@ internal fun SettingsAppearanceSection(
     var legend by remember { mutableStateOf(false) }
     val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
     val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
-    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = true)
+    val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
 
     Column(
@@ -172,14 +172,17 @@ internal fun SettingsAppearanceSection(
                 }
             }
             SettingsSwitch(
-                title = tr("Page fonts (QPC)", "خطوط الصفحات (QPC)"),
+                title = tr("QPC Mushaf page fonts", "خطوط صفحات المصحف QPC"),
                 subtitle = tr(
-                    "Off forces Unicode fallback for testing.",
-                    "إيقافه يفرض يونيكود للاختبار."
+                    "On: use the downloaded QPC pack (~65 MB). Off: use built-in Unicode Uthmani text without downloading.",
+                    "التشغيل: استخدام حزمة QPC بعد تنزيلها (نحو ٦٥ ميجابايت). الإيقاف: استخدام النص العثماني المضمّن دون تنزيل."
                 ),
                 checked = pageFontOn,
                 onCheckedChange = { on ->
-                    scope.launch { prefsStore.setPageFontOn(on) }
+                    scope.launch {
+                        prefsStore.setPageFontOn(on)
+                        prefsStore.setPageFontsConsent(if (on) "yes" else "no")
+                    }
                 }
             )
         }
