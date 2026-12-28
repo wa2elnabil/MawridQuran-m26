@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +65,7 @@ import com.mawrid.quran.domain.model.ContentResource
 import com.mawrid.quran.domain.model.ContentResourceType
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
 import kotlinx.coroutines.launch
 
 private enum class SettingsCategory {
@@ -342,7 +342,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = {
                     Text(
                         when (openCategory) {

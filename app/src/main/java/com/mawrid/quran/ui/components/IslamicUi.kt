@@ -332,3 +332,28 @@ fun MawridTopRule(modifier: Modifier = Modifier) {
         color = GoldSoft.copy(alpha = 0.35f)
     )
 }
+
+/**
+ * Shared application chrome for non-reader screens. A restrained gold rule
+ * separates navigation from page content without changing Mushaf rendering.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun MawridTopAppBar(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        androidx.compose.material3.TopAppBar(
+            title = title,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        )
+        MawridTopRule()
+    }
+}

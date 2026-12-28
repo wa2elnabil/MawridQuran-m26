@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,6 +70,7 @@ import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
@@ -162,7 +162,7 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(2.dp)

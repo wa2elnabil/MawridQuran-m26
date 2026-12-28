@@ -31,7 +31,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -52,6 +51,7 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
 import kotlinx.coroutines.launch
 
 private const val ALL_COLLECTIONS = "__all_collections__"
@@ -139,7 +139,7 @@ fun BookmarksScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = {
                     Text(tr("Bookmarks", "العلامات المرجعية"))
                 },
