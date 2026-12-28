@@ -123,13 +123,13 @@ private val EmeraldNightScheme = darkColorScheme(
 private val SlateDarkScheme = darkColorScheme(
     primary = SlatePrimary,
     onPrimary = SlateOnPrimary,
-    primaryContainer = Color(0xFF24496B),
-    onPrimaryContainer = Color(0xFFD1E4FF),
+    primaryContainer = Color(0xFF25483A),
+    onPrimaryContainer = Color(0xFFD7E9DE),
 
     secondary = SlateSecondary,
     onSecondary = Color(0xFF263238),
-    secondaryContainer = Color(0xFF455A64),
-    onSecondaryContainer = Color(0xFFDCE5EB),
+    secondaryContainer = Color(0xFF3B453E),
+    onSecondaryContainer = Color(0xFFE7E0CF),
 
     background = SlateBg,
     onBackground = SlateOnSurface,

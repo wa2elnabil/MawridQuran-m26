@@ -713,7 +713,9 @@ class MadinahPack(
         var foundEntries = 0
         var failedEntries = 0
 
-        context.assets.open("qpc/v4/fonts.zip").use { asset ->
+        val archive = QpcFontArchive.download(root)
+            ?: return@withLock false
+        archive.inputStream().buffered().use { asset ->
             ZipInputStream(asset).use { zip ->
                 val buffer = ByteArray(32 * 1024)
 

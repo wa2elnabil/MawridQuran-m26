@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +51,9 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.FloralBackdrop
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.delay
 
 /**
@@ -103,7 +105,7 @@ fun SearchScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = { Text(tr("Search", "بحث")) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) } },
                 actions = {
@@ -112,7 +114,16 @@ fun SearchScreen(
             )
         }
     ) { padding ->
+                FloralBackdrop(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            MawridHeroBanner(
+                title = tr("Search the Quran", "البحث في القرآن"),
+                subtitle = tr(
+                    "Find ayahs by Arabic text, surah name or reference.",
+                    "اعثر على الآيات بالنص العربي أو اسم السورة أو رقمها."
+                ),
+                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
+            )
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -232,6 +243,7 @@ fun SearchScreen(
                     Text(tr("No matches.", "لا توجد نتائج."), Modifier.padding(16.dp))
                 }
             }
+        }
         }
     }
 }

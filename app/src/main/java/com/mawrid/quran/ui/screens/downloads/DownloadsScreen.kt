@@ -34,7 +34,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -65,6 +64,9 @@ import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.FloralBackdrop
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -132,7 +134,7 @@ fun DownloadsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = { Text(tr("Downloads", "التنزيلات")) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) } },
                 actions = {
@@ -141,7 +143,18 @@ fun DownloadsScreen(
             )
         }
     ) { padding ->
+                FloralBackdrop(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                MawridHeroBanner(
+                    title = tr("Listen offline", "استمع دون اتصال"),
+                    subtitle = tr(
+                        "Keep your favourite recitations available without internet.",
+                        "احتفظ بتلاواتك المفضلة للاستماع إليها دون إنترنت."
+                    ),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                )
+            }
             item {
                 ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {
                     OutlinedTextField(
@@ -266,6 +279,7 @@ fun DownloadsScreen(
                     Text(tr("Delete everything for this reciter", "حذف كل ما يخص هذا القارئ"))
                 }
             }
+        }
         }
     }
 }

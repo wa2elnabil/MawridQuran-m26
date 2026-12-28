@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +65,9 @@ import com.mawrid.quran.domain.model.ContentResource
 import com.mawrid.quran.domain.model.ContentResourceType
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridTopAppBar
+import com.mawrid.quran.ui.components.FloralBackdrop
+import com.mawrid.quran.ui.components.MawridHeroBanner
 import kotlinx.coroutines.launch
 
 private enum class SettingsCategory {
@@ -342,7 +344,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            MawridTopAppBar(
                 title = {
                     Text(
                         when (openCategory) {
@@ -366,6 +368,7 @@ fun SettingsScreen(
         }
     ) { padding ->
 
+                FloralBackdrop(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -400,6 +403,13 @@ fun SettingsScreen(
             val showHub = openCategory == null && !searching
 
             if (showHub) {
+                MawridHeroBanner(
+                    title = tr("Mawrid settings", "إعدادات مورد"),
+                    subtitle = tr(
+                        "Shape your reading, study and listening experience.",
+                        "اضبط تجربة القراءة والدراسة والاستماع."
+                    )
+                )
                 Text(
                     tr(
                         "Choose a group — or search above",
@@ -845,6 +855,7 @@ if (
             }
             Spacer(modifier = Modifier.height(24.dp))
             } // end about search section
+        }
         }
     }
 }

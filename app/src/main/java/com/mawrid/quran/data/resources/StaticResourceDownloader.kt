@@ -143,6 +143,9 @@ object StaticResourceDownloader {
                             "Translation chapter $surah has no verses array"
                         )
 
+                    val expectedAyahs = repo.getAyahsBySurah(surah)
+                        .map { it.ayahNumber }
+                        .toSet()
                     val items = ArrayList<TranslationEntity>(
                         verses.length()
                     )
@@ -170,9 +173,11 @@ object StaticResourceDownloader {
                         )
                     }
 
-                    if (items.isEmpty()) {
+                    val downloadedAyahs = items.map { it.ayahNumber }.toSet()
+                    if (!VerseCoverage.isComplete(expectedAyahs, items.map { it.ayahNumber })) {
                         throw IOException(
-                            "Translation chapter $surah contains no usable verses"
+                            "Translation chapter $surah is incomplete: " +
+                                "${downloadedAyahs.size}/${expectedAyahs.size} ayahs"
                         )
                     }
 
@@ -240,6 +245,9 @@ object StaticResourceDownloader {
                     // The upstream endpoint returns a root JSON array.
                     val ayahs = JSONArray(body)
 
+                    val expectedAyahs = repo.getAyahsBySurah(surah)
+                        .map { it.ayahNumber }
+                        .toSet()
                     val items = ArrayList<TafsirEntity>(
                         ayahs.length()
                     )
@@ -274,9 +282,11 @@ object StaticResourceDownloader {
                         )
                     }
 
-                    if (items.isEmpty()) {
+                    val downloadedAyahs = items.map { it.ayahNumber }.toSet()
+                    if (!VerseCoverage.isComplete(expectedAyahs, items.map { it.ayahNumber })) {
                         throw IOException(
-                            "Tafsir chapter $surah contains no usable ayahs"
+                            "Tafsir chapter $surah is incomplete: " +
+                                "${downloadedAyahs.size}/${expectedAyahs.size} ayahs"
                         )
                     }
 

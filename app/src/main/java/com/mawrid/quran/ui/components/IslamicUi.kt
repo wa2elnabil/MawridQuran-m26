@@ -1,6 +1,7 @@
 package com.mawrid.quran.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +45,77 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.GoldSoft
 import com.mawrid.quran.ui.theme.MawridDimens
 import com.mawrid.quran.ui.theme.MawridRadius
+
+
+/**
+ * A quiet eight-petal rosette with two flowing leaves.
+ * Drawn in Compose so it stays crisp, lightweight and recolours with each theme.
+ */
+@Composable
+fun MawridFloralOrnament(
+    modifier: Modifier = Modifier,
+    tint: Color = GoldAntique,
+    alpha: Float = 0.18f
+) {
+    Canvas(modifier = modifier) {
+        val c = Offset(size.width * 0.5f, size.height * 0.46f)
+        val petalColor = tint.copy(alpha = alpha)
+        val lineColor = tint.copy(alpha = alpha * 0.9f)
+        val petalWidth = size.minDimension * 0.15f
+        val petalHeight = size.minDimension * 0.31f
+
+        for (index in 0 until 8) {
+            rotate(index * 45f, pivot = c) {
+                drawOval(
+                    color = petalColor,
+                    topLeft = Offset(c.x - petalWidth / 2f, c.y - petalHeight * 0.92f),
+                    size = Size(petalWidth, petalHeight)
+                )
+            }
+        }
+
+        drawCircle(
+            color = lineColor,
+            radius = size.minDimension * 0.075f,
+            center = c,
+            style = Stroke(width = size.minDimension * 0.018f)
+        )
+        drawCircle(
+            color = petalColor,
+            radius = size.minDimension * 0.035f,
+            center = c
+        )
+
+        val stem = Path().apply {
+            moveTo(c.x, c.y + size.height * 0.08f)
+            cubicTo(
+                c.x - size.width * 0.08f, c.y + size.height * 0.30f,
+                c.x + size.width * 0.10f, c.y + size.height * 0.39f,
+                c.x + size.width * 0.02f, size.height * 0.98f
+            )
+        }
+        drawPath(
+            path = stem,
+            color = lineColor,
+            style = Stroke(width = size.minDimension * 0.018f)
+        )
+
+        rotate(-34f, pivot = Offset(size.width * 0.34f, size.height * 0.76f)) {
+            drawOval(
+                color = petalColor,
+                topLeft = Offset(size.width * 0.22f, size.height * 0.61f),
+                size = Size(size.width * 0.22f, size.height * 0.10f)
+            )
+        }
+        rotate(34f, pivot = Offset(size.width * 0.68f, size.height * 0.84f)) {
+            drawOval(
+                color = petalColor,
+                topLeft = Offset(size.width * 0.58f, size.height * 0.73f),
+                size = Size(size.width * 0.22f, size.height * 0.10f)
+            )
+        }
+    }
+}
 
 /** Thin gold rule used as an ornamental section break. */
 @Composable
@@ -120,6 +197,13 @@ fun MawridSectionHeader(
                     )
                 }
             }
+            MawridFloralOrnament(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(30.dp),
+                tint = GoldAntique,
+                alpha = 0.16f
+            )
         }
         Spacer(Modifier.height(4.dp))
         OrnamentalDivider(muted = true)
@@ -230,25 +314,35 @@ fun MawridHeroBanner(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.22f))
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+        Box(Modifier.fillMaxWidth()) {
+            MawridFloralOrnament(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 5.dp)
+                    .size(88.dp),
+                tint = GoldAntique,
+                alpha = 0.20f
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-            )
-            Spacer(Modifier.height(10.dp))
-            OrnamentalDivider(muted = true)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 76.dp, top = 16.dp, bottom = 16.dp)
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                )
+                Spacer(Modifier.height(10.dp))
+                OrnamentalDivider(muted = true)
+            }
         }
     }
 }
@@ -312,6 +406,12 @@ fun MawridEmptyState(
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        MawridFloralOrnament(
+            modifier = Modifier.size(52.dp),
+            tint = GoldAntique,
+            alpha = 0.22f
+        )
+        Spacer(Modifier.height(8.dp))
         OrnamentalDivider()
         Text(
             message,
@@ -326,9 +426,48 @@ fun MawridEmptyState(
 /** Subtle gold top hairline under a top app bar. */
 @Composable
 fun MawridTopRule(modifier: Modifier = Modifier) {
-    HorizontalDivider(
-        modifier = modifier.fillMaxWidth(),
-        thickness = 1.dp,
-        color = GoldSoft.copy(alpha = 0.35f)
-    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.fillMaxWidth(),
+            thickness = 1.dp,
+            color = GoldSoft.copy(alpha = 0.35f)
+        )
+        MawridFloralOrnament(
+            modifier = Modifier
+                .size(20.dp)
+                .background(MaterialTheme.colorScheme.surface),
+            tint = GoldAntique,
+            alpha = 0.30f
+        )
+    }
+}
+
+/**
+ * Shared application chrome for non-reader screens. A restrained gold rule
+ * separates navigation from page content without changing Mushaf rendering.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun MawridTopAppBar(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        androidx.compose.material3.TopAppBar(
+            title = title,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        )
+        MawridTopRule()
+    }
 }
