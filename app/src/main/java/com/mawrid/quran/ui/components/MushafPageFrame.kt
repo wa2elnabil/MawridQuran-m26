@@ -4,23 +4,25 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.ui.theme.MushafOrnamentPalette
+import kotlin.math.min
 
 /**
- * Premium manuscript frame. Decoration is drawn behind the unchanged page
- * content: no padding, line-height, glyph, or Quran text changes are made here.
+ * Single illuminated manuscript border shared by QPC and Unicode pages.
+ * The ornament is drawn behind the page; Quran text, glyphs and diacritics
+ * are never painted over or modified.
  */
 @Composable
 fun MushafPageFrame(
@@ -29,164 +31,182 @@ fun MushafPageFrame(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        Canvas(Modifier.matchParentSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val d = 1.dp.toPx()
             val w = size.width
             val h = size.height
-            val d = 1.dp.toPx()
+            val band = 23.dp.toPx()
             val outer = 2.5f * d
-            val inset = 7f * d
-            val corner = 5f * d
-            val fine = palette.frameInner.copy(alpha = 0.62f)
+            val gold = palette.gold.copy(alpha = 0.92f)
+            val green = palette.accent.copy(alpha = 0.90f)
+            val dark = palette.frame.copy(alpha = 0.88f)
+            val pale = palette.frameInner.copy(alpha = 0.88f)
 
-            // Two continuous rules, with a fine gilt hairline between them.
-            drawRoundRect(
-                palette.frame.copy(alpha = 0.78f),
-                Offset(outer, outer),
-                Size(w - 2f * outer, h - 2f * outer),
-                CornerRadius(corner, corner),
-                style = Stroke(1.05f * d)
-            )
-            drawRoundRect(
-                fine,
-                Offset(inset, inset),
-                Size(w - 2f * inset, h - 2f * inset),
-                CornerRadius(corner * 0.72f, corner * 0.72f),
-                style = Stroke(0.62f * d)
-            )
-            drawRoundRect(
-                palette.gold.copy(alpha = 0.34f),
-                Offset(inset + 2.2f * d, inset + 2.2f * d),
-                Size(w - 2f * (inset + 2.2f * d), h - 2f * (inset + 2.2f * d)),
-                CornerRadius(corner * 0.48f, corner * 0.48f),
-                style = Stroke(0.42f * d)
-            )
+            // Softly tinted illuminated band with an open centre.
+            val bandPath = Path().apply {
+                fillType = PathFillType.EvenOdd
+                addRect(Rect(outer, outer, w - outer, h - outer))
+                addRect(Rect(band, band, w - band, h - band))
+            }
+            drawPath(bandPath, palette.gold.copy(alpha = 0.075f))
 
-            // Corner cartouches: rosette, paired leaves and flowing arabesque.
-            val reserve = 17f * d
-            val centers = listOf(
-                Offset(reserve, reserve),
-                Offset(w - reserve, reserve),
-                Offset(reserve, h - reserve),
-                Offset(w - reserve, h - reserve)
-            )
-            centers.forEachIndexed { i, c ->
-                val sx = if (i % 2 == 0) 1f else -1f
-                val sy = if (i < 2) 1f else -1f
-                drawRosette(c, palette.gold.copy(alpha = 0.82f), palette.accent.copy(alpha = 0.72f), d)
-                drawArabesque(c, sx, sy, palette.accent.copy(alpha = 0.62f), palette.gold.copy(alpha = 0.52f), d)
+            // Engraved outer, gilt, and inner rules.
+            drawRect(dark, Offset(outer, outer),
+                androidx.compose.ui.geometry.Size(w - outer * 2f, h - outer * 2f),
+                style = Stroke(1.05f * d))
+            drawRect(gold.copy(alpha = 0.78f), Offset(5.5f * d, 5.5f * d),
+                androidx.compose.ui.geometry.Size(w - 11f * d, h - 11f * d),
+                style = Stroke(0.55f * d))
+            drawRect(pale, Offset(band, band),
+                androidx.compose.ui.geometry.Size(w - band * 2f, h - band * 2f),
+                style = Stroke(0.8f * d))
+
+            val midTop = band * 0.52f
+            val midBottom = h - midTop
+            val midLeft = band * 0.52f
+            val midRight = w - midLeft
+            val step = 39.dp.toPx()
+            val radius = 6.2f * d
+            val horizontalCount = ((w - 2f * band) / step).toInt().coerceAtLeast(1)
+            for (i in 0..horizontalCount) {
+                val x = band + (w - 2f * band) * i / horizontalCount
+                if (x > 32.dp.toPx() && x < w - 32.dp.toPx()) {
+                    drawFloralRosette(Offset(x, midTop), radius, gold, green, d)
+                    drawFloralRosette(Offset(x, midBottom), radius, gold, green, d)
+                }
             }
 
-            // Mid-edge ornamental knots, kept outside the text block.
-            val midX = w * 0.5f
-            val midY = h * 0.5f
-            drawEdgeKnot(Offset(midX, outer + 1.8f * d), palette.gold, d, 0f)
-            drawEdgeKnot(Offset(midX, h - outer - 1.8f * d), palette.gold, d, 180f)
-            drawEdgeKnot(Offset(outer + 1.8f * d, midY), palette.gold, d, 90f)
-            drawEdgeKnot(Offset(w - outer - 1.8f * d, midY), palette.gold, d, -90f)
+            val verticalCount = ((h - 2f * band) / step).toInt().coerceAtLeast(1)
+            for (i in 0..verticalCount) {
+                val y = band + (h - 2f * band) * i / verticalCount
+                if (y > 32.dp.toPx() && y < h - 32.dp.toPx()) {
+                    drawFloralRosette(Offset(midLeft, y), radius, gold, green, d)
+                    drawFloralRosette(Offset(midRight, y), radius, gold, green, d)
+                }
+            }
 
-            // Short engraved corner ticks add depth without enclosing the page.
-            val tick = 8f * d
-            val tickColor = palette.frame.copy(alpha = 0.58f)
-            listOf(
-                Triple(Offset(inset + 4f*d, inset + 1f*d), 1f, 1f),
-                Triple(Offset(w - inset - 4f*d, inset + 1f*d), -1f, 1f),
-                Triple(Offset(inset + 4f*d, h - inset - 1f*d), 1f, -1f),
-                Triple(Offset(w - inset - 4f*d, h - inset - 1f*d), -1f, -1f)
-            ).forEach { (p, sx, sy) ->
-                drawLine(tickColor, p, Offset(p.x + sx*tick, p.y), 0.65f*d)
-                drawLine(tickColor, p, Offset(p.x, p.y + sy*tick), 0.65f*d)
+            for (i in 0 until horizontalCount) {
+                val x1 = band + (w - 2f * band) * i / horizontalCount
+                val x2 = band + (w - 2f * band) * (i + 1) / horizontalCount
+                if (x1 > 28.dp.toPx() && x2 < w - 28.dp.toPx()) {
+                    drawVineLink(Offset((x1 + x2) / 2f, midTop), (x2 - x1) * 0.42f, gold, green, d)
+                    drawVineLink(Offset((x1 + x2) / 2f, midBottom), (x2 - x1) * 0.42f, gold, green, d)
+                }
+            }
+            for (i in 0 until verticalCount) {
+                val y1 = band + (h - 2f * band) * i / verticalCount
+                val y2 = band + (h - 2f * band) * (i + 1) / verticalCount
+                if (y1 > 28.dp.toPx() && y2 < h - 28.dp.toPx()) {
+                    val left = Offset(midLeft, (y1 + y2) / 2f)
+                    val right = Offset(midRight, (y1 + y2) / 2f)
+                    rotate(90f, pivot = left) {
+                        drawVineLink(left, (y2 - y1) * 0.42f, gold, green, d)
+                    }
+                    rotate(90f, pivot = right) {
+                        drawVineLink(right, (y2 - y1) * 0.42f, gold, green, d)
+                    }
+                }
+            }
+
+            val cornerInset = 13.2f * d
+            val cornerRadius = min(12.5f * d, band * 0.55f)
+            val corners = listOf(
+                Triple(Offset(cornerInset, cornerInset), 1f, 1f),
+                Triple(Offset(w - cornerInset, cornerInset), -1f, 1f),
+                Triple(Offset(cornerInset, h - cornerInset), 1f, -1f),
+                Triple(Offset(w - cornerInset, h - cornerInset), -1f, -1f)
+            )
+            corners.forEach { (center, sx, sy) ->
+                drawCornerArabesque(center, sx, sy, cornerRadius, gold, green, dark, d)
             }
         }
-        content()
+
+        // Preserve the existing text-safe inset while letting the new frame
+        // occupy the full page instead of being nested inside a second frame.
+        Box(
+            Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 22.dp),
+            content = content
+        )
     }
 }
 
-private fun DrawScope.drawRosette(
-    center: Offset,
-    gold: Color,
-    green: Color,
-    d: Float
+private fun DrawScope.drawFloralRosette(
+    center: Offset, radius: Float, gold: Color, green: Color, d: Float
 ) {
-    val outer = 5.6f * d
-    val width = 2.1f * d
     for (i in 0 until 8) {
         rotate(i * 45f, pivot = center) {
-            drawOval(
-                gold,
-                Offset(center.x - width / 2f, center.y - outer * 0.88f),
-                Size(width, outer),
-                style = Stroke(0.72f * d)
-            )
+            val petal = Path().apply {
+                moveTo(center.x, center.y - radius * 0.30f)
+                cubicTo(center.x + radius * 0.54f, center.y - radius * 0.52f,
+                    center.x + radius * 0.53f, center.y - radius * 1.05f,
+                    center.x, center.y - radius * 1.28f)
+                cubicTo(center.x - radius * 0.53f, center.y - radius * 1.05f,
+                    center.x - radius * 0.54f, center.y - radius * 0.52f,
+                    center.x, center.y - radius * 0.30f)
+                close()
+            }
+            drawPath(petal, gold.copy(alpha = 0.86f), style = Stroke(0.78f * d))
         }
     }
-    drawCircle(green, 1.25f * d, center)
-    drawCircle(gold.copy(alpha = 0.72f), 3.45f * d, center, style = Stroke(0.58f * d))
+    drawCircle(green.copy(alpha = 0.90f), radius * 0.30f, center)
+    drawCircle(gold, radius * 0.53f, center, style = Stroke(0.62f * d))
+    drawCircle(gold.copy(alpha = 0.70f), radius * 1.42f, center, style = Stroke(0.48f * d))
 }
 
-private fun DrawScope.drawArabesque(
-    center: Offset,
-    sx: Float,
-    sy: Float,
-    leafColor: Color,
-    lineColor: Color,
-    d: Float
+private fun DrawScope.drawVineLink(
+    center: Offset, halfLength: Float, gold: Color, green: Color, d: Float
 ) {
-    val u = 7.8f * d
-    val stem = Path().apply {
-        moveTo(center.x + sx * 2.2f*d, center.y + sy * 2.0f*d)
-        cubicTo(
-            center.x + sx * 1.8f*d, center.y + sy * 10.5f*d,
-            center.x + sx * 10.5f*d, center.y + sy * 10.2f*d,
-            center.x + sx * 13.4f*d, center.y + sy * 4.0f*d
-        )
-        cubicTo(
-            center.x + sx * 15.4f*d, center.y - sy * 0.5f*d,
-            center.x + sx * 10.5f*d, center.y - sy * 1.0f*d,
-            center.x + sx * 8.2f*d, center.y + sy * 2.4f*d
-        )
+    val x = center.x
+    val y = center.y
+    val path = Path().apply {
+        moveTo(x - halfLength, y)
+        cubicTo(x - halfLength * 0.52f, y - 5.4f * d,
+            x - halfLength * 0.28f, y + 5.4f * d, x, y)
+        cubicTo(x + halfLength * 0.28f, y - 5.4f * d,
+            x + halfLength * 0.52f, y + 5.4f * d, x + halfLength, y)
     }
-    drawPath(stem, lineColor, style = Stroke(0.82f*d, cap = StrokeCap.Round))
-    val leaf1 = Path().apply {
-        moveTo(center.x + sx*u*0.8f, center.y + sy*u*0.8f)
-        cubicTo(
-            center.x + sx*u*1.5f, center.y + sy*u*0.05f,
-            center.x + sx*u*2.0f, center.y + sy*u*0.18f,
-            center.x + sx*u*1.85f, center.y + sy*u*1.2f
-        )
-        cubicTo(
-            center.x + sx*u*1.55f, center.y + sy*u*1.35f,
-            center.x + sx*u*1.05f, center.y + sy*u*1.15f,
-            center.x + sx*u*0.8f, center.y + sy*u*0.8f
-        )
-    }
-    drawPath(leaf1, leafColor, style = Stroke(0.72f*d, cap = StrokeCap.Round))
-    val leaf2 = Path().apply {
-        moveTo(center.x + sx*u*1.7f, center.y + sy*u*1.25f)
-        cubicTo(
-            center.x + sx*u*2.55f, center.y + sy*u*1.15f,
-            center.x + sx*u*2.65f, center.y + sy*u*2.0f,
-            center.x + sx*u*1.8f, center.y + sy*u*2.05f
-        )
-        cubicTo(
-            center.x + sx*u*1.45f, center.y + sy*u*1.85f,
-            center.x + sx*u*1.48f, center.y + sy*u*1.45f,
-            center.x + sx*u*1.7f, center.y + sy*u*1.25f
-        )
-    }
-    drawPath(leaf2, leafColor.copy(alpha = 0.88f), style = Stroke(0.68f*d, cap = StrokeCap.Round))
-}
+    drawPath(path, gold.copy(alpha = 0.82f), style = Stroke(0.78f * d))
 
-private fun DrawScope.drawEdgeKnot(center: Offset, color: Color, d: Float, rotation: Float) {
-    rotate(rotation, pivot = center) {
-        val r = 3.3f*d
-        val path = Path().apply {
-            moveTo(center.x, center.y-r)
-            lineTo(center.x+r*0.58f, center.y)
-            lineTo(center.x, center.y+r)
-            lineTo(center.x-r*0.58f, center.y)
+    for (side in listOf(-1f, 1f)) {
+        val leaf = Path().apply {
+            moveTo(x + side * halfLength * 0.35f, y)
+            cubicTo(x + side * halfLength * 0.48f, y - 7.5f * d,
+                x + side * halfLength * 0.70f, y - 7.8f * d,
+                x + side * halfLength * 0.74f, y - 1.2f * d)
+            cubicTo(x + side * halfLength * 0.62f, y + 2.6f * d,
+                x + side * halfLength * 0.45f, y + 2f * d,
+                x + side * halfLength * 0.35f, y)
             close()
         }
-        drawPath(path, color.copy(alpha = 0.72f), style = Stroke(0.62f*d))
-        drawCircle(color.copy(alpha = 0.58f), 0.75f*d, center)
+        drawPath(leaf, green.copy(alpha = 0.78f), style = Stroke(0.68f * d))
     }
+}
+
+private fun DrawScope.drawCornerArabesque(
+    center: Offset, sx: Float, sy: Float, radius: Float,
+    gold: Color, green: Color, dark: Color, d: Float
+) {
+    drawFloralRosette(center, radius * 0.78f, gold, green, d)
+    val flourish = Path().apply {
+        moveTo(center.x + sx * radius * 0.20f, center.y + sy * radius * 0.20f)
+        cubicTo(center.x + sx * radius * 0.35f, center.y + sy * radius * 1.65f,
+            center.x + sx * radius * 1.60f, center.y + sy * radius * 1.72f,
+            center.x + sx * radius * 1.82f, center.y + sy * radius * 0.62f)
+        cubicTo(center.x + sx * radius * 2.08f, center.y - sy * radius * 0.62f,
+            center.x + sx * radius * 1.02f, center.y - sy * radius * 0.90f,
+            center.x + sx * radius * 0.90f, center.y + sy * radius * 0.12f)
+    }
+    drawPath(flourish, gold, style = Stroke(0.95f * d))
+    val leaf = Path().apply {
+        moveTo(center.x + sx * radius * 1.25f, center.y + sy * radius * 1.08f)
+        cubicTo(center.x + sx * radius * 2.10f, center.y + sy * radius * 1.05f,
+            center.x + sx * radius * 2.28f, center.y + sy * radius * 1.72f,
+            center.x + sx * radius * 1.42f, center.y + sy * radius * 1.88f)
+        cubicTo(center.x + sx * radius * 1.08f, center.y + sy * radius * 1.66f,
+            center.x + sx * radius * 1.08f, center.y + sy * radius * 1.30f,
+            center.x + sx * radius * 1.25f, center.y + sy * radius * 1.08f)
+        close()
+    }
+    drawPath(leaf, green.copy(alpha = 0.88f), style = Stroke(0.82f * d))
+    drawCircle(dark.copy(alpha = 0.70f), radius * 0.14f, center)
 }
