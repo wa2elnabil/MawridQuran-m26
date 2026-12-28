@@ -108,5 +108,5 @@ internal object QpcFontArchive {
         ("blob " + size + String(charArrayOf(0))).toByteArray(Charsets.UTF_8)
 
     private fun ByteArray.toHex(): String =
-        joinToString("") { "%02x".format(it) }
+        joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
