@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: android-debug-${{ github.ref }}
@@ -56,7 +57,7 @@ jobs:
           done
           if [[ "$missing" -ne 0 ]]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::This build uses the runner's temporary debug key and must not be treated as an install-over update."
+            echo "::warning::APK will use a temporary signing key and cannot reliably update an existing installation."
             exit 0
           fi
           KEYSTORE_PATH="$RUNNER_TEMP/mawrid-debug.keystore"
@@ -64,6 +65,7 @@ jobs:
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$MAWRID_DEBUG_KEYSTORE_PASSWORD" -alias "$MAWRID_DEBUG_KEY_ALIAS" >/dev/null
           echo "MAWRID_DEBUG_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Persistent debug signing key validated."
 
       - name: Build debug APKs
         env:
@@ -74,7 +76,15 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: List APKs
-        run: find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \;
+        run: find app/build/outputs/apk -type f -name '*.apk' -exec ls -lh {} \\;
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: mawrid-debug-apks-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish APKs to GitHub Release
         if: github.event_name != 'pull_request' && steps.signing.outputs.ready == 'true'
@@ -94,6 +104,6 @@ jobs:
           git push origin ":refs/tags/$TAG" 2>/dev/null || true
           gh release create "$TAG" "${APKS[@]}" \
             --title "Mawrid Quran debug ${GITHUB_RUN_NUMBER}" \
-            --notes "Debug APKs from ${GITHUB_SHA}. Prefer the arm64-v8a APK on modern phones." \
+            --notes "Persistently signed debug APKs from ${GITHUB_SHA}. Prefer arm64-v8a on modern phones." \
             --prerelease
           echo "Release URL: $(gh release view "$TAG" --json url --jq .url)"
