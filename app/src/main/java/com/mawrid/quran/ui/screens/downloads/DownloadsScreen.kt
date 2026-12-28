@@ -243,7 +243,7 @@ fun DownloadsScreen(
                 val job = Job("s${s.id}", "s", listOf(s.id))
                 val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.state != WorkInfo.State.SUCCEEDED && it.state != WorkInfo.State.CANCELLED && it.state != WorkInfo.State.FAILED }
                 val inAggregate = running.any { w -> w.tags.contains("job_all") || w.tags.any { it.startsWith("job_juz") } }
-                Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth()) {
+                Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(num(s.id), Modifier.width(34.dp), color = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)) {
@@ -295,7 +295,7 @@ private fun JobCard(
 ) {
     val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && (it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED) }
     val isPaused = paused.containsKey(job.key)
-    Card(border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)), modifier = Modifier.fillMaxWidth()) {
+    Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
             if (info != null) {

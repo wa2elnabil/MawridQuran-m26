@@ -113,7 +113,7 @@ internal fun SettingsAppearanceSection(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(width = 64.dp, height = 42.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(swatch.background)
                                     .border(
@@ -314,12 +314,12 @@ internal fun SettingsAppearanceSection(
 
 @Composable
 private fun themeLabel(theme: AppTheme): String = when (theme) {
-    AppTheme.MADINAH_CREAM -> tr("Cream", "كريمي")
-    AppTheme.CLASSIC_WHITE -> tr("White", "أبيض")
-    AppTheme.SEPIA -> tr("Sepia", "سيبيا")
-    AppTheme.EMERALD_NIGHT -> tr("Emerald", "زمردي")
-    AppTheme.SLATE_DARK -> tr("Slate", "رمادي")
-    AppTheme.AMOLED_BLACK -> tr("AMOLED", "أسود")
+    AppTheme.MADINAH_CREAM -> tr("Madinah", "المدينة")
+    AppTheme.CLASSIC_WHITE -> tr("Porcelain", "خزفي")
+    AppTheme.SEPIA -> tr("Manuscript", "مخطوط")
+    AppTheme.EMERALD_NIGHT -> tr("Garden night", "حديقة ليلية")
+    AppTheme.SLATE_DARK -> tr("Midnight", "منتصف الليل")
+    AppTheme.AMOLED_BLACK -> tr("Obsidian", "سبج")
 }
 
 private data class ThemeSwatch(
@@ -328,10 +328,10 @@ private data class ThemeSwatch(
 )
 
 private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
-    AppTheme.MADINAH_CREAM -> ThemeSwatch(Color(0xFFF5E6C8), Color(0xFF3E2723))
-    AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFFFFFFF), Color(0xFF1A1A1A))
-    AppTheme.SEPIA -> ThemeSwatch(Color(0xFFE8D9B8), Color(0xFF2A1C14))
-    AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0D1F1A), Color(0xFFE0F2E9))
-    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF1C2331), Color(0xFFE8EAED))
-    AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFFF5F5F5))
+    AppTheme.MADINAH_CREAM -> ThemeSwatch(Color(0xFFF4F0E6), Color(0xFF214E40))
+    AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFF5F6F2), Color(0xFF244D42))
+    AppTheme.SEPIA -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
+    AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
+    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF111715), Color(0xFFB0CDB9))
+    AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
 }

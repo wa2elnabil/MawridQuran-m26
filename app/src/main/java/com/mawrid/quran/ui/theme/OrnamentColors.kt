@@ -7,10 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.mawrid.quran.domain.model.AppTheme
 
-/**
- * Theme-aware colours for Mushaf decoration only.
- * Never used to recolour Quran glyphs or Tajweed layers.
- */
+/** A separate decorative palette; Quran glyph and Tajweed colours are never sourced here. */
 data class MushafOrnamentPalette(
     val frame: Color,
     val frameInner: Color,
@@ -21,55 +18,38 @@ data class MushafOrnamentPalette(
 
 fun mushafOrnamentPalette(theme: AppTheme, scheme: ColorScheme): MushafOrnamentPalette {
     val light = scheme.background.luminance() > 0.4f
-    return when (theme) {
+    val palette = when (theme) {
         AppTheme.MADINAH_CREAM -> MushafOrnamentPalette(
-            frame = Color(0xFF8B7355),
-            frameInner = Color(0xFFC4A574),
-            gold = Color(0xFFB8860B),
-            accent = Color(0xFF2E6B5A),
-            fill = Color(0x14B8860B)
+            frame = Color(0xFF8A7655), frameInner = Color(0xFFC3A875),
+            gold = Color(0xFFAD8745), accent = Color(0xFF496E59), fill = Color(0x0DAD8745)
         )
         AppTheme.CLASSIC_WHITE -> MushafOrnamentPalette(
-            frame = Color(0xFF6B7280),
-            frameInner = Color(0xFF9CA3AF),
-            gold = Color(0xFFA67C00),
-            accent = Color(0xFF0F766E),
-            fill = Color(0x12A67C00)
+            frame = Color(0xFF718176), frameInner = Color(0xFFB5A477),
+            gold = Color(0xFF9B7B43), accent = Color(0xFF527565), fill = Color(0x0C527565)
         )
         AppTheme.SEPIA -> MushafOrnamentPalette(
-            frame = Color(0xFF5D4037),
-            frameInner = Color(0xFF8D6E63),
-            gold = Color(0xFFA67C2A),
-            accent = Color(0xFF4A6741),
-            fill = Color(0x186D4C41)
+            frame = Color(0xFF79634A), frameInner = Color(0xFFB4976D),
+            gold = Color(0xFFA77B3D), accent = Color(0xFF6A7650), fill = Color(0x0D79634A)
         )
         AppTheme.EMERALD_NIGHT -> MushafOrnamentPalette(
-            frame = Color(0xFF81C784),
-            frameInner = Color(0xFF4CAF50),
-            gold = Color(0xFFC9A227),
-            accent = Color(0xFF80CBC4),
-            fill = Color(0x224CAF50)
+            frame = Color(0xFF668D76), frameInner = Color(0xFF9B8755),
+            gold = Color(0xFFD0B574), accent = Color(0xFF8FB59B), fill = Color(0x0DD0B574)
         )
         AppTheme.SLATE_DARK -> MushafOrnamentPalette(
-            frame = Color(0xFF90CAF9),
-            frameInner = Color(0xFF64B5F6),
-            gold = Color(0xFFC9A227),
-            accent = Color(0xFF80CBC4),
-            fill = Color(0x2290CAF9)
+            frame = Color(0xFF78917F), frameInner = Color(0xFF9C895E),
+            gold = Color(0xFFC9AD75), accent = Color(0xFF9AB6A0), fill = Color(0x0DC9AD75)
         )
         AppTheme.AMOLED_BLACK -> MushafOrnamentPalette(
-            frame = Color(0xFF69F0AE),
-            frameInner = Color(0xFFC9A227),
-            gold = Color(0xFFC9A227),
-            accent = Color(0xFF4DB6AC),
-            fill = Color(0x1869F0AE)
-        )
-    }.let { base ->
-        if (light) base else base.copy(
-            frame = base.frame.copy(alpha = 0.85f),
-            frameInner = base.frameInner.copy(alpha = 0.7f)
+            frame = Color(0xFF648C73), frameInner = Color(0xFF9C8550),
+            gold = Color(0xFFC7A65E), accent = Color(0xFF83AE91), fill = Color(0x0CC7A65E)
         )
     }
+    return if (light) palette else palette.copy(
+        frame = palette.frame.copy(alpha = 0.88f),
+        frameInner = palette.frameInner.copy(alpha = 0.76f),
+        gold = palette.gold.copy(alpha = 0.88f),
+        accent = palette.accent.copy(alpha = 0.8f)
+    )
 }
 
 @Composable
@@ -79,25 +59,17 @@ fun rememberMushafOrnamentPalette(
     scheme: ColorScheme
 ): MushafOrnamentPalette = mushafOrnamentPalette(theme, scheme)
 
-
-/** Infer decorative palette from the active Material colour scheme. */
 fun mushafOrnamentPalette(scheme: ColorScheme): MushafOrnamentPalette {
     val light = scheme.background.luminance() > 0.4f
     return if (light) {
         MushafOrnamentPalette(
-            frame = Color(0xFF5D4037).copy(alpha = 0.75f),
-            frameInner = Color(0xFF8D6E63).copy(alpha = 0.55f),
-            gold = Color(0xFFA67C2A),
-            accent = Color(0xFF2E6B5A),
-            fill = Color(0x146D4C41)
+            frame = Color(0xFF8A7655), frameInner = Color(0xFFC3A875),
+            gold = Color(0xFFAD8745), accent = Color(0xFF496E59), fill = Color(0x0DAD8745)
         )
     } else {
         MushafOrnamentPalette(
-            frame = Color(0xFFC9A227).copy(alpha = 0.7f),
-            frameInner = Color(0xFF81C784).copy(alpha = 0.45f),
-            gold = Color(0xFFC9A227),
-            accent = Color(0xFF80CBC4),
-            fill = Color(0x22C9A227)
+            frame = Color(0xFF668D76), frameInner = Color(0xFF9B8755),
+            gold = Color(0xFFD0B574), accent = Color(0xFF8FB59B), fill = Color(0x0DD0B574)
         )
     }
 }

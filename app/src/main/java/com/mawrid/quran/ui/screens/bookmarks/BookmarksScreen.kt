@@ -395,7 +395,7 @@ fun BookmarksScreen(
                                     }
 
                                     Card(
-                                    border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
