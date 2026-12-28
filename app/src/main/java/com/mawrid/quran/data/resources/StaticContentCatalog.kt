@@ -294,7 +294,7 @@ object StaticContentCatalog {
                     sourceName = edition.source,
                     sourceUrl = translationSourceUrl(edition.slug),
                     license = edition.license,
-                    licenseStatus = "granted",
+                    licenseStatus = "unverified",
                     attribution = buildAttribution(
                         edition.author,
                         edition.source
@@ -350,7 +350,7 @@ object StaticContentCatalog {
                     sourceName = source,
                     sourceUrl = tafsirSourceUrl(slug),
                     license = item.optString("license").takeIf { it.isNotBlank() },
-                    licenseStatus = "granted",
+                    licenseStatus = "unverified",
                     attribution = buildAttribution(author, source)
                 )
             )
