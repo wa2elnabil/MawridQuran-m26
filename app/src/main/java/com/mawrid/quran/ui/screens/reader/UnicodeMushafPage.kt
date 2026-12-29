@@ -139,12 +139,20 @@ private fun buildUnicodeLine(
             "Unicode word/source mismatch at ${ref.location}"
         }
 
+        // A rare QPC split boundary can map to a zero-length companion when
+        // the official Unicode CSV writes the same word without that split.
+        if (word.isEmpty()) {
+            val at = output.length
+            hits.add(UnicodeWordHit(at, at, ref))
+            continue
+        }
+
         if (output.isNotEmpty()) {
             output.append(' ')
         }
 
         val start = output.length
-        // Same length substitution so Tajweed offsets stay valid.
+        // Append the exact fragment from the official Unicode CSV.
         output.append(word)
         val end = output.length
 
@@ -277,8 +285,8 @@ internal fun UnicodeMushafPage(
     val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
     val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
 
-    // Scheherazade New — full mark coverage including U+065E.
-    // No codepoint substitution.
+    // Official King Fahd Hafs Unicode 3.0 text and matching font.
+    // No codepoint or per-character font substitution.
     val typeface = remember(context) {
         UnicodeQuranTypeface.get(context)
     }
