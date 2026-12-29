@@ -2,7 +2,7 @@ package com.mawrid.quran.data.tajweed
 
 /**
  * Loads precomputed tajweed annotations (rule + offsets into text_uthmani).
- * Offsets are validated against the ayah string length; the text itself is never rewritten.
+ * Legacy UTF-16 offsets are translated to the official King Fahd Unicode source.
  */
 
 
@@ -38,7 +38,20 @@ class TajweedRepository private constructor(
     fun spansFor(ia: IndexedAyah): List<TajweedSpan> =
         checkedCache.getOrPut(ia.ayah.id) {
             val source = spans(ia.ayah.surahId, ia.ayah.ayahNumber)
-            TajweedSnap.snap(ia.text, source.filter { it.start >= 0 && it.start < it.end && it.end <= ia.text.length })
+            val mapped = source.mapNotNull { span ->
+                if (
+                    span.start < 0 ||
+                    span.end <= span.start ||
+                    span.start >= ia.sourceOffsetMap.size ||
+                    span.end >= ia.sourceOffsetMap.size
+                ) return@mapNotNull null
+                val start = ia.mapSourceOffset(span.start)
+                val end = ia.mapSourceOffset(span.end)
+                if (start >= end) null else TajweedSpan(start, end, span.rule)
+            }
+            TajweedSnap.snap(ia.text, mapped.filter {
+                it.start >= 0 && it.start < it.end && it.end <= ia.text.length
+            })
         }
 
     companion object {
