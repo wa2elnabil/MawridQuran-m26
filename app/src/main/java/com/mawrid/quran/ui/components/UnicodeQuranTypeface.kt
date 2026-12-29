@@ -6,10 +6,10 @@ import android.graphics.Typeface
 /**
  * Unicode mushaf body face (not QPC page fonts).
  *
- * Scheherazade New (SIL Open Font License 1.1) — full coverage of every
- * Arabic mark in text_uthmani, including U+065E.
- *
- * No codepoint substitution. Room text is drawn as stored.
+ * Uses the bundled KFGQPC Uthmani font so Quranic annotation marks use the
+ * same Uthmani glyph design as the QPC family. The Unicode source string is
+ * passed through unchanged; this is a whole-font choice, not per-character
+ * substitution.
  */
 object UnicodeQuranTypeface {
 
@@ -22,7 +22,7 @@ object UnicodeQuranTypeface {
             cached?.let { return it }
             val face = Typeface.createFromAsset(
                 context.applicationContext.assets,
-                "fonts/ScheherazadeNew-Regular.ttf"
+                "fonts/kfgqpc_uthmani.ttf"
             )
             cached = face
             return face
