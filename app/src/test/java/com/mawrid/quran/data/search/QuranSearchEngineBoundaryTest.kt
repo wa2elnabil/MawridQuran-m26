@@ -31,7 +31,9 @@ class QuranSearchEngineBoundaryTest {
                 tokenRanges = tokens.map { token ->
                     val start = text.indexOf(token)
                     start until (start + token.length)
-                }
+                },
+                searchWords = tokens,
+                sourceOffsetMap = IntArray(text.length + 1) { it }
             )
         }
         return QuranIndex(ayahs, source)
