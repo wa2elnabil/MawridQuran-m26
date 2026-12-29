@@ -71,6 +71,16 @@ private data class UnicodeRenderedLine(
 )
 
 /**
+ * Amiri Quran has no glyph for U+065E (ARABIC FATHA WITH TWO DOTS).
+ * In this Hafs corpus that mark is used where dammatan (U+064C ٌ) belongs.
+ * Without a glyph, Android/web fallbacks often draw a percent-like shape.
+ * Display-only map — Room text_uthmani is never written.
+ */
+private fun amiriDisplayText(raw: String): String =
+    if (raw.indexOf('ٞ') >= 0) raw.replace('ٞ', 'ٌ') else raw
+
+
+/**
  * Builds a line using the exact canonical Unicode words referenced
  * by QPC V4 layout metadata.
  *
@@ -99,7 +109,7 @@ private fun buildUnicodeLine(
         }
 
         val start = output.length
-        output.append(marker)
+        output.append(amiriDisplayText(marker))
         val end = output.length
 
         output.setSpan(
@@ -150,7 +160,8 @@ private fun buildUnicodeLine(
         }
 
         val start = output.length
-        output.append(word)
+        // Same length substitution so Tajweed offsets stay valid.
+        output.append(amiriDisplayText(word))
         val end = output.length
 
         hits.add(
