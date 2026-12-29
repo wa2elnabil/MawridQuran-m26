@@ -9,6 +9,7 @@ import android.text.TextPaint
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
+import android.text.style.TypefaceSpan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -159,6 +160,23 @@ private fun buildUnicodeLine(
                 ref = ref
             )
         )
+
+        // U+06E2 is ARABIC SMALL HIGH MEEM (iqlab), not a percent sign.
+        // Render this annotation with Android's Arabic sans fallback glyph;
+        // retain the manuscript Naskh face for every other Quran character.
+        var annotation = start
+        while (annotation < end) {
+            val relative = word.indexOf('\u06E2', annotation - start)
+            if (relative < 0) break
+            val markStart = start + relative
+            output.setSpan(
+                TypefaceSpan("sans-serif"),
+                markStart,
+                markStart + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            annotation = markStart + 1
+        }
 
         // Apply original Tajweed offsets to the exact Unicode word.
         if (tajweed) {
@@ -444,8 +462,7 @@ internal fun UnicodeMushafPage(
                                 with(density) {
                                     slotPx.toDp()
                                 }
-                            )
-                            .clipToBounds(),
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         when (line) {

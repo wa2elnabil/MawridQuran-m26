@@ -35,13 +35,32 @@ class QuranIndex(ayahs: List<AyahEntity>, source: List<QpcAyahData>) {
     val all: List<IndexedAyah> = ayahs.mapIndexed { i, a ->
         val row = source[i]
         require(a.surahId == row.surah && a.ayahNumber == row.ayah) { "Quran DB/source order mismatch at $i" }
-        val toks = row.layoutWords
-        val w = WordMap.fromRanges(row.tokenRanges)
+        // QPC V4 is used strictly for page/word positioning. The displayed
+        // Unicode Quran text must come from the bundled Hafs database.
+        val dbText = a.textUthmani
+        val toks = dbText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        require(toks.size == row.layoutWords.size) {
+            "Quran DB/QPC word-count mismatch at ${a.surahId}:${a.ayahNumber}: " +
+                "DB=${toks.size}, QPC=${row.layoutWords.size}"
+        }
+        val ranges = ArrayList<IntRange>(toks.size)
+        var cursor = 0
+        toks.forEachIndexed { tokenIndex, token ->
+            if (tokenIndex > 0) cursor += 1
+            val start = cursor
+            cursor += token.length
+            ranges.add(start until cursor)
+        }
+        val canonicalText = toks.joinToString(" ")
+        require(canonicalText == dbText.trim()) {
+            "Unexpected whitespace in canonical Quran text at ${a.surahId}:${a.ayahNumber}"
+        }
+        val w = WordMap.fromRanges(ranges)
         val f = toks.map { ArabicNormalizer.fold(it) }
         IndexedAyah(
             ayah = a,
             wordList = toks,
-            text = row.text,
+            text = canonicalText,
             words = w,
             k1 = f,
             k2 = f.map { ArabicNormalizer.skeleton1(it) },
