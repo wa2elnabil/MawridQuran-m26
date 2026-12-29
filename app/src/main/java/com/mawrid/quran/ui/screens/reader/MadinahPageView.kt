@@ -356,35 +356,20 @@ private fun GlyphPage(
                 ?.coerceAtLeast(0.001f) ?: 1f
         }
 
-        // QPC ink height at unit size (shared by landscape slot pitch).
-        val maxInkHeight = remember(pack, markerTypeface) {
-            val bounds = android.graphics.Rect()
-            var maximum = 1f
-            for (line in pack.lines) {
-                if (line.type != "text") continue
-                for (word in line.words) {
-                    val face = if (word.isMarker) {
-                        markerTypeface ?: pack.typeface
-                    } else {
-                        pack.typeface
-                    }
-                    val inkPaint = android.graphics.Paint(
-                        android.graphics.Paint.ANTI_ALIAS_FLAG
-                    ).apply {
-                        typeface = face
-                        textSize = 1f
-                    }
-                    bounds.setEmpty()
-                    inkPaint.getTextBounds(
-                        word.glyph,
-                        0,
-                        word.glyph.length,
-                        bounds
-                    )
-                    maximum = maxOf(maximum, bounds.height().toFloat())
-                }
+        // Use the QPC font's actual line metrics for landscape pitch.
+        // Individual word ink bounds can be much taller than a printed line
+        // (especially with stacked tashkeel), so using their maximum creates
+        // excessive blank space between otherwise normally-spaced lines.
+        val qpcLineHeightAtUnit = remember(pack) {
+            val metricsPaint = android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG
+            ).apply {
+                typeface = pack.typeface
+                textSize = 1f
             }
-            maximum.coerceAtLeast(1f)
+            val metrics = metricsPaint.fontMetrics
+            (metrics.descent - metrics.ascent + metrics.leading)
+                .coerceAtLeast(1f)
         }
 
         // Width-led size (same idea as portrait).
@@ -403,8 +388,9 @@ private fun GlyphPage(
         }
 
         val slotPx = if (isLandscape) {
-            // Natural QPC line pitch from real ink, with small breathing room.
-            (pageTextPx * maxInkHeight * 1.20f).coerceAtLeast(pageTextPx * 1.05f)
+            // Match the font's natural line box with only a small interline gap.
+            (pageTextPx * qpcLineHeightAtUnit * 1.04f)
+                .coerceAtLeast(pageTextPx)
         } else {
             hPx / slotCount.toFloat()
         }
