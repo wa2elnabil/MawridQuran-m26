@@ -33,6 +33,7 @@ class QpcLineView(context: Context) : View(context) {
 
     private var text: CharSequence = ""
     private var textLayout: Layout? = null
+    private var includeFontPad: Boolean = false
     private var onTapOffset: ((Int) -> Unit)? = null
 
     private var ayahStart: Int = -1
@@ -69,7 +70,8 @@ class QpcLineView(context: Context) : View(context) {
         highlightColor: Int = 0,
         wordHighlightStart: Int = -1,
         wordHighlightEnd: Int = -1,
-        wordHighlightColor: Int = 0
+        wordHighlightColor: Int = 0,
+        includeFontPad: Boolean = false
     ) {
         // Word-sync updates arrive frequently. Keep the expensive StaticLayout
         // while only highlight ranges/colors change; rebuild it only when the
@@ -78,9 +80,11 @@ class QpcLineView(context: Context) : View(context) {
             this.text !== text ||
                 paint.typeface !== face ||
                 paint.textSize != textPx ||
-                paint.textScaleX != scaleX
+                paint.textScaleX != scaleX ||
+                this.includeFontPad != includeFontPad
 
         this.text = text
+        this.includeFontPad = includeFontPad
         this.onTapOffset = onTapOffset
         this.ayahStart = highlightStart
         this.ayahEnd = highlightEnd
@@ -116,7 +120,7 @@ class QpcLineView(context: Context) : View(context) {
             natural.coerceAtLeast(1)
         )
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
-            .setIncludePad(false)
+            .setIncludePad(includeFontPad)
             .setMaxLines(1)
             .setTextDirection(TextDirectionHeuristics.RTL)
             .build()

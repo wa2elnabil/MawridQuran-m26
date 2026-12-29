@@ -281,11 +281,12 @@ internal fun UnicodeMushafPage(
     val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
     val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
 
-    val typeface = remember(context) {
-        Typeface.createFromAsset(
-            context.assets,
-            "fonts/kfgqpc_uthmani.ttf"
-        )
+    // Use Android's Naskh serif fallback for Unicode Quran text. The bundled
+    // legacy KFGQPC Unicode font renders U+06E2 (the small high meem used for
+    // iqlab) with a percent-like glyph on affected devices. The system Arabic
+    // serif fallback supplies the proper Quranic annotation glyph.
+    val typeface = remember {
+        Typeface.create("serif", Typeface.NORMAL)
     }
 
     val pageLines = remember(page, index, layout) {
@@ -404,7 +405,7 @@ internal fun UnicodeMushafPage(
 
         val slotPx = if (isLandscape) {
             // Unicode proportional metrics need more vertical air than QPC PUA.
-            (pageTextPx * lineHeightAtUnit * 1.16f).coerceAtLeast(pageTextPx * 1.22f)
+            (pageTextPx * lineHeightAtUnit * 1.28f).coerceAtLeast(pageTextPx * 1.30f)
         } else {
             heightPx / slotCount.toFloat()
         }
@@ -574,7 +575,8 @@ internal fun UnicodeMushafPage(
                                             textPx = pageTextPx,
                                             scaleX = 1f,
                                             color = foreground.toArgb(),
-                                            onTapOffset = tapHandler
+                                            onTapOffset = tapHandler,
+                                            includeFontPad = true
                                         )
                                     },
                                     modifier = Modifier
