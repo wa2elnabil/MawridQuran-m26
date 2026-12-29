@@ -17,8 +17,11 @@ class IndexedAyah(
     /** skeleton1() per token */
     val k2: List<String>,
     /** skeleton2() per token */
-    val k3: List<String>
+    val k3: List<String>,
+    val sourceOffsetMap: IntArray
 ) {
+    fun mapSourceOffset(offset: Int): Int =
+        sourceOffsetMap.getOrElse(offset) { offset.coerceIn(0, text.length) }
     val j1: String = k1.joinToString(" ")
     val j2: String = k2.joinToString(" ")
     val j3: String = k3.joinToString(" ")
@@ -35,17 +38,21 @@ class QuranIndex(ayahs: List<AyahEntity>, source: List<QpcAyahData>) {
     val all: List<IndexedAyah> = ayahs.mapIndexed { i, a ->
         val row = source[i]
         require(a.surahId == row.surah && a.ayahNumber == row.ayah) { "Quran DB/source order mismatch at $i" }
-        val toks = row.layoutWords
+        val toks = row.searchWords
+        require(row.layoutWords.size == toks.size && row.tokenRanges.size == toks.size) {
+            "Quran word-index alignment mismatch"
+        }
         val w = WordMap.fromRanges(row.tokenRanges)
         val f = toks.map { ArabicNormalizer.fold(it) }
         IndexedAyah(
             ayah = a,
-            wordList = toks,
+            wordList = row.layoutWords,
             text = row.text,
             words = w,
             k1 = f,
             k2 = f.map { ArabicNormalizer.skeleton1(it) },
-            k3 = f.map { ArabicNormalizer.skeleton2(it) }
+            k3 = f.map { ArabicNormalizer.skeleton2(it) },
+            sourceOffsetMap = row.sourceOffsetMap
         )
     }
 
