@@ -9,6 +9,7 @@ import com.mawrid.quran.domain.model.ContentResourceType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -55,29 +56,43 @@ object StaticResourceDownloader {
             "${StaticContentCatalog.TAFSIR_API_VERSION}/" +
             "tafsir/${encodePathSegment(slug)}/$surah.json"
 
+    /**
+     * Cancels the underlying OkHttp call immediately when the owning download
+     * coroutine is cancelled.
+     */
     private suspend fun downloadJson(url: String): String =
-        withContext(Dispatchers.IO) {
-            coroutineContext.ensureActive()
-
+        suspendCancellableCoroutine { continuation ->
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", "application/json")
                 .build()
-
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IOException(
-                        "Download failed: HTTP ${response.code}, URL: $url"
-                    )
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, error: IOException) {
+                    if (continuation.isActive) {
+                        continuation.resumeWith(Result.failure(error))
+                    }
                 }
 
-                val body = response.body?.string()
-                    ?.takeIf { it.isNotBlank() }
-                    ?: throw IOException("Empty response: $url")
-
-                coroutineContext.ensureActive()
-                body
-            }
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    val result = runCatching {
+                        response.use {
+                            if (!it.isSuccessful) {
+                                throw IOException(
+                                    "Download failed: HTTP ${it.code}, URL: $url"
+                                )
+                            }
+                            it.body?.string()
+                                ?.takeIf { body -> body.isNotBlank() }
+                                ?: throw IOException("Empty response: $url")
+                        }
+                    }
+                    if (continuation.isActive) {
+                        continuation.resumeWith(result)
+                    }
+                }
+            })
         }
 
     private val htmlTags = Regex("<[^>]*>")

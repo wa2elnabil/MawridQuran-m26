@@ -13,6 +13,7 @@ import com.mawrid.quran.data.repository.QuranRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,29 +35,58 @@ object ResourceDownloader {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private suspend fun get(url: String): JSONObject? = try {
-        coroutineContext.ensureActive()
+    /**
+     * Uses OkHttp's asynchronous API so cancelling the worker also cancels
+     * the in-flight network call instead of waiting for the read timeout.
+     */
+    private suspend fun get(url: String): JSONObject? =
+        suspendCancellableCoroutine { continuation ->
+            val call = client.newCall(
+                Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .build()
+            )
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, error: java.io.IOException) {
+                    if (continuation.isActive) {
+                        continuation.resumeWith(Result.success(null))
+                    }
+                    if (!call.isCanceled()) {
+                        android.util.Log.w(
+                            "ResourceDownloader",
+                            "Resource request failed",
+                            error
+                        )
+                    }
+                }
 
-        client.newCall(
-            Request.Builder()
-                .url(url)
-                .header("Accept", "application/json")
-                .build()
-        ).execute().use { response ->
-            if (!response.isSuccessful) {
-                null
-            } else {
-                val body = response.body?.string().orEmpty()
-                coroutineContext.ensureActive()
-                body.takeIf { it.isNotBlank() }?.let(::JSONObject)
-            }
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    val result = try {
+                        response.use {
+                            if (!it.isSuccessful) {
+                                null
+                            } else {
+                                it.body?.string()
+                                    ?.takeIf { body -> body.isNotBlank() }
+                                    ?.let(::JSONObject)
+                            }
+                        }
+                    } catch (error: Exception) {
+                        android.util.Log.w(
+                            "ResourceDownloader",
+                            "Resource response parsing failed",
+                            error
+                        )
+                        null
+                    }
+                    if (continuation.isActive) {
+                        continuation.resumeWith(Result.success(result))
+                    }
+                }
+            })
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        android.util.Log.w("ResourceDownloader", "Resource request failed", error)
-        null
-    }
 
     /**
      * Downloads word meanings.
