@@ -404,7 +404,7 @@ internal fun UnicodeMushafPage(
 
         val slotPx = if (isLandscape) {
             // Unicode proportional metrics need more vertical air than QPC PUA.
-            (pageTextPx * lineHeightAtUnit * 1.12f).coerceAtLeast(pageTextPx * 1.2f)
+            (pageTextPx * lineHeightAtUnit * 1.16f).coerceAtLeast(pageTextPx * 1.22f)
         } else {
             heightPx / slotCount.toFloat()
         }

@@ -389,7 +389,7 @@ private fun GlyphPage(
 
         val slotPx = if (isLandscape) {
             // Match the font's natural line box with only a small interline gap.
-            (pageTextPx * qpcLineHeightAtUnit * 1.04f)
+            (pageTextPx * qpcLineHeightAtUnit * 1.02f)
                 .coerceAtLeast(pageTextPx)
         } else {
             hPx / slotCount.toFloat()
