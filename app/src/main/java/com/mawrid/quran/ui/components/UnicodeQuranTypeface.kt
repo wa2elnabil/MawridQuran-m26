@@ -6,9 +6,8 @@ import android.graphics.Typeface
 /**
  * Unicode mushaf body face (not QPC page fonts).
  *
- * [Amiri Regular] (SIL OFL 1.1) — covers every Arabic mark in text_uthmani,
- * including U+065E. Do not use Amiri Quran here: that cut lacks U+065E and
- * system fallbacks then draw a percent-like junk glyph.
+ * Scheherazade New (SIL Open Font License 1.1) — full coverage of every
+ * Arabic mark in text_uthmani, including U+065E.
  *
  * No codepoint substitution. Room text is drawn as stored.
  */
@@ -23,7 +22,7 @@ object UnicodeQuranTypeface {
             cached?.let { return it }
             val face = Typeface.createFromAsset(
                 context.applicationContext.assets,
-                "fonts/Amiri-Regular.ttf"
+                "fonts/ScheherazadeNew-Regular.ttf"
             )
             cached = face
             return face

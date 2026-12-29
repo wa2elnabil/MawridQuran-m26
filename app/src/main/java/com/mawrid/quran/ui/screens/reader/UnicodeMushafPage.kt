@@ -277,9 +277,8 @@ internal fun UnicodeMushafPage(
     val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
     val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
 
-    // Amiri Quran (OFL) for correct tanween / iqlab glyphs; KFGQPC as
-    // API-29+ fallback only for marks Amiri lacks (e.g. U+065E). Never
-    // alters text_uthmani codepoints.
+    // Scheherazade New — full mark coverage including U+065E.
+    // No codepoint substitution.
     val typeface = remember(context) {
         UnicodeQuranTypeface.get(context)
     }

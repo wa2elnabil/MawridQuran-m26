@@ -20,9 +20,8 @@ import androidx.compose.ui.unit.sp
 import com.mawrid.quran.ui.LocalAppLanguage
 
 /**
- * Unicode Quran UI font (Amiri Regular, full mark coverage including U+065E): Amiri Quran (SIL OFL 1.1).
- * Prefer this over the legacy KFGQPC Unicode TTF, which draws U+06E2
- * (iqlab small-meem) as a percent-like mark on many devices.
+ * Unicode Quran UI font: Scheherazade New (SIL OFL 1.1).
+ * Full tashkeel coverage including U+065E. No codepoint rewriting.
  */
 val QuranTextFont: FontFamily
     @Composable get() {
@@ -31,7 +30,7 @@ val QuranTextFont: FontFamily
             FontFamily(
                 Typeface.createFromAsset(
                     context.assets,
-                    "fonts/Amiri-Regular.ttf"
+                    "fonts/ScheherazadeNew-Regular.ttf"
                 )
             )
         }
