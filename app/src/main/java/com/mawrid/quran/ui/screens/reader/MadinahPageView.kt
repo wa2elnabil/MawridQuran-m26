@@ -689,7 +689,7 @@ private fun GlyphPage(
                 }
             }
             if (isLandscape && landscapeScroll.maxValue > 0) {
-                val trackH = maxHeight
+                val trackH = with(density) { hPx.toDp() }
                 val thumbRatio = (hPx / (hPx + landscapeScroll.maxValue)).coerceIn(0.12f, 1f)
                 val thumbH = trackH * thumbRatio
                 val travel = (trackH - thumbH).coerceAtLeast(0.dp)
