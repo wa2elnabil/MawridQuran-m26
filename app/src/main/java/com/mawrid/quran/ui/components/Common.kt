@@ -20,10 +20,9 @@ import androidx.compose.ui.unit.sp
 import com.mawrid.quran.ui.LocalAppLanguage
 
 /**
- * KFGQPC Uthmani (Hafs) font bundled with Quran Tajweed Engine.
- *
- * Load directly from APK assets rather than using R.font.
- * This avoids the failing Compose font-resource lookup.
+ * Unicode Quran UI font: Amiri Quran (SIL OFL 1.1).
+ * Prefer this over the legacy KFGQPC Unicode TTF, which draws U+06E2
+ * (iqlab small-meem) as a percent-like mark on many devices.
  */
 val QuranTextFont: FontFamily
     @Composable get() {
@@ -32,7 +31,7 @@ val QuranTextFont: FontFamily
             FontFamily(
                 Typeface.createFromAsset(
                     context.assets,
-                    "fonts/kfgqpc_uthmani.ttf"
+                    "fonts/AmiriQuran-Regular.ttf"
                 )
             )
         }

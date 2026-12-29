@@ -52,6 +52,7 @@ import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.data.tajweed.readableTajweed
 import com.mawrid.quran.ui.components.QuranTextFont
+import com.mawrid.quran.ui.components.UnicodeQuranTypeface
 import com.mawrid.quran.ui.components.MushafPageFrame
 import com.mawrid.quran.ui.components.BasmalaOrnament
 import com.mawrid.quran.ui.components.SurahBanner
@@ -281,12 +282,11 @@ internal fun UnicodeMushafPage(
     val ornamentTypeface = remember(ornamentFonts) { ornamentFonts.typefaceOrNull() }
     val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
 
-    // Use Android's Naskh serif fallback for Unicode Quran text. The bundled
-    // legacy KFGQPC Unicode font renders U+06E2 (the small high meem used for
-    // iqlab) with a percent-like glyph on affected devices. The system Arabic
-    // serif fallback supplies the proper Quranic annotation glyph.
-    val typeface = remember {
-        Typeface.create("serif", Typeface.NORMAL)
+    // Amiri Quran (OFL) for correct tanween / iqlab glyphs; KFGQPC as
+    // API-29+ fallback only for marks Amiri lacks (e.g. U+065E). Never
+    // alters text_uthmani codepoints.
+    val typeface = remember(context) {
+        UnicodeQuranTypeface.get(context)
     }
 
     val pageLines = remember(page, index, layout) {
