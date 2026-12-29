@@ -108,7 +108,7 @@ object QpcText {
                 words[i] = tokens[i].value
                 ranges[i] = tokens[i].start until tokens[i].end
             }
-        } else if (surah == 15 && ayah == 7 && qpcWords.size == 7 && tokens.size == 6) {
+        } else if (surah == 15 && ayah == 7 && qpcWords.size == 8 && tokens.size == 7) {
             val merged = tokens[0]
             words[0] = merged.value
             ranges[0] = merged.start until merged.end
