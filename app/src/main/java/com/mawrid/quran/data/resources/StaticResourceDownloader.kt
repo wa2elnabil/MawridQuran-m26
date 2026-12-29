@@ -334,6 +334,58 @@ object StaticResourceDownloader {
     }
 
     /**
+     * Streams the official archive to a temporary file on OkHttp's callback
+     * thread. Cancelling the import cancels the HTTP call and removes the
+     * partial file, without buffering the ZIP in memory.
+     */
+    private suspend fun downloadArchive(url: String): java.io.File =
+        suspendCancellableCoroutine { continuation ->
+            val tempFile = java.io.File.createTempFile("mawrid-tafsir-", ".zip")
+            val request = Request.Builder()
+                .url(url)
+                .header("Accept", "application/zip, application/octet-stream")
+                .build()
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation {
+                call.cancel()
+                tempFile.delete()
+            }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, error: IOException) {
+                    tempFile.delete()
+                    if (continuation.isActive) {
+                        continuation.resumeWith(Result.failure(error))
+                    }
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    val result = runCatching {
+                        response.use {
+                            if (!it.isSuccessful) {
+                                throw IOException(
+                                    "King Fahd archive download failed: HTTP ${it.code}"
+                                )
+                            }
+                            val body = it.body
+                                ?: throw IOException("King Fahd archive response is empty")
+                            body.byteStream().use { input ->
+                                tempFile.outputStream().buffered().use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+                        }
+                        tempFile
+                    }
+                    if (continuation.isActive) {
+                        continuation.resumeWith(result)
+                    } else {
+                        tempFile.delete()
+                    }
+                }
+            })
+        }
+
+    /**
      * Downloads and validates the official King Fahd Complex Tafsir al-Muyassar 3.0.
      * The importer reads only the tafsir column; Quran text columns are ignored.
      * No Room rows are written until all 6,236 canonical ayah keys validate.
@@ -346,22 +398,19 @@ object StaticResourceDownloader {
         try {
             coroutineContext.ensureActive()
             if (!isActive()) return@withContext false
-            val request = Request.Builder()
-                .url(StaticContentCatalog.KING_FAHD_MUYASSAR_URL)
-                .header("Accept", "application/zip, application/octet-stream")
-                .build()
-            val records = client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IOException("King Fahd archive download failed: HTTP ${response.code}")
+            val archive = downloadArchive(StaticContentCatalog.KING_FAHD_MUYASSAR_URL)
+            val records = try {
+                coroutineContext.ensureActive()
+                archive.inputStream().buffered().use { input ->
+                    KingFahdTafsirImporter.readArchive(
+                        input,
+                        (1..TOTAL_SURAHS).associateWith { surah ->
+                            repo.getAyahsBySurah(surah).map { it.ayahNumber }.toSet()
+                        }
+                    )
                 }
-                val body = response.body
-                    ?: throw IOException("King Fahd archive response is empty")
-                KingFahdTafsirImporter.readArchive(
-                    body.byteStream(),
-                    (1..TOTAL_SURAHS).associateWith { surah ->
-                        repo.getAyahsBySurah(surah).map { it.ayahNumber }.toSet()
-                    }
-                )
+            } finally {
+                archive.delete()
             }
             coroutineContext.ensureActive()
             if (!isActive()) return@withContext false
