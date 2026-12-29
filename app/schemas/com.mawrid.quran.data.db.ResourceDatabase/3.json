@@ -1,0 +1,249 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "generated-by-room-ksp",
+    "entities": [
+      {
+        "tableName": "word_meanings",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`surah_id` INTEGER NOT NULL, `ayah_number` INTEGER NOT NULL, `word` INTEGER NOT NULL, `gloss` TEXT NOT NULL, `translit` TEXT NOT NULL, PRIMARY KEY(`surah_id`, `ayah_number`, `word`))",
+        "fields": [
+          {
+            "fieldPath": "surahId",
+            "columnName": "surah_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ayahNumber",
+            "columnName": "ayah_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "word",
+            "columnName": "word",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gloss",
+            "columnName": "gloss",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translit",
+            "columnName": "translit",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "surah_id",
+            "ayah_number",
+            "word"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_word_meanings_surah_id",
+            "unique": false,
+            "columnNames": [
+              "surah_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_word_meanings_surah_id` ON `${TABLE_NAME}` (`surah_id`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "translations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`translation_id` INTEGER NOT NULL, `surah_id` INTEGER NOT NULL, `ayah_number` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`translation_id`, `surah_id`, `ayah_number`))",
+        "fields": [
+          {
+            "fieldPath": "translationId",
+            "columnName": "translation_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "surahId",
+            "columnName": "surah_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ayahNumber",
+            "columnName": "ayah_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "translation_id",
+            "surah_id",
+            "ayah_number"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_translations_translation_id_surah_id",
+            "unique": false,
+            "columnNames": [
+              "translation_id",
+              "surah_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_translations_translation_id_surah_id` ON `${TABLE_NAME}` (`translation_id`, `surah_id`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "tafsirs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`tafsir_id` TEXT NOT NULL, `surah_id` INTEGER NOT NULL, `ayah_number` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`tafsir_id`, `surah_id`, `ayah_number`))",
+        "fields": [
+          {
+            "fieldPath": "tafsirId",
+            "columnName": "tafsir_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "surahId",
+            "columnName": "surah_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ayahNumber",
+            "columnName": "ayah_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "tafsir_id",
+            "surah_id",
+            "ayah_number"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tafsirs_tafsir_id_surah_id",
+            "unique": false,
+            "columnNames": [
+              "tafsir_id",
+              "surah_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tafsirs_tafsir_id_surah_id` ON `${TABLE_NAME}` (`tafsir_id`, `surah_id`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "word_roots",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`surah_id` INTEGER NOT NULL, `ayah_number` INTEGER NOT NULL, `word_number` INTEGER NOT NULL, `root_arabic` TEXT NOT NULL, `root_buckwalter` TEXT NOT NULL, `root_word_count` INTEGER NOT NULL, `unique_word_forms` INTEGER NOT NULL, PRIMARY KEY(`surah_id`, `ayah_number`, `word_number`))",
+        "fields": [
+          {
+            "fieldPath": "surahId",
+            "columnName": "surah_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ayahNumber",
+            "columnName": "ayah_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wordNumber",
+            "columnName": "word_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rootArabic",
+            "columnName": "root_arabic",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rootBuckwalter",
+            "columnName": "root_buckwalter",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rootWordCount",
+            "columnName": "root_word_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uniqueWordForms",
+            "columnName": "unique_word_forms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "surah_id",
+            "ayah_number",
+            "word_number"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_word_roots_root_arabic",
+            "unique": false,
+            "columnNames": [
+              "root_arabic"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_word_roots_root_arabic` ON `${TABLE_NAME}` (`root_arabic`)"
+          },
+          {
+            "name": "index_word_roots_root_buckwalter",
+            "unique": false,
+            "columnNames": [
+              "root_buckwalter"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_word_roots_root_buckwalter` ON `${TABLE_NAME}` (`root_buckwalter`)"
+          }
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'generated-by-room-ksp')"
+    ]
+  }
+}
