@@ -49,6 +49,12 @@ class QpcLineView(context: Context) : View(context) {
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+
+        // QPC V4 page fonts are layered color glyph fonts. On some Android
+        // GPU/font-renderer combinations, overlapping COLR layers can leave
+        // faint contour artifacts around isolated marks. Composite this
+        // single-line text surface in software in both Tajweed and mono modes.
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     }
 
     fun bind(
