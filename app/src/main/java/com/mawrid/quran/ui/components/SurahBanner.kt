@@ -103,7 +103,9 @@ fun SurahBanner(
                             onTapOffset = null
                         )
                     },
-                    modifier = modifier.fillMaxSize()
+                    // Use a fresh Modifier — reusing the outer [modifier] here
+                    // breaks centering inside BoxWithConstraints.
+                    modifier = Modifier.fillMaxSize()
                 )
             } else if (surahNameAr.isNotBlank()) {
                 val label =
@@ -116,7 +118,8 @@ fun SurahBanner(
                     color = textColor,
                     maxLines = 1,
                     softWrap = false,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

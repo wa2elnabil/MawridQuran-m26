@@ -142,10 +142,17 @@ class QpcLineView(context: Context) : View(context) {
             }
     }
 
-    private fun lineLeft(layout: Layout): Float {
-        val lineW = layout.getLineWidth(0)
-        return (width - lineW) / 2f
-    }
+    /**
+     * Horizontal origin for drawing. StaticLayout is built with
+     * ALIGN_CENTER and width == view width, so x=0 is correct.
+     * Do NOT add (width - lineWidth)/2 again — that shifts the whole
+     * line toward the end and leaves a large empty gap on the left (LTR
+     * coords) even for long RTL lines.
+     */
+    private fun drawOriginX(layout: Layout): Float = 0f
+
+    private fun lineLeft(layout: Layout): Float =
+        layout.getLineLeft(0)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(0)
@@ -196,7 +203,7 @@ class QpcLineView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val l = ensureLayout(width)
-        val left = lineLeft(l)
+        val left = drawOriginX(l)
         val top = (height - l.height) / 2f
 
         canvas.save()

@@ -444,11 +444,17 @@ internal fun UnicodeMushafPage(
         // the fixed 15-line vertical grid. This prevents a tall Unicode line
         // box from spilling outside its slot and looking like an extra line.
         val portraitHeightFitPx =
-            portraitSlotPx / lineHeightAtUnit * 0.94f
+            portraitSlotPx / lineHeightAtUnit * 0.98f
         val pageTextPx = if (isLandscape) {
             widthFitPx.coerceAtLeast(1f)
         } else {
-            minOf(widthFitPx, portraitHeightFitPx).coerceAtLeast(1f)
+            // Prefer full width; height cap only when it would overflow slots.
+            if (widthFitPx <= portraitHeightFitPx) {
+                widthFitPx.coerceAtLeast(1f)
+            } else {
+                // Soft compromise: stay close to width so long lines fill the row.
+                (widthFitPx * 0.92f + portraitHeightFitPx * 0.08f).coerceAtLeast(1f)
+            }
         }
 
         val slotPx = if (isLandscape) {

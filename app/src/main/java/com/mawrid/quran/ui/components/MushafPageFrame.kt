@@ -28,7 +28,7 @@ import kotlin.math.min
 fun MushafPageFrame(
     palette: MushafOrnamentPalette,
     modifier: Modifier = Modifier,
-    contentInset: androidx.compose.ui.unit.Dp = 26.dp,
+    contentInset: androidx.compose.ui.unit.Dp = 20.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier = modifier.fillMaxSize()) {
