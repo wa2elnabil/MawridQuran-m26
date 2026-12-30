@@ -287,7 +287,7 @@ fun DownloadsScreen(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(tr("Offline library", "المكتبة دون اتصال"), style = MaterialTheme.typography.titleMedium)
-                            Text(formatBytes(storageBytes, ar), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
+                            Text(formatBytes(storageBytes, ar), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         LinearProgressIndicator(
                             progress = { if (surahs.isEmpty()) 0f else downloadedCount.toFloat() / surahs.size },
@@ -451,14 +451,33 @@ private fun JobCard(
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
             if (info != null) {
-                val pct = info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0)
+                val pct = info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0).coerceIn(0, 100)
                 val done = info.progress.getInt(AudioDownloadWorker.KEY_DONE, 0)
+                val currentSurah = info.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
                 LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                Text("$pct% · $done/${job.surahs.size}", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    "\${num(pct)}% · \${num(done)}/\${num(job.surahs.size)}" +
+                        if (currentSurah in 1..114) " · \${tr("Surah", "سورة")} \${num(currentSurah)}" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedButton(onClick = { onPause(job) }) { Text(tr("Pause", "إيقاف مؤقت")) }
             } else {
+                if (resumable) {
+                    Text(
+                        tr("Interrupted · downloaded files are kept", "توقف التنزيل · الملفات المكتملة محفوظة"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                } else if (available > 0 || partial > 0) {
+                    Text(
+                        "\${num(available)} \${tr("ready", "جاهزة")} · \${num(partial)} \${tr("partial", "جزئية")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Button(onClick = { onStart(job) }, enabled = job.surahs.isNotEmpty()) {
-                    Text(if (isPaused) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
+                    Text(if (resumable) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
                 }
             }
         }
