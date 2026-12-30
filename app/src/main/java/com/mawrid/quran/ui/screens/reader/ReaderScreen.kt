@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.dp
 import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.audio.PlayRequest
 import com.mawrid.quran.data.entity.SurahEntity
@@ -532,6 +533,16 @@ fun ReaderScreen(
                     }
                 },
                 onActivity = ::bumpChromeActivity
+            )
+
+            ReaderLocationFooter(
+                surahName = surahTitle(anchorSurah),
+                juz = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.juz ?: 1,
+                hizb = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.hizb ?: 1,
+                modifier = Modifier
+                    .align(androidx.compose.ui.Alignment.BottomEnd)
+                    .padding(end = 2.dp, bottom = 2.dp)
+                    .zIndex(8f)
             )
 
             ReaderPlayerOverlay(
