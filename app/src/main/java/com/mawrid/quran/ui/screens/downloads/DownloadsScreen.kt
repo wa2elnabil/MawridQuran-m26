@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -235,30 +233,27 @@ fun DownloadsScreen(
                 )
             }
             item {
-                // Two rows of juz chips — all 30 always reachable without missing any.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        (1..15).forEach { j ->
-                            FilterChip(
-                                selected = juz == j,
-                                onClick = { juz = j },
-                                label = { Text(num(j)) }
-                            )
-                        }
-                    }
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        (16..30).forEach { j ->
-                            FilterChip(
-                                selected = juz == j,
-                                onClick = { juz = j },
-                                label = { Text(num(j)) }
-                            )
+                // Six fixed rows of five: every juz is visible without horizontal scrolling.
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    (0 until 6).forEach { rowIndex ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            (1..5).forEach { columnIndex ->
+                                val j = rowIndex * 5 + columnIndex
+                                FilterChip(
+                                    selected = juz == j,
+                                    onClick = { juz = j },
+                                    modifier = Modifier.weight(1f),
+                                    label = {
+                                        Box(
+                                            Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center
+                                        ) { Text(num(j)) }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
