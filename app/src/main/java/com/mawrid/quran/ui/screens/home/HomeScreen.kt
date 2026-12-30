@@ -1,3 +1,120 @@
+@Composable
+private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(244.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF123C30), Color(0xFF09251D))
+                )
+            )
+    ) {
+        MawridFloralOrnament(
+            modifier = Modifier.align(Alignment.TopStart).size(142.dp),
+            tint = Color(0xFFD7BC80),
+            alpha = 0.12f
+        )
+        MawridFloralOrnament(
+            modifier = Modifier.align(Alignment.BottomEnd).size(156.dp),
+            tint = Color(0xFFD7BC80),
+            alpha = 0.10f
+        )
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+        ) {
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = tr("Settings", "الإعدادات"),
+                tint = Color(0xFFE8D5A6)
+            )
+        }
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                "مَوْرِد",
+                color = Color(0xFFE5C783),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 3.sp
+            )
+            Text(
+                "Q U R A N",
+                color = Color(0xFFD7BC80),
+                style = MaterialTheme.typography.labelMedium,
+                letterSpacing = 4.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                tr("Assalamu Alaikum", "السلام عليكم"),
+                color = Color(0xFFFFF8E9),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                tr("May Allah accept your good deeds.", "تقبّل الله صالح أعمالكم"),
+                color = Color(0xFFE2D9C4),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeBottomBar(
+    onSearch: () -> Unit,
+    onSurahs: () -> Unit,
+    onDownloads: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Surface(
+        color = Color(0xFF071B15),
+        contentColor = Color(0xFFF8F0DE),
+        modifier = Modifier.navigationBarsPadding(),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HomeNavItem(Icons.Default.Home, tr("Home", "الرئيسية"), true) {}
+            HomeNavItem(Icons.Default.Search, tr("Search", "بحث"), false, onSearch)
+            HomeNavItem(Icons.Default.FormatListNumbered, tr("Surahs", "السور"), false, onSurahs)
+            HomeNavItem(Icons.Default.CloudDownload, tr("Downloads", "التنزيلات"), false, onDownloads)
+            HomeNavItem(Icons.Default.Settings, tr("Settings", "الإعدادات"), false, onSettings)
+        }
+    }
+}
+
+@Composable
+private fun HomeNavItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val tint = if (selected) Color(0xFFE0BD70) else Color(0xFF9EAAA1)
+    Column(
+        modifier = Modifier.weight(1f).fillMaxSize().clickable(onClick = onClick).padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(23.dp))
+        Text(
+            label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1
+        )
+    }
+}
+
 
 package com.mawrid.quran.ui.screens.home
 
@@ -56,6 +173,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.mawrid.quran.R
 import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.data.entity.BookmarkEntity
@@ -76,6 +202,7 @@ import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.components.MawridFloralOrnament
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.theme.GoldAntique
@@ -169,340 +296,104 @@ fun HomeScreen(
     }
 
     Scaffold(
-        topBar = {
-            MawridTopAppBar(
-                title = {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            tr(
-                                "Madinah mushaf · offline first",
-                                "مصحف المدينة · دون اتصال أولًا"
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = tr(
-                                "Settings",
-                                "الإعدادات"
-                            )
-                        )
-                    }
-                }
+        bottomBar = {
+            HomeBottomBar(
+                onSearch = onOpenSearch,
+                onSurahs = { showJump = true },
+                onDownloads = onOpenDownloads,
+                onSettings = onOpenSettings
             )
-        }
+        },
+        containerColor = Color(0xFF0B211A)
     ) { innerPadding ->
-        FloralBackdrop(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 18.dp,
-                vertical = 14.dp
+                horizontal = 16.dp,
+                vertical = 12.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            item(key = "mawrid_home_artwork") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(218.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.mawrid_home_hero_generated),
-                        contentDescription = tr("Mawrid Quran manuscript and architectural artwork", "مصحف وزخارف معمارية"),
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to Color(0x120B2922),
-                                0.48f to Color(0x260B2922),
-                                1f to Color(0xD90B2922)
-                            )
-                        )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                             .padding(horizontal = 21.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            tr("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFFFFE7B2),
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            tr("A quieter place for your daily wird", "مساحتك الهادئة لوردك اليومي"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFFFF8EA)
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(14.dp),
-                        shape = RoundedCornerShape(50),
-                        color = Color(0x55301F12),
-                        contentColor = Color(0xFFFFE7B2)
-                    ) {
-                        Text(
-                            tr("مَوْرِد", "مَوْرِد"),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
+            item(key = "mawrid_dashboard_header") {
+                HomeDashboardHeader(onOpenSettings = onOpenSettings)
             }
 
-            item {
+            item(key = "mawrid_continue_reading") {
                 ContinueReadingCard(
                     surahName = lastName,
                     surahNumber = lastSurah,
                     ayah = lastAyah,
                     ayahCount = lastAyahCount,
                     page = lastPage,
-                    onClick = {
-                        onOpenSurah(lastSurah, lastAyah)
-                    }
+                    onClick = { onOpenSurah(lastSurah, lastAyah) }
                 )
             }
 
             if (playback.hasSession) {
-                item {
+                item(key = "mawrid_now_playing") {
                     NowPlayingCard(
                         state = playback,
                         surahName = surahs.firstOrNull { it.id == playback.surahId }
                             ?.let { if (isArabic) it.nameAr else it.nameEn }
-                            ?: tr(
-                                "Surah ${playback.surahId}",
-                                "سورة ${num(playback.surahId)}"
-                            ),
-                        onOpen = {
-                            onOpenSurah(playback.surahId, playback.ayahNumber)
-                        }
+                            ?: tr("Surah ${playback.surahId}", "سورة ${num(playback.surahId)}"),
+                        onOpen = { onOpenSurah(playback.surahId, playback.ayahNumber) }
                     )
                 }
             }
 
-            item {
-                DailyReadingProgressCard(
-                    progress = readingProgress
-                )
-            }
-
-            if (recentBookmarks.isNotEmpty()) {
-                item {
-                    SectionHeading(
-                        title = tr("Your saved places", "مواضعك المحفوظة"),
-                        subtitle = tr(
-                            "Jump back to a bookmark",
-                            "عد إلى علامة محفوظة"
-                        )
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        recentBookmarks.forEach { b ->
-                            val name = surahs.firstOrNull { it.id == b.surahId }
-                                ?.let { if (isArabic) it.nameAr else it.nameEn }
-                                ?: num(b.surahId)
-                            BookmarkMiniRow(
-                                title = name,
-                                subtitle = "${tr("Ayah", "آية")} ${num(b.ayahNumber)}" +
-                                    if (b.note.isNotBlank()) " · ${b.note.take(32)}" else "",
-                                onClick = {
-                                    onOpenSurah(b.surahId, b.ayahNumber)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                SectionHeading(
-                    title = tr("Explore Mawrid", "اكتشف موارد"),
-                    subtitle = tr(
-                        "Your reading tools, thoughtfully gathered",
-                        "أدوات قراءتك في مكان واحد"
-                    )
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            item(key = "mawrid_dashboard_actions") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
-                            title = tr("Search", "بحث"),
-                            subtitle = tr(
-                                "Find an ayah or surah",
-                                "ابحث عن آية أو سورة"
-                            ),
-                            icon = {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = onOpenSearch
+                            title = tr("Read", "اقرأ"),
+                            subtitle = tr("Open the Mushaf", "افتح المصحف"),
+                            icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                            onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )
-
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
-                            title = tr("Go to", "انتقال"),
-                            subtitle = tr(
-                                "Choose a location",
-                                "اختر موضعًا"
-                            ),
-                            icon = {
-                                Icon(
-                                    Icons.Default.FormatListNumbered,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                showJump = true
-                            }
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        HomeActionCard(
-                            modifier = Modifier.weight(1f),
-                            title = tr("Bookmarks", "العلامات المرجعية"),
-                            subtitle = tr(
-                                "Your saved places",
-                                "مواضعك المحفوظة"
-                            ),
-                            icon = {
-                                Icon(
-                                    Icons.Default.Bookmark,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = onOpenBookmarks
-                        )
-
-                        HomeActionCard(
-                            modifier = Modifier.weight(1f),
-                            title = tr("Audio downloads", "تنزيلات الصوت"),
-                            subtitle = tr(
-                                "Reciters and offline surahs",
-                                "القراء والسور دون اتصال"
-                            ),
-                            icon = {
-                                Icon(
-                                    Icons.Default.CloudDownload,
-                                    contentDescription = null
-                                )
-                            },
+                            title = tr("Listen", "استمع"),
+                            subtitle = tr("Quran audio", "تلاوة القرآن"),
+                            icon = { Icon(Icons.Default.CloudDownload, contentDescription = null) },
                             onClick = onOpenDownloads
                         )
                     }
-                }
-            }
-
-            item {
-                SectionHeading(
-                    title = tr("The Holy Quran", "القرآن الكريم"),
-                    subtitle = tr(
-                        "Browse all 114 surahs",
-                        "تصفّح سور القرآن الكريم"
-                    )
-                )
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = surahQuery,
-                    onValueChange = { surahQuery = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text(tr("Search surahs", "بحث في السور"))
-                    },
-                    placeholder = {
-                        Text(tr("e.g. Baqarah or 2", "مثال: البقرة أو ٢"))
-                    }
-                )
-            }
-
-            if (surahs.isEmpty()) {
-                item {
-                    Card(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor =
-                                MaterialTheme.colorScheme.surfaceContainerLow
-                        )
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            tr(
-                                "Loading surahs…",
-                                "جارٍ تحميل السور…"
-                            ),
-                            modifier = Modifier.padding(20.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        HomeActionCard(
+                            modifier = Modifier.weight(1f),
+                            title = tr("Bookmarks", "العلامات"),
+                            subtitle = tr("Your saved pages", "مواضعك المحفوظة"),
+                            icon = { Icon(Icons.Default.Bookmark, contentDescription = null) },
+                            onClick = onOpenBookmarks
+                        )
+                        HomeActionCard(
+                            modifier = Modifier.weight(1f),
+                            title = tr("Study", "تدبّر"),
+                            subtitle = tr("Search and explore", "ابحث واستكشف"),
+                            icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            onClick = onOpenSearch
                         )
                     }
                 }
-            } else if (filteredSurahs.isEmpty()) {
-                item {
-                    Text(
-                        tr("No matching surahs.", "لا توجد سور مطابقة."),
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                items(
-                    items = filteredSurahs,
-                    key = { it.id }
-                ) { surah ->
-                    SurahRow(
-                        surah = surah,
-                        language = language,
-                        onClick = {
-                            onOpenSurah(surah.id, 1)
-                        }
-                    )
-                }
+            }
+
+            item(key = "mawrid_daily_progress") {
+                DailyReadingProgressCard(progress = readingProgress)
             }
 
             item {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
             }
         }
-        } // FloralBackdrop
-
     }
 
     if (showJump) {
@@ -522,158 +413,93 @@ fun HomeScreen(
 }
 
 @Composable
-private fun DailyReadingProgressCard(
-    progress: ReadingProgressSnapshot?
-) {
+private fun DailyReadingProgressCard(progress: ReadingProgressSnapshot?) {
     val goal = progress?.dailyGoal ?: 5
     val visitedPages = progress?.todayVisitedPages?.size ?: 0
     val fraction = if (goal > 0) {
         (visitedPages.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val history = progress?.history.orEmpty()
-    val week = remember(history) { lastSevenDays(history) }
-    val streak = remember(history) { readingStreak(history) }
+    } else 0f
+    val streak = remember(progress?.history) { readingStreak(progress?.history.orEmpty()) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.28f)),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF17382D)),
+        border = BorderStroke(1.dp, Color(0xFFB18A43).copy(alpha = 0.48f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().height(104.dp).padding(horizontal = 17.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        tr("Daily reading goal", "هدف القراءة اليومي"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        if (progress == null) {
-                            tr("Loading your progress…", "جارٍ تحميل تقدمك…")
-                        } else if (progress.todayGoalReached) {
-                            tr("Today's goal completed", "تم تحقيق هدف اليوم")
-                        } else {
-                            tr("A little reading every day", "قليل من القراءة كل يوم")
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    contentColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Text(
-                        text = if (progress == null) "—" else "$visitedPages/$goal",
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            LinearProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                if (LocalAppLanguage.current == "ar") {
-                    "الهدف: $goal صفحات"
-                } else {
-                    "Goal: $goal pages"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            if (streak > 0) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(70.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFFE0B65F),
+                    trackColor = Color(0xFF496557),
+                    strokeWidth = 6.dp
+                )
                 Text(
-                    tr(
-                        "Streak: $streak day(s)",
-                        "سلسلة: ${num(streak)} يوم"
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    if (progress == null) "—" else "${(fraction * 100).toInt()}%",
+                    color = Color(0xFFFFF4D8),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                week.forEach { day ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (day.pages > 0) {
-                                MaterialTheme.colorScheme.primary.copy(
-                                    alpha = (0.25f + 0.6f * (day.pages / 10f)
-                                        .coerceIn(0f, 1f))
-                                )
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            modifier = Modifier.size(28.dp),
-                            content = {}
-                        )
-                        Text(
-                            day.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Text(
+                    tr("Daily Progress", "التقدم اليومي"),
+                    color = Color(0xFFFFF4D8),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (progress == null) tr("Loading progress…", "جارٍ تحميل التقدم…")
+                    else "${num(visitedPages)} / ${num(goal)} ${tr("pages", "صفحات")}",
+                    color = Color(0xFFD8D2C2),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (streak > 0) {
+                    Text(
+                        tr("${streak}-day streak", "سلسلة ${num(streak)} يوم"),
+                        color = Color(0xFFD7BC80),
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
+            Icon(
+                Icons.Default.FormatListNumbered,
+                contentDescription = null,
+                tint = Color(0xFFD7BC80),
+                modifier = Modifier.size(27.dp)
+            )
         }
     }
 }
 
 @Composable
 private fun ContinueReadingCard(
-    surahName: String, surahNumber: Int, ayah: Int, ayahCount: Int, page: Int, onClick: () -> Unit
+    surahName: String,
+    surahNumber: Int,
+    ayah: Int,
+    ayahCount: Int,
+    page: Int,
+    onClick: () -> Unit
 ) {
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(188.dp)
-                .clip(RoundedCornerShape(26.dp))
+            modifier = Modifier.fillMaxWidth().height(154.dp).clip(RoundedCornerShape(22.dp))
         ) {
             Image(
                 painter = painterResource(R.drawable.mawrid_continue_reading_generated),
@@ -682,64 +508,54 @@ private fun ContinueReadingCard(
                 contentScale = ContentScale.Crop
             )
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xB30B2922))
-            )
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 19.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        tr("YOUR READING JOURNEY", "رحلتك مع القرآن"),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFD7BC80),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))
                     )
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0x2ED7BC80),
-                        contentColor = Color(0xFFFFF8E9),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.padding(8.dp))
-                    }
-                }
-                Text(
-                    surahName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color(0xFFFFF8E9)
                 )
-                Text(
-                    "${tr("Surah", "سورة")} ${num(surahNumber)}  ·  ${tr("Ayah", "آية")} ${num(ayah)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFE8E0D0)
-                )
-                LinearProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxWidth().height(3.dp),
-                    color = Color(0xFFD7BC80),
-                    trackColor = Color(0x55FFFFFF)
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            )
+            Row(
+                modifier = Modifier.fillMaxSize().padding(start = 19.dp, end = 16.dp, top = 16.dp, bottom = 15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
-                        "${tr("Page", "صفحة")} ${num(page)}  ·  ${num(ayah)}/${num(ayahCount)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFE8E0D0)
+                        tr("Continue Reading", "متابعة القراءة"),
+                        color = Color(0xFFFFF6E4),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        tr("RESUME  →", "متابعة القراءة  ←"),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFFFD98F)
+                        "$surahName  ·  ${tr("Page", "صفحة")} ${num(page)}",
+                        color = Color(0xFFE9DDBF),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1
                     )
+                    Spacer(Modifier.height(4.dp))
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth(0.88f).height(4.dp),
+                        color = Color(0xFFE0BD70),
+                        trackColor = Color(0x668F9B8E)
+                    )
+                    Text(
+                        "${tr("Surah", "سورة")} ${num(surahNumber)}  ·  ${tr("Ayah", "آية")} ${num(ayah)}",
+                        color = Color(0xFFD9D3C4),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFFFE8B4),
+                    contentColor = Color(0xFF183A2E),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = tr("Continue reading", "متابعة القراءة"), modifier = Modifier.size(29.dp))
+                    }
                 }
             }
         }
@@ -757,22 +573,45 @@ private fun SectionHeading(title: String, subtitle: String) {
 
 @Composable
 private fun HomeActionCard(
-    modifier: Modifier = Modifier, title: String, subtitle: String, icon: @Composable () -> Unit, onClick: () -> Unit
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(112.dp).clickable(onClick = onClick),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        modifier = modifier.height(104.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(19.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF17382D)),
+        border = BorderStroke(1.dp, Color(0xFF66806A).copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(38.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(
+                shape = RoundedCornerShape(11.dp),
+                color = Color(0xFF294D3D),
+                contentColor = Color(0xFFE4C783),
+                modifier = Modifier.size(36.dp)
+            ) {
                 BoxIconContent(icon = icon)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFFFF5E2),
+                    maxLines = 1
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFC5CDBF),
+                    maxLines = 1
+                )
             }
         }
     }
