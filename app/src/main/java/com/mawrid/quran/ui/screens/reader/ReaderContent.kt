@@ -357,7 +357,7 @@ internal fun MadinahPager(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Spacer(Modifier.weight(1f))
@@ -601,7 +601,7 @@ internal fun AyahListReader(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 16.dp)
             )
         }
 
@@ -670,7 +670,7 @@ internal fun AyahListReader(
                 Modifier
                     .fillMaxWidth()
                     .background(background)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 AyahArabicText(
                     annotated = annotated,
@@ -701,7 +701,7 @@ internal fun AyahListReader(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 6.dp)
+                                .padding(top = 8.dp)
                         )
                     }
                 }
@@ -712,7 +712,7 @@ internal fun AyahListReader(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 @Composable
