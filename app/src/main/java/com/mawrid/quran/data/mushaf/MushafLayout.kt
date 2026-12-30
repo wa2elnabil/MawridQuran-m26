@@ -199,6 +199,9 @@ class MushafLayout private constructor(
         private fun loadDatabaseRows(
             context: Context
         ): List<LayoutRow> {
+            // Keep the SQLite layout in the same metadata directory used by
+            // MadinahPack and loadGlyphRecords.
+            val metadataDir = File(context.filesDir, "madinah/qpc-v4/metadata")
             val databaseFile = File(metadataDir, "layout.sqlite")
 
             if (!databaseFile.isFile || databaseFile.length() < 10_000L) {
