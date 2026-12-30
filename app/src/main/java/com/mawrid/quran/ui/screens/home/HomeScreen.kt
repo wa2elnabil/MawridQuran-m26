@@ -94,7 +94,7 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             )
     ) {
         Image(
-            painter = painterResource(R.drawable.mawrid_home_hero_generated),
+            painter = painterResource(R.drawable.mawrid_home_hero),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -111,7 +111,7 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             )
         )
         Image(
-            painter = painterResource(R.drawable.mawrid_geometric_pattern_generated),
+            painter = painterResource(R.drawable.mawrid_geometric_pattern),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().alpha(0.10f),
             contentScale = ContentScale.Crop
