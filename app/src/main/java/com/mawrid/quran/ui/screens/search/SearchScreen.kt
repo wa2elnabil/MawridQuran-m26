@@ -54,6 +54,8 @@ import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
+import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.R
 import kotlinx.coroutines.delay
 
 /**
@@ -134,6 +136,12 @@ fun SearchScreen(
             )
 
             if (query.isBlank() && result == null && !busy) {
+                MawridArtworkPanel(
+                    imageRes = R.drawable.mawrid_empty_search,
+                    contentDescription = tr("Quran search illustration", "رسم توضيحي للبحث في القرآن"),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    height = 126.dp
+                )
                 Text(
                     tr(
                         "Search the whole Mushaf. Arabic with or without tashkeel, a surah name, or surah:ayah.",
