@@ -336,7 +336,7 @@ internal fun UnicodeMushafPage(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .padding(vertical = 3.dp)
+            
     ) {
         val heightPx = with(density) {
             maxHeight.toPx()
@@ -585,7 +585,7 @@ internal fun UnicodeMushafPage(
                                         .wrapContentHeight(
                                             unbounded = true
                                         )
-                                        .padding(horizontal = 1.dp)
+                                        
                                         .clipToBounds()
                                 )
                             }
@@ -608,7 +608,7 @@ internal fun UnicodeMushafPage(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                         .width(4.dp)
-                        .padding(vertical = 8.dp, horizontal = 2.dp)
+                        .padding(vertical = 6.dp)
                 ) {
                     Box(
                         Modifier
