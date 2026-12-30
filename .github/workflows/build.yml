@@ -128,8 +128,31 @@ jobs:
           fi
           gh release delete "$TAG" --yes 2>/dev/null || true
           git push origin ":refs/tags/$TAG" 2>/dev/null || true
-          gh release create "$TAG" "${APKS[@]}" \
+
+          # Create the release first, then upload APKs individually. A single
+          # multi-asset gh release create can fail the entire job on one transient
+          # upload timeout, even though Gradle and the APKs built successfully.
+          gh release create "$TAG" \
             --title "Mawrid Quran debug ${GITHUB_RUN_NUMBER}" \
-            --notes "Debug APKs from ${GITHUB_SHA}. Each ABI APK is a separate download. Prefer arm64-v8a on modern phones." \
+            --notes "Debug APKs from ${GITHUB_SHA}. ABI APKs are separate downloads. Prefer arm64-v8a on modern phones." \
             --prerelease
+
+          for apk in "${APKS[@]}"; do
+            uploaded=false
+            for attempt in 1 2 3 4 5; do
+              echo "Uploading $(basename "$apk") (attempt $attempt/5)"
+              if gh release upload "$TAG" "$apk"; then
+                uploaded=true
+                break
+              fi
+              if [[ "$attempt" -lt 5 ]]; then
+                sleep $((attempt * 15))
+              fi
+            done
+            if [[ "$uploaded" != true ]]; then
+              echo "::error::Failed to upload $(basename "$apk") after 5 attempts."
+              exit 1
+            fi
+          done
+
           echo "Release URL: $(gh release view "$TAG" --json url --jq .url)"
