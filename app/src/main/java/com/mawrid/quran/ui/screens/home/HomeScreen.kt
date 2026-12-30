@@ -340,7 +340,7 @@ fun HomeScreen(
             }
 
             item(key = "mawrid_divider_04") {
-                MawridArtworkDivider(R.drawable.mawrid_divider_04, height = 24.dp)
+                MawridArtworkDivider(R.drawable.mawrid_divider_04, height = 42.dp)
             }
 
             item(key = "mawrid_continue_reading") {
@@ -367,7 +367,7 @@ fun HomeScreen(
             }
 
             item(key = "mawrid_divider_05") {
-                MawridArtworkDivider(R.drawable.mawrid_divider_05, height = 22.dp)
+                MawridArtworkDivider(R.drawable.mawrid_divider_05, height = 42.dp)
             }
 
             item(key = "mawrid_dashboard_actions") {
@@ -414,7 +414,7 @@ fun HomeScreen(
             }
 
             item(key = "mawrid_divider_06") {
-                MawridArtworkDivider(R.drawable.mawrid_divider_06, height = 24.dp)
+                MawridArtworkDivider(R.drawable.mawrid_divider_06, height = 42.dp)
             }
 
             item(key = "mawrid_daily_progress") {
