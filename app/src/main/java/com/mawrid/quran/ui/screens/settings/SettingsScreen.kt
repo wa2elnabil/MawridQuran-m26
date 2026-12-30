@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Palette
 
 import androidx.compose.material3.Button
@@ -55,7 +54,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.mawrid.quran.R
 import com.mawrid.quran.data.mushaf.MadinahPack
-import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.resources.ResourceDownloadWorker
@@ -73,7 +71,6 @@ import kotlinx.coroutines.launch
 private enum class SettingsCategory {
     READING,
     STUDY,
-    GOAL,
     ABOUT,
     DIAGNOSTICS
 }
@@ -110,9 +107,6 @@ fun SettingsScreen(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val readingProgressStore = remember(ctx) {
-        ReadingProgressStore(ctx)
-    }
     val wm = remember { WorkManager.getInstance(ctx) }
 
     val language by prefsStore.language.collectAsStateWithLifecycle(initialValue = "ar")
@@ -353,7 +347,6 @@ fun SettingsScreen(
                         when (openCategory) {
                             SettingsCategory.READING -> tr("Reading & display", "القراءة والعرض")
                             SettingsCategory.STUDY -> tr("Study content", "مواد الدراسة")
-                            SettingsCategory.GOAL -> tr("Daily goal", "الهدف اليومي")
                             SettingsCategory.ABOUT -> tr("About", "حول التطبيق")
                             SettingsCategory.DIAGNOSTICS -> tr("Diagnostics", "التشخيص")
                             null -> stringResource(R.string.settings)
@@ -442,15 +435,6 @@ fun SettingsScreen(
                     onClick = { openCategory = SettingsCategory.STUDY }
                 )
                 SettingsHubCard(
-                    title = tr("Daily goal", "الهدف اليومي"),
-                    subtitle = tr(
-                        "Reading goal and progress",
-                        "هدف القراءة والتقدّم"
-                    ),
-                    icon = Icons.Default.Flag,
-                    onClick = { openCategory = SettingsCategory.GOAL }
-                )
-                SettingsHubCard(
                     title = tr("Diagnostics & troubleshooting", "التشخيص واستكشاف الأخطاء"),
                     subtitle = tr("Logs, export, startup and device information", "السجلات والتصدير ومعلومات الجهاز"),
                     icon = Icons.Default.Info,
@@ -488,21 +472,7 @@ fun SettingsScreen(
                 Gap()
             }
 
-            // Daily goal
-            if (
-                (openCategory == SettingsCategory.GOAL || searching) &&
-                settingsSectionVisible(
-                    settingsQuery,
-                    "goal", "reading", "هدف", "قراءة", "daily", "streak"
-                )
-            ) {
-                ReadingGoalSection(
-                    progressStore = readingProgressStore
-                )
-                Gap()
-            }
-
-                        if (openCategory == SettingsCategory.STUDY && settingsQuery.isBlank()) {
+            if (openCategory == SettingsCategory.STUDY && settingsQuery.isBlank()) {
                 OutlinedTextField(
                     value = studyFilter,
                     onValueChange = { studyFilter = it },
