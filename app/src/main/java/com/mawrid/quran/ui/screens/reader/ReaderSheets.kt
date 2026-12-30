@@ -116,8 +116,8 @@ fun AyahSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -136,7 +136,7 @@ fun AyahSheet(
             if (word != null) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.padding(14.dp),
+                        Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -322,7 +322,7 @@ fun AyahSheet(
             if (!tafsir.isNullOrBlank()) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.padding(14.dp),
+                        Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(text = tafsir, style = MaterialTheme.typography.bodyLarge, maxLines = 5)
@@ -422,7 +422,7 @@ fun AyahSheet(
                 Column(
                     Modifier.fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp, vertical = 18.dp),
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(tr("Tafsir", "التفسير"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
@@ -636,7 +636,7 @@ fun JumpSheet(
                 )
 
                 4 -> Column(
-                    Modifier.padding(20.dp),
+                    Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedTextField(
@@ -676,7 +676,7 @@ fun JumpSheet(
                                 "No bookmarks yet.",
                                 "لا توجد علامات بعد."
                             ),
-                            Modifier.padding(20.dp),
+                            Modifier.padding(24.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
@@ -737,7 +737,7 @@ private fun NavRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         Text(
@@ -877,7 +877,7 @@ fun TajweedLegendDialog(onDismiss: () -> Unit) {
                     ) {
                         Box(
                             Modifier
-                                .padding(top = 3.dp)
+                                .padding(top = 4.dp)
                                 .size(18.dp)
                                 .clip(CircleShape)
                                 .background(color)
