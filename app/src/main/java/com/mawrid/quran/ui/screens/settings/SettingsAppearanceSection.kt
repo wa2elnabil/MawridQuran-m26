@@ -49,7 +49,7 @@ internal fun SettingsAppearanceSection(
     val scope = rememberCoroutineScope()
     var legend by remember { mutableStateOf(false) }
     val chromeMode by prefsStore.chromeMode.collectAsState(initial = "auto_toolbar")
-    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 5)
+    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 2)
     val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
     var showQpcDialog by remember { mutableStateOf(false) }
@@ -391,6 +391,6 @@ private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
     AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFF5F6F2), Color(0xFF244D42))
     AppTheme.SEPIA -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
     AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
-    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF111715), Color(0xFFB0CDB9))
+    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF101722), Color(0xFFB8CBE5))
     AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
 }
