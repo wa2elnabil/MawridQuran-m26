@@ -442,7 +442,7 @@ internal fun UnicodeMushafPage(
             .takeIf { it > 0f && it.isFinite() }
             ?: widestLine
         val widthFitPx = (
-            availableTextWidthPx * 0.985f / sizingWidestLineAtUnit
+            availableTextWidthPx * 0.96f / sizingWidestLineAtUnit
         ).coerceAtLeast(1f)
 
         // Unicode line metrics at unit size (independent from QPC ink metrics).

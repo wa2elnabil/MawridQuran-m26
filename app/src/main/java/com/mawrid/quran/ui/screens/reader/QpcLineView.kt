@@ -15,13 +15,10 @@ import android.view.ViewConfiguration
 import kotlin.math.ceil
 
 /**
- * One printed mushaf line, laid out once and drawn centred (no horizontal scroll).
+ * One printed mushaf line, laid out once and drawn centred.
  *
- * Two soft washes (not BackgroundColorSpan — avoids COLR tashkeel fringe):
- *  - **Ayah** range: faint continuous wash (spaces included)
- *  - **Word** range: darker wash for the word currently recited
- *
- * Vertical insets keep washes inside this line slot.
+ * Always one visual row: if the line is wider than the view, [textScaleX]
+ * is reduced so spaces never become line breaks (no “orphan word” rows).
  */
 class QpcLineView(context: Context) : View(context) {
 
@@ -35,6 +32,8 @@ class QpcLineView(context: Context) : View(context) {
     private var textLayout: Layout? = null
     private var includeFontPad: Boolean = false
     private var onTapOffset: ((Int) -> Unit)? = null
+    private var baseScaleX: Float = 1f
+    private var layoutForWidth: Int = -1
 
     private var ayahStart: Int = -1
     private var ayahEnd: Int = -1
@@ -50,11 +49,6 @@ class QpcLineView(context: Context) : View(context) {
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-
-        // QPC V4 page fonts are layered color glyph fonts. On some Android
-        // GPU/font-renderer combinations, overlapping COLR layers can leave
-        // faint contour artifacts around isolated marks. Composite this
-        // single-line text surface in software in both Tajweed and mono modes.
         setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     }
 
@@ -73,19 +67,17 @@ class QpcLineView(context: Context) : View(context) {
         wordHighlightColor: Int = 0,
         includeFontPad: Boolean = false
     ) {
-        // Word-sync updates arrive frequently. Keep the expensive StaticLayout
-        // while only highlight ranges/colors change; rebuild it only when the
-        // actual text or typography changes.
         val layoutChanged =
             this.text !== text ||
                 paint.typeface !== face ||
                 paint.textSize != textPx ||
-                paint.textScaleX != scaleX ||
+                baseScaleX != scaleX ||
                 this.includeFontPad != includeFontPad
 
         this.text = text
         this.includeFontPad = includeFontPad
         this.onTapOffset = onTapOffset
+        this.baseScaleX = scaleX
         this.ayahStart = highlightStart
         this.ayahEnd = highlightEnd
         this.ayahColor = highlightColor
@@ -102,37 +94,64 @@ class QpcLineView(context: Context) : View(context) {
 
         if (layoutChanged) {
             textLayout = null
+            layoutForWidth = -1
             requestLayout()
         }
         invalidate()
     }
 
-    private fun ensureLayout(): Layout {
-        textLayout?.let { return it }
+    private fun ensureLayout(viewWidth: Int): Layout {
+        if (textLayout != null && layoutForWidth == viewWidth && viewWidth > 0) {
+            return textLayout!!
+        }
 
-        val natural = ceil(Layout.getDesiredWidth(text, paint)).toInt() + 2
+        paint.textScaleX = baseScaleX
+        var desired = ceil(Layout.getDesiredWidth(text, paint)).toInt() + 6
+        desired = desired.coerceAtLeast(1)
+
+        // Shrink horizontally if needed so the line stays a single row.
+        if (viewWidth > 0 && desired > viewWidth) {
+            val fit = (viewWidth.toFloat() / desired.toFloat()).coerceIn(0.50f, 1f)
+            paint.textScaleX = baseScaleX * fit
+            desired = ceil(Layout.getDesiredWidth(text, paint)).toInt() + 6
+            desired = desired.coerceAtLeast(1)
+        }
+
+        // Layout width must be ≥ text width or StaticLayout wraps at spaces.
+        val layoutWidth = when {
+            viewWidth <= 0 -> desired
+            else -> maxOf(desired, viewWidth)
+        }
 
         return StaticLayout.Builder.obtain(
             text,
             0,
             text.length,
             paint,
-            natural.coerceAtLeast(1)
+            layoutWidth
         )
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setIncludePad(includeFontPad)
             .setMaxLines(1)
+            .setEllipsize(null)
             .setTextDirection(TextDirectionHeuristics.RTL)
             .build()
-            .also { textLayout = it }
+            .also {
+                textLayout = it
+                layoutForWidth = viewWidth
+            }
     }
 
-    private fun lineLeft(layout: Layout): Float =
-        (width - layout.getLineWidth(0)) / 2f
+    private fun lineLeft(layout: Layout): Float {
+        val lineW = layout.getLineWidth(0)
+        return (width - lineW) / 2f
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val layout = ensureLayout()
+        val width = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(0)
+        textLayout = null
+        layoutForWidth = -1
+        val layout = ensureLayout(width)
         val height = when (MeasureSpec.getMode(heightMeasureSpec)) {
             MeasureSpec.EXACTLY -> MeasureSpec.getSize(heightMeasureSpec)
             MeasureSpec.AT_MOST -> layout.height
@@ -140,7 +159,14 @@ class QpcLineView(context: Context) : View(context) {
                 .coerceAtMost(MeasureSpec.getSize(heightMeasureSpec))
             else -> layout.height.coerceAtLeast(suggestedMinimumHeight)
         }
-        setMeasuredDimension(width, height)
+        setMeasuredDimension(
+            if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+                ceil(layout.getLineWidth(0)).toInt().coerceAtLeast(1)
+            } else {
+                width
+            },
+            height
+        )
     }
 
     private fun drawWash(
@@ -169,7 +195,7 @@ class QpcLineView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val l = ensureLayout()
+        val l = ensureLayout(width)
         val left = lineLeft(l)
         val top = (height - l.height) / 2f
 
@@ -177,7 +203,6 @@ class QpcLineView(context: Context) : View(context) {
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         canvas.translate(left, top)
 
-        // Faint continuous ayah wash, then darker active-word wash on top.
         drawWash(canvas, l, ayahStart, ayahEnd, ayahColor, verticalInsetPx = 3.5f)
         drawWash(canvas, l, wordStart, wordEnd, wordColor, verticalInsetPx = 2.5f)
 
@@ -200,7 +225,7 @@ class QpcLineView(context: Context) : View(context) {
                 val dy = event.y - downY
 
                 if (dx * dx + dy * dy <= slop * slop) {
-                    val l = ensureLayout()
+                    val l = ensureLayout(width)
                     onTapOffset?.invoke(
                         l.getOffsetForHorizontal(0, event.x - lineLeft(l))
                     )
