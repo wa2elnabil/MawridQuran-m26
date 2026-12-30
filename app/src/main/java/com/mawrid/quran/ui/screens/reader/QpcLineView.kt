@@ -151,9 +151,6 @@ class QpcLineView(context: Context) : View(context) {
      */
     private fun drawOriginX(layout: Layout): Float = 0f
 
-    private fun touchOffsetX(eventX: Float): Float =
-        eventX - drawOriginX(textLayout ?: return eventX)
-
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(0)
         textLayout = null
