@@ -186,7 +186,7 @@ fun DownloadsScreen(
                 }
             }
             item(key = "downloads_divider_03") {
-                MawridArtworkDivider(R.drawable.mawrid_divider_03, height = 22.dp)
+                MawridArtworkDivider(R.drawable.mawrid_divider_03, height = 42.dp)
             }
             item {
                 ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {
