@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -101,7 +102,7 @@ internal fun ReaderFontSizeControl(
                         .background(
                             MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
                         )
-                        .pointerInput(value) {
+                        .pointerInput(Unit) {
                             detectVerticalDragGestures { change, _ ->
                                 change.consume()
                                 val y = change.position.y.coerceIn(0f, size.height.toFloat())
@@ -129,7 +130,10 @@ internal fun ReaderFontSizeControl(
                     )
                     Box(
                         Modifier
-                            .padding(top = ((1f - frac) * 240f).dp - 10.dp)
+                            .offset(
+                                y = (trackH - 20.dp)
+                                    .coerceAtLeast(0.dp) * (1f - frac)
+                            )
                             .size(20.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
