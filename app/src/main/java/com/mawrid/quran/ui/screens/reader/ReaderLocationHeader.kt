@@ -40,11 +40,13 @@ fun ReaderLocationHeader(
     val ar = LocalAppLanguage.current == "ar"
 
     val meta = buildAnnotatedString {
+        append(surahName)
+        append(" · ")
         append(tr("Page", "صفحة"))
         append('\u00A0')
         withStyle(
             SpanStyle(
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -79,16 +81,19 @@ fun ReaderLocationHeader(
         }
     ) {
         Text(
-            text = surahName,
-            style = MaterialTheme.typography.titleSmall,
+            text = tr("Surah list", "قائمة السور"),
+            style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
         Text(
             text = meta,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
