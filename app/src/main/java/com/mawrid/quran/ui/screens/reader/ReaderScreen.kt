@@ -4,6 +4,7 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -541,9 +542,14 @@ fun ReaderScreen(
                 hizb = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.hizb ?: 1,
                 modifier = Modifier
                     .align(androidx.compose.ui.Alignment { size, space, _ ->
-                        androidx.compose.ui.unit.IntOffset(space.width - size.width, space.height - size.height)
+                        val x = if (isArabic) space.width - size.width else 0
+                        androidx.compose.ui.unit.IntOffset(x, space.height - size.height)
                     })
-                    .padding(end = 2.dp, bottom = 2.dp)
+                    .absolutePadding(
+                        left = if (isArabic) 0.dp else 12.dp,
+                        right = if (isArabic) 12.dp else 0.dp,
+                        bottom = 8.dp
+                    )
                     .zIndex(8f)
             )
 
