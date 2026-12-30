@@ -331,7 +331,11 @@ internal fun UnicodeMushafPage(
 
     val isOpeningPage = page <= 2
 
-    MushafPageFrame(palette = ornamentPalette, modifier = modifier.fillMaxSize()) {
+    MushafPageFrame(
+        palette = ornamentPalette,
+        modifier = modifier.fillMaxSize(),
+        contentInset = 0.dp
+    ) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -383,49 +387,10 @@ internal fun UnicodeMushafPage(
             availableTextWidthPx * 0.985f / widestLine
         ).coerceAtLeast(1f)
 
-        // Unicode line metrics at unit size (independent from QPC ink metrics).
-        val lineHeightAtUnit = remember(typeface) {
-            val paint = TextPaint(
-                android.graphics.Paint.ANTI_ALIAS_FLAG or
-                    android.graphics.Paint.SUBPIXEL_TEXT_FLAG or
-                    android.graphics.Paint.LINEAR_TEXT_FLAG
-            ).apply {
-                this.typeface = typeface
-                textSize = 1f
-            }
-            val metrics = paint.fontMetrics
-            (metrics.descent - metrics.ascent + metrics.leading)
-                .coerceAtLeast(1f)
-        }
-
-        /*
-         * Portrait: fit 15 lines in viewport (unchanged).
-         * Landscape (Unicode): readable width-fit size; natural line pitch;
-         *            vertical scroll — not crushed into short height/15.
-         */
-        val portraitSlotPx = heightPx / slotCount.toFloat()
-        // In portrait, cap the common page font by both available width and
-        // the fixed 15-line vertical grid. This prevents a tall Unicode line
-        // box from spilling outside its slot and looking like an extra line.
-        val portraitHeightFitPx =
-            portraitSlotPx / lineHeightAtUnit * 0.88f
-        val pageTextPx = if (isLandscape) {
-            widthFitPx.coerceAtLeast(1f)
-        } else {
-            minOf(widthFitPx, portraitHeightFitPx).coerceAtLeast(1f)
-        }
-
-        val slotPx = if (isLandscape) {
-            // Unicode proportional metrics need more vertical air than QPC PUA.
-            (pageTextPx * lineHeightAtUnit * 1.28f).coerceAtLeast(pageTextPx * 1.30f)
-        } else {
-            heightPx / slotCount.toFloat()
-        }
-
-        val landscapeScroll = rememberScrollState()
-        LaunchedEffect(page, isLandscape) {
-            if (isLandscape) landscapeScroll.scrollTo(0)
-        }
+        // Diagnostic mode: width-fit only; no vertical font cap or line pitch.
+        val pageTextPx = widthFitPx.coerceAtLeast(1f)
+        val diagnosticScroll = rememberScrollState()
+        LaunchedEffect(page) { diagnosticScroll.scrollTo(0) }
 
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl
@@ -434,29 +399,15 @@ internal fun UnicodeMushafPage(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (isLandscape) {
-                            Modifier.verticalScroll(landscapeScroll)
-                        } else {
-                            Modifier.fillMaxSize().clipToBounds()
-                        }
-                    ),
-                verticalArrangement = if (isOpeningPage && !isLandscape) {
-                    Arrangement.Center
-                } else {
-                    Arrangement.Top
-                },
+                    .verticalScroll(diagnosticScroll),
+                verticalArrangement = Arrangement.Top,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 pageLines.forEachIndexed { lineIndex, line ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(
-                                with(density) {
-                                    slotPx.toDp()
-                                }
-                            ),
+                            .wrapContentHeight(),
                         contentAlignment = Alignment.Center
                     ) {
                         when (line) {
@@ -481,11 +432,7 @@ internal fun UnicodeMushafPage(
                                                 1f
                                             }
                                         )
-                                        .height(
-                                            with(density) {
-                                                slotPx.toDp()
-                                            }
-                                        )
+                                        .wrapContentHeight()
                                 )
                             }
 
@@ -503,14 +450,11 @@ internal fun UnicodeMushafPage(
                                     val unitHeight = fm.descent - fm.ascent
                                     val textPx = minOf(
                                         if (unitWidth > 0f) widthPx / unitWidth else pageTextPx,
-                                        if (unitHeight > 0f) slotPx * 0.64f / unitHeight else pageTextPx,
                                         pageTextPx * 0.78f
                                     ).coerceAtLeast(1f)
                                     BasmalaOrnament(
                                         palette = ornamentPalette,
-                                        modifier = Modifier.fillMaxWidth().height(
-                                            with(density) { slotPx.toDp() }
-                                        )
+                                        modifier = Modifier.fillMaxWidth().wrapContentHeight()
                                     ) {
                                         AndroidView(
                                             factory = { ctx -> QpcLineView(ctx) },
@@ -600,13 +544,13 @@ internal fun UnicodeMushafPage(
                     }
                 }
             }
-            if (isLandscape && landscapeScroll.maxValue > 0) {
+            if (diagnosticScroll.maxValue > 0) {
                 val trackH = with(density) { heightPx.toDp() }
-                val thumbRatio = (heightPx / (heightPx + landscapeScroll.maxValue)).coerceIn(0.12f, 1f)
+                val thumbRatio = (heightPx / (heightPx + diagnosticScroll.maxValue)).coerceIn(0.12f, 1f)
                 val thumbH = trackH * thumbRatio
                 val travel = (trackH - thumbH).coerceAtLeast(0.dp)
-                val thumbOffset = if (landscapeScroll.maxValue > 0) {
-                    travel * (landscapeScroll.value.toFloat() / landscapeScroll.maxValue)
+                val thumbOffset = if (diagnosticScroll.maxValue > 0) {
+                    travel * (diagnosticScroll.value.toFloat() / diagnosticScroll.maxValue)
                 } else {
                     0.dp
                 }
