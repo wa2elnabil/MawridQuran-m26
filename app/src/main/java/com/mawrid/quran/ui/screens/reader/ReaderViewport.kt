@@ -76,7 +76,7 @@ internal fun ReaderViewport(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(16.dp)
+                        .padding(20.dp)
                 ) {
                     Text(
                         tr(
@@ -88,7 +88,7 @@ internal fun ReaderViewport(
 
                     Text(
                         loadError,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 12.dp),
                         style = MaterialTheme.typography.bodyMedium
                     )
 
@@ -97,7 +97,7 @@ internal fun ReaderViewport(
                             "Technical details were written to Logcat under MawridReader.",
                             "تم تسجيل التفاصيل التقنية في سجل Logcat تحت الاسم MawridReader."
                         ),
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 12.dp),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
