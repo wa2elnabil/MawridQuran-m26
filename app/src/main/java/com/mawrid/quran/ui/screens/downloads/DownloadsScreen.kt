@@ -456,8 +456,8 @@ private fun JobCard(
                 val currentSurah = info.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
                 LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
                 Text(
-                    "\${num(pct)}% · \${num(done)}/\${num(job.surahs.size)}" +
-                        if (currentSurah in 1..114) " · \${tr("Surah", "سورة")} \${num(currentSurah)}" else "",
+                    "${num(pct)}% · ${num(done)}/${num(job.surahs.size)}" +
+                        if (currentSurah in 1..114) " · ${tr("Surah", "سورة")} ${num(currentSurah)}" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -471,7 +471,7 @@ private fun JobCard(
                     )
                 } else if (available > 0 || partial > 0) {
                     Text(
-                        "\${num(available)} \${tr("ready", "جاهزة")} · \${num(partial)} \${tr("partial", "جزئية")}",
+                        "${num(available)} ${tr("ready", "جاهزة")} · ${num(partial)} ${tr("partial", "جزئية")}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
