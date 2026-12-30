@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mawrid.quran.R
@@ -437,6 +438,7 @@ private fun ContinueReadingCard(
     onClick: () -> Unit
 ) {
     val isMadinahCream = LocalAppTheme.current == AppTheme.MADINAH_CREAM
+    val isArabic = LocalAppLanguage.current.lowercase().startsWith("ar")
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -445,7 +447,7 @@ private fun ContinueReadingCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(154.dp).clip(RoundedCornerShape(22.dp))
+            modifier = Modifier.fillMaxWidth().height(126.dp).clip(RoundedCornerShape(22.dp))
         ) {
             Image(
                 painter = painterResource(
@@ -453,14 +455,14 @@ private fun ContinueReadingCard(
                     else R.drawable.mawrid_continue_reading
                 ),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = if (isArabic) -1f else 1f },
                 contentScale = ContentScale.Crop
             )
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
-                        if (isMadinahCream) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
-                        else listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))
+                        (if (isMadinahCream) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
+                        else listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))).let { if (isArabic) it.reversed() else it }
                     )
                 )
             )
