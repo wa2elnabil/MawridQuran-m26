@@ -300,6 +300,52 @@ fun DownloadsScreen(
                     }
                 }
             }
+            if (running.isNotEmpty()) {
+                item(key = "active_downloads") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr("Active downloads", "التنزيلات الجارية"), style = MaterialTheme.typography.titleMedium)
+                        running.forEach { work ->
+                            val tag = work.tags.firstOrNull { it.startsWith("job_") } ?: ""
+                            val key = tag.removePrefix("job_")
+                            val pct = work.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0).coerceIn(0, 100)
+                            val currentSurah = work.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
+                            val done = work.progress.getInt(AudioDownloadWorker.KEY_DONE, 0)
+                            val total = work.progress.getInt(AudioDownloadWorker.KEY_TOTAL, work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.size ?: 0)
+                            val title = when {
+                                key == "all" -> tr("Whole Quran", "القرآن كاملًا")
+                                key.startsWith("juz") -> tr("Juz", "الجزء") + " " + num(key.removePrefix("juz").toIntOrNull() ?: 0)
+                                key.startsWith("s") -> tr("Surah", "سورة") + " " + num(key.removePrefix("s").toIntOrNull() ?: 0)
+                                else -> tr("Audio download", "تنزيل صوتي")
+                            }
+                            Card(
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(title, style = MaterialTheme.typography.titleSmall)
+                                        Text("${num(pct)}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            buildString {
+                                                append("${num(done)}/${num(total)}")
+                                                if (currentSurah in 1..114) append(" · ${tr("Surah", "سورة")} ${num(currentSurah)}")
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        TextButton(onClick = { if (key.isNotBlank()) wm.cancelUniqueWork("dl_${reciter.id}_$key") }) {
+                                            Text(tr("Pause", "إيقاف مؤقت"))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 Text(tr("Download", "تنزيل"), style = MaterialTheme.typography.titleMedium)
                 Text(
