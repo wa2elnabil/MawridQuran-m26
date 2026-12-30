@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -132,6 +134,7 @@ internal fun MadinahPager(
     onWordTap: (Int, Int, Int) -> Unit
 ) {
     val total = layout.pageCount
+    val configuration = LocalConfiguration.current
 
     val monochromeForegroundArgb =
         MaterialTheme.colorScheme.onBackground.toArgb()
@@ -351,56 +354,6 @@ internal fun MadinahPager(
             val first = index.firstOnPage(page)
 
             Column(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(
-                    LocalLayoutDirection provides
-                        if (language == "ar") {
-                            LayoutDirection.Rtl
-                        } else {
-                            LayoutDirection.Ltr
-                        }
-                ) {
-                    val surahName = first?.let {
-                        surahs[it.surahId]?.let { surah ->
-                            if (language == "ar") {
-                                surah.nameAr
-                            } else {
-                                surah.nameEn
-                            }
-                        }
-                    }.orEmpty()
-
-                    val juz = first?.juz ?: 0
-
-                    val hizb = first?.let {
-                        index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
-                    } ?: 0
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Text(
-                            if (language == "ar") {
-                                "$surahName  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}"
-                            } else {
-                                "$surahName · ${tr("Juz", "جزء")} ${num(juz)} · " +
-                                    "${tr("Hizb", "حزب")} ${num(hizb)}"
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 18.sp,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.End,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-
                 Box(Modifier.weight(1f)) {
                     if (pageFontOn) {
                         MadinahPageView(
@@ -489,6 +442,30 @@ internal fun MadinahPager(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                         color = MaterialTheme.colorScheme.secondary
                     )
+                    if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+                        val firstAyah = index.firstOnPage(page)
+                        val surahName = firstAyah?.let {
+                            surahs[it.surahId]?.nameAr
+                        }.orEmpty()
+                        val juz = firstAyah?.juz ?: 0
+                        val hizb = firstAyah?.let {
+                            index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
+                        } ?: 0
+                        Text(
+                            "$surahName  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}",
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 12.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 13.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
                 }
         }
