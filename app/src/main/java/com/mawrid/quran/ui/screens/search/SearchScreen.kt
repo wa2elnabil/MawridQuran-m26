@@ -127,7 +127,7 @@ fun SearchScreen(
                 ),
                 modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
             )
-            MawridArtworkDivider(R.drawable.mawrid_divider_02, height = 22.dp, modifier = Modifier.padding(bottom = 6.dp))
+            MawridArtworkDivider(R.drawable.mawrid_divider_02, height = 42.dp, modifier = Modifier.padding(bottom = 6.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
