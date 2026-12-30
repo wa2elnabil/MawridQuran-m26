@@ -339,6 +339,6 @@ private fun JobCard(
                     Text(if (isPaused) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
                 }
             }
-    }
         }
+    }
 }
