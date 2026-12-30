@@ -21,6 +21,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,7 @@ internal fun ReaderFontSizeControl(
 
     val value = fontSize.coerceIn(MIN_READER_FONT_SIZE, MAX_READER_FONT_SIZE)
     val range = MAX_READER_FONT_SIZE - MIN_READER_FONT_SIZE
+    val currentOnFontSizeChange by rememberUpdatedState(onFontSizeChange)
 
     if (vertical) {
         // Tall side strip: large +/- and a real vertical drag track (not a
@@ -112,7 +114,7 @@ internal fun ReaderFontSizeControl(
                                     .roundToInt()
                                     .toFloat()
                                     .coerceIn(MIN_READER_FONT_SIZE, MAX_READER_FONT_SIZE)
-                                onFontSizeChange(next)
+                                currentOnFontSizeChange(next)
                             }
                         },
                     contentAlignment = Alignment.TopCenter
