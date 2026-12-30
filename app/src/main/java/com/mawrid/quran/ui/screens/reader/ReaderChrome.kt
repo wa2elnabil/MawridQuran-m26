@@ -121,6 +121,7 @@ internal fun BoxScope.ReaderChrome(
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             tonalElevation = 2.dp,
             shadowElevation = 1.dp
         ) {
@@ -141,10 +142,6 @@ internal fun BoxScope.ReaderChrome(
                     }
 
                     ReaderLocationHeader(
-                        surahName = surahName,
-                        page = page,
-                        juz = juz,
-                        hizb = hizb,
                         onOpenNavigation = {
                             onActivity()
                             onOpenJump()
@@ -400,6 +397,6 @@ private fun MenuCheck() {
     Icon(
         Icons.Default.Check,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
