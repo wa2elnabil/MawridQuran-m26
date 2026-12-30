@@ -2,6 +2,7 @@ package com.mawrid.quran.data.mushaf
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.util.Log
 import android.util.LruCache
@@ -156,6 +157,9 @@ class MadinahPack(
 
     private val cache = LruCache<Int, PagePack>(PAGE_CACHE_SIZE)
 
+    @Volatile
+    private var cachedGlobalWidestTextLineAtUnit: Float? = null
+
     private val loaderScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -225,6 +229,30 @@ class MadinahPack(
     private fun metadataFilesReady(): Boolean =
         glyphsFile().length() > 1_000_000L &&
             databaseFile().length() > 10_000L
+
+    /** Measure the widest ordinary text line across pages 3–604 at 1px. */
+    suspend fun globalWidestTextLineAtUnit(): Float = withContext(Dispatchers.IO) {
+        cachedGlobalWidestTextLineAtUnit?.let { return@withContext it }
+        var widest = 0f
+        for (page in 3..TOTAL_PAGES) {
+            val pack = ensure(page, wantColored = true)
+                ?: throw IOException("Cannot measure QPC page $page")
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = pack.typeface
+                textSize = 1f
+            }
+            for (line in pack.lines) {
+                if (line.type == "text" && line.lineText.isNotEmpty()) {
+                    widest = maxOf(widest, paint.measureText(line.lineText))
+                }
+            }
+        }
+        if (widest <= 0f || !widest.isFinite()) {
+            throw IOException("QPC global text-width measurement is invalid")
+        }
+        cachedGlobalWidestTextLineAtUnit = widest
+        widest
+    }
 
     fun fontsFullyInstalled(
         @Suppress("UNUSED_PARAMETER") colored: Boolean
@@ -307,6 +335,7 @@ class MadinahPack(
         installMarker().delete()
 
         metadataCache = null
+        cachedGlobalWidestTextLineAtUnit = null
         _bulk.value = BulkProgress()
     }
 
@@ -329,6 +358,7 @@ class MadinahPack(
         cache.evictAll()
         QpcFontPalette.clearCache()
         metadataCache = null
+        cachedGlobalWidestTextLineAtUnit = null
     }
 
     fun integrityOk(

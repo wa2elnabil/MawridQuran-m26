@@ -379,7 +379,7 @@ internal fun UnicodeMushafPage(
             ?: 1f
 
         val widthFitPx = (
-            availableTextWidthPx / widestLine
+            availableTextWidthPx * 0.985f / widestLine
         ).coerceAtLeast(1f)
 
         // Unicode line metrics at unit size (independent from QPC ink metrics).
@@ -407,7 +407,7 @@ internal fun UnicodeMushafPage(
         // the fixed 15-line vertical grid. This prevents a tall Unicode line
         // box from spilling outside its slot and looking like an extra line.
         val portraitHeightFitPx =
-            portraitSlotPx / lineHeightAtUnit * 0.94f
+            portraitSlotPx / lineHeightAtUnit * 0.88f
         val pageTextPx = if (isLandscape) {
             widthFitPx.coerceAtLeast(1f)
         } else {
@@ -586,7 +586,7 @@ internal fun UnicodeMushafPage(
                                             scaleX = 1f,
                                             color = foreground.toArgb(),
                                             onTapOffset = tapHandler,
-                                            includeFontPad = true
+                                            includeFontPad = false
                                         )
                                     },
                                     modifier = Modifier

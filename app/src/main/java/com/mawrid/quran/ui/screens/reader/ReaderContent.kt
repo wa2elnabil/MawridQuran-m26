@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -134,6 +135,22 @@ internal fun MadinahPager(
 
     val monochromeForegroundArgb =
         MaterialTheme.colorScheme.onBackground.toArgb()
+
+    // Use one text-width reference for the whole QPC Mushaf. MadinahPack
+    // measures only body-text lines on pages 3–604, not opening ornaments.
+    val globalWidestLineAtUnit by produceState<Float?>(
+        initialValue = null,
+        key1 = madinahPack,
+        key2 = pageFontOn
+    ) {
+        if (!pageFontOn) {
+            value = null
+        } else {
+            value = withContext(Dispatchers.IO) {
+                madinahPack.globalWidestTextLineAtUnit()
+            }
+        }
+    }
 
     val pagerState = rememberPagerState(
         initialPage = (startPage - 1).coerceIn(0, total - 1)
@@ -399,6 +416,7 @@ internal fun MadinahPager(
                             onRetry = {
                                 retryCount++
                             },
+                            globalWidestLineAtUnit = globalWidestLineAtUnit,
                             onWordTap = onWordTap
                         )
                     } else {

@@ -152,7 +152,8 @@ fun MadinahPageView(
     loading: Boolean,
     loadFailed: Boolean,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    globalWidestLineAtUnit: Float? = null
 ) {
     val isArabic = language == "ar"
 
@@ -183,6 +184,7 @@ fun MadinahPageView(
                     activeWord0 = activeWord0,
                     activeColor = activeColor,
                     onWordTap = onWordTap,
+                    globalWidestLineAtUnit = globalWidestLineAtUnit,
                     modifier = modifier
                 )
             }
@@ -273,6 +275,7 @@ private fun GlyphPage(
     activeWord0: Int,
     activeColor: Color,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    globalWidestLineAtUnit: Float?,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -373,8 +376,13 @@ private fun GlyphPage(
         }
 
         // Width-led size (same idea as portrait).
+        // A single global scale prevents page-to-page font-size jumps.
+        // The fallback is used only while the all-page measurement loads.
+        val scaleWidth = globalWidestLineAtUnit
+            ?.takeIf { it > 0f && it.isFinite() }
+            ?: widest
         val widthLimitedTextPx =
-            availableTextWidthPx * 0.985f / widest
+            availableTextWidthPx * 0.985f / scaleWidth
 
         /*
          * Portrait: fit all 15 lines in the viewport (existing behaviour — do not change).

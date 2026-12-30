@@ -98,7 +98,8 @@ internal fun BoxScope.ReaderChrome(
                         "Show toolbar",
                         "إظهار الشريط"
                     ),
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -134,7 +135,8 @@ internal fun BoxScope.ReaderChrome(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = tr("Back", "رجوع")
+                            contentDescription = tr("Back", "رجوع"),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -155,7 +157,8 @@ internal fun BoxScope.ReaderChrome(
                     IconButton(onClick = onSearch) {
                         Icon(
                             Icons.Default.Search,
-                            contentDescription = tr("Search", "بحث")
+                            contentDescription = tr("Search", "بحث"),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -212,7 +215,8 @@ internal fun BoxScope.ReaderChrome(
                                 tr("Switch to continuous reading", "الانتقال إلى القراءة المتصلة")
                             } else {
                                 tr("Switch to Mushaf pages", "الانتقال إلى صفحات المصحف")
-                            }
+                            },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -226,7 +230,8 @@ internal fun BoxScope.ReaderChrome(
                                 contentDescription = tr(
                                     "More options",
                                     "المزيد"
-                                )
+                                ),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
