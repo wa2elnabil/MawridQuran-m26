@@ -324,7 +324,13 @@ fun DownloadsScreen(
                             val currentSurah = work.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
                             val currentPercent = work.progress.getInt(AudioDownloadWorker.KEY_CURRENT_PERCENT, 0).coerceIn(0, 100)
                             val done = work.progress.getInt(AudioDownloadWorker.KEY_DONE, 0)
-                            val total = work.progress.getInt(AudioDownloadWorker.KEY_TOTAL, work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.size ?: 0)
+                            val workSurahs = when {
+                                key == "all" -> surahs.map { it.id }
+                                key.startsWith("juz") -> juzSurahs[key.removePrefix("juz").toIntOrNull() ?: 0].orEmpty()
+                                key.startsWith("s") -> listOfNotNull(key.removePrefix("s").toIntOrNull())
+                                else -> emptyList()
+                            }
+                            val total = work.progress.getInt(AudioDownloadWorker.KEY_TOTAL, workSurahs.size)
                             val title = when {
                                 key == "all" -> tr("Whole Quran", "القرآن كاملًا")
                                 key.startsWith("juz") -> tr("Juz", "الجزء") + " " + num(key.removePrefix("juz").toIntOrNull() ?: 0)
@@ -452,8 +458,13 @@ fun DownloadsScreen(
                 val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.isActiveDownload() }
                 val interrupted = info == null && (jobHistory?.state == WorkInfo.State.CANCELLED || jobHistory?.state == WorkInfo.State.FAILED)
                 val aggregateWork = running.firstOrNull { work ->
-                    !work.tags.contains("job_${job.key}") &&
-                        work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.contains(s.id) == true
+                    val workKey = work.tags.firstOrNull { it.startsWith("job_") }?.removePrefix("job_")
+                    when {
+                        workKey == "all" -> true
+                        workKey?.startsWith("juz") == true ->
+                            s.id in juzSurahs[workKey.removePrefix("juz").toIntOrNull() ?: 0].orEmpty()
+                        else -> false
+                    }
                 }
                 val inAggregate = aggregateWork != null
                 Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
