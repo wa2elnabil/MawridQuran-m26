@@ -99,7 +99,7 @@ internal fun BoxScope.ReaderChrome(
                         "إظهار الشريط"
                     ),
                     modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
@@ -120,10 +120,10 @@ internal fun BoxScope.ReaderChrome(
             .zIndex(7f)
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = 2.dp,
-            shadowElevation = 1.dp
+            color = MaterialTheme.colorScheme.background.copy(alpha = 0.97f),
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            tonalElevation = 0.dp,
+            shadowElevation = 3.dp
         ) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
@@ -383,8 +383,8 @@ internal fun BoxScope.ReaderChrome(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                        alpha = 0.35f
+                    trackColor = MaterialTheme.colorScheme.onBackground.copy(
+                        alpha = 0.10f
                     )
                 )
             }
