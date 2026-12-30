@@ -436,7 +436,7 @@ private fun ContinueReadingCard(
             modifier = Modifier.fillMaxWidth().height(154.dp).clip(RoundedCornerShape(22.dp))
         ) {
             Image(
-                painter = painterResource(R.drawable.mawrid_continue_reading_generated),
+                painter = painterResource(R.drawable.mawrid_continue_reading),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
