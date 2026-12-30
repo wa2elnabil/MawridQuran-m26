@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -202,6 +203,20 @@ internal fun BoxScope.ReaderChrome(
                         )
                     }
 
+                    IconButton(onClick = {
+                        onActivity()
+                        onToggleMode()
+                    }) {
+                        Icon(
+                            Icons.Default.SwapHoriz,
+                            contentDescription = if (mode == ReaderMode.MUSHAF_PAGE) {
+                                tr("Switch to continuous reading", "الانتقال إلى القراءة المتصلة")
+                            } else {
+                                tr("Switch to Mushaf pages", "الانتقال إلى صفحات المصحف")
+                            }
+                        )
+                    }
+
                     Box {
                         IconButton(onClick = {
                             onActivity()
@@ -218,36 +233,15 @@ internal fun BoxScope.ReaderChrome(
 
                         DropdownMenu(
                             expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
+                            onDismissRequest = { menuExpanded = false },
+                            modifier = Modifier.widthIn(max = 240.dp)
                         ) {
-                            MenuSectionTitle("Reading", "القراءة")
-
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (mode == ReaderMode.MUSHAF_PAGE) {
-                                            tr(
-                                                "Mode: Mushaf pages",
-                                                "الوضع: صفحات المصحف"
-                                            )
-                                        } else {
-                                            tr(
-                                                "Mode: Continuous ayahs",
-                                                "الوضع: آيات متصلة"
-                                            )
-                                        }
-                                    )
-                                },
-                                onClick = {
-                                    onToggleMode()
-                                    menuExpanded = false
-                                }
-                            )
 
                             if (mode == ReaderMode.MUSHAF_PAGE) {
                                 DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                     text = {
-                                        Text(tr("Unicode text size", "حجم خط يونيكود"))
+                                        Text(tr("Unicode text size", "حجم خط يونيكود"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                     },
                                     onClick = {
                                         onToggleFontSlider()
@@ -257,8 +251,9 @@ internal fun BoxScope.ReaderChrome(
                             }
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
-                                    Text(tr("Tajweed colours", "ألوان التجويد"))
+                                    Text(tr("Tajweed colours", "ألوان التجويد"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
                                 trailingIcon = {
                                     if (tajweed) MenuCheck()
@@ -270,8 +265,9 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
-                                    Text(tr("Tajweed legend", "دليل التجويد"))
+                                    Text(tr("Tajweed legend", "دليل التجويد"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
                                 onClick = {
                                     onShowLegend()
@@ -280,12 +276,15 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
                                     Text(
                                         tr(
                                             "Translation under ayah",
                                             "الترجمة تحت الآية"
-                                        )
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1
                                     )
                                 },
                                 trailingIcon = {
@@ -297,13 +296,10 @@ internal fun BoxScope.ReaderChrome(
                                 }
                             )
 
-                            HorizontalDivider()
-
-                            MenuSectionTitle("Listening", "الاستماع")
-
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
-                                    Text(tr("Follow audio", "متابعة التلاوة"))
+                                    Text(tr("Follow audio", "متابعة التلاوة"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
                                 trailingIcon = {
                                     if (follow) MenuCheck()
@@ -314,17 +310,16 @@ internal fun BoxScope.ReaderChrome(
                                 }
                             )
 
-                            HorizontalDivider()
-
-                            MenuSectionTitle("Display", "العرض")
-
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
                                     Text(
                                         tr(
                                             "Immersive reading",
                                             "قراءة غامرة"
-                                        )
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1
                                     )
                                 },
                                 onClick = {
@@ -334,12 +329,15 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
                                     Text(
                                         tr(
                                             "Hide toolbar now",
                                             "إخفاء الشريط الآن"
-                                        )
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1
                                     )
                                 },
                                 onClick = {
@@ -349,6 +347,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
                                     Text(
                                         when (chromeMode) {
@@ -373,13 +372,10 @@ internal fun BoxScope.ReaderChrome(
                                 }
                             )
 
-                            HorizontalDivider()
-
-                            MenuSectionTitle("Application", "التطبيق")
-
                             DropdownMenuItem(
+                                modifier = Modifier.height(40.dp),
                                 text = {
-                                    Text(tr("Settings", "الإعدادات"))
+                                    Text(tr("Settings", "الإعدادات"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
                                 onClick = {
                                     menuExpanded = false
@@ -402,22 +398,6 @@ internal fun BoxScope.ReaderChrome(
             }
         }
     }
-}
-
-@Composable
-private fun MenuSectionTitle(
-    english: String,
-    arabic: String
-) {
-    Text(
-        tr(english, arabic),
-        modifier = Modifier.padding(
-            horizontal = 16.dp,
-            vertical = 6.dp
-        ),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary
-    )
 }
 
 @Composable
