@@ -4,6 +4,10 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -132,7 +136,7 @@ fun ReaderScreen(
     val follow by prefsStore.followAlong.collectAsStateWithLifecycle(initialValue = true)
     val playerVisible by prefsStore.playerVisible.collectAsStateWithLifecycle(initialValue = false)
     val chromeMode by prefsStore.chromeMode.collectAsStateWithLifecycle(initialValue = "auto_toolbar")
-    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsStateWithLifecycle(initialValue = 5)
+    val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsStateWithLifecycle(initialValue = 2)
     val playerExpanded by prefsStore.playerExpanded.collectAsStateWithLifecycle(initialValue = false)
     val translationOn by prefsStore.translationOn.collectAsStateWithLifecycle(initialValue = false)
     val translationId by prefsStore.translationId.collectAsStateWithLifecycle(
@@ -394,6 +398,14 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .pointerInput(chromeVisible) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        bumpChromeActivity()
+                        waitForUpOrCancellation()
+                        bumpChromeActivity()
+                    }
+                }
         ) {
             ReaderViewport(
                 mode = mode,
