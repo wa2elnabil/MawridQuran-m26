@@ -64,17 +64,17 @@ val EmeraldOnSurfaceVariant = Color(0xFFB8C8BB)
 val EmeraldOutline = Color(0xFF637B6B)
 val EmeraldError = Color(0xFFFFB4AB)
 
-// Midnight — charcoal-green rather than generic blue-grey.
-val SlateBg = Color(0xFF111715)
-val SlateSurface = Color(0xFF1A2420)
-val SlatePrimary = Color(0xFFB0CDB9)
-val SlateOnPrimary = Color(0xFF19372A)
-val SlateSecondary = Color(0xFFC8AD76)
-val SlateHighlight = Color(0x28B0CDB9)
-val SlateSurfaceVariant = Color(0xFF26332D)
-val SlateOnSurface = Color(0xFFE8ECE8)
-val SlateOnSurfaceVariant = Color(0xFFB8C2BA)
-val SlateOutline = Color(0xFF68776D)
+// Midnight — deep blue-charcoal with cool silver-blue ink and restrained muted brass.
+val SlateBg = Color(0xFF101722)
+val SlateSurface = Color(0xFF192333)
+val SlatePrimary = Color(0xFFB8CBE5)
+val SlateOnPrimary = Color(0xFF1B2C43)
+val SlateSecondary = Color(0xFFC6B58F)
+val SlateHighlight = Color(0x28B8CBE5)
+val SlateSurfaceVariant = Color(0xFF26364A)
+val SlateOnSurface = Color(0xFFE7EDF6)
+val SlateOnSurfaceVariant = Color(0xFFB7C4D6)
+val SlateOutline = Color(0xFF687B96)
 val SlateError = Color(0xFFFFB4AB)
 
 // Obsidian — true black with quiet jade and antique gold.
