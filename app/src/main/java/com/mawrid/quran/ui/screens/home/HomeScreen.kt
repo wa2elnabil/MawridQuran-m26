@@ -74,7 +74,6 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.MawridArtworkDivider
-import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridFloralOrnament
