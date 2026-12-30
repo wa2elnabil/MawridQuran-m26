@@ -445,14 +445,20 @@ internal fun MadinahPager(
                     if (configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
                         val firstAyah = index.firstOnPage(page)
                         val surahName = firstAyah?.let {
-                            surahs[it.surahId]?.nameAr
+                            surahs[it.surahId]?.let { surah ->
+                                if (language == "ar") surah.nameAr else surah.nameEn
+                            }
                         }.orEmpty()
                         val juz = firstAyah?.juz ?: 0
                         val hizb = firstAyah?.let {
                             index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
                         } ?: 0
                         Text(
-                            "$surahName  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}",
+                            if (language == "ar") {
+                                "$surahName  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}"
+                            } else {
+                                "$surahName  ·  Juz ${num(juz)}  ·  Hizb ${num(hizb)}"
+                            },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(end = 12.dp, bottom = 8.dp),
