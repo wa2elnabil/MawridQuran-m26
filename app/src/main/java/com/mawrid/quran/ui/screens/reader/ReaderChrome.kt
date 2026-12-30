@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -75,36 +73,8 @@ internal fun BoxScope.ReaderChrome(
     onCycleChromeMode: () -> Unit,
     onActivity: () -> Unit
 ) {
-    if (!visible) {
-        Surface(
-            onClick = onActivity,
-            shape = CircleShape,
-            tonalElevation = 4.dp,
-            shadowElevation = 6.dp,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 8.dp)
-                .zIndex(20f)
-                .size(40.dp)
-        ) {
-            Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.KeyboardArrowDown,
-                    contentDescription = tr(
-                        "Show toolbar",
-                        "إظهار الشريط"
-                    ),
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-        }
-        return
-    }
+    if (!visible) return
+
 
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -120,7 +90,7 @@ internal fun BoxScope.ReaderChrome(
             .zIndex(7f)
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.background.copy(alpha = 0.97f),
+            color = MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
             contentColor = MaterialTheme.colorScheme.onBackground,
             tonalElevation = 0.dp,
             shadowElevation = 3.dp
