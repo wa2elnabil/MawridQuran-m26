@@ -77,8 +77,11 @@ import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
 import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private class Job(val key: String, val label: String, val surahs: List<Int>)
 private enum class DownloadFilter { ALL, DOWNLOADED, PARTIAL, NOT_DOWNLOADED }
@@ -86,12 +89,20 @@ private enum class DownloadFilter { ALL, DOWNLOADED, PARTIAL, NOT_DOWNLOADED }
 private fun directoryBytes(file: java.io.File): Long =
     if (file.isFile) file.length() else file.listFiles()?.sumOf(::directoryBytes) ?: 0L
 
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1024L * 1024L * 1024L -> "%.1f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
-    bytes >= 1024L * 1024L -> "%.0f MB".format(bytes / (1024.0 * 1024.0))
-    bytes >= 1024L -> "%.0f KB".format(bytes / 1024.0)
-    else -> "$bytes B"
+private fun formatBytes(bytes: Long, arabic: Boolean): String {
+    val (amount, unit) = when {
+        bytes >= 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f", bytes / (1024.0 * 1024.0 * 1024.0)) to "GB"
+        bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f", bytes / (1024.0 * 1024.0)) to "MB"
+        bytes >= 1024L -> String.format(Locale.US, "%.0f", bytes / 1024.0) to "KB"
+        else -> bytes.toString() to if (arabic) "بايت" else "B"
+    }
+    return if (arabic) "\u2066$amount $unit\u2069" else "$amount $unit"
 }
+
+private fun WorkInfo.isActiveDownload(): Boolean =
+    state == WorkInfo.State.RUNNING ||
+        state == WorkInfo.State.ENQUEUED ||
+        state == WorkInfo.State.BLOCKED
 
 /**
  * Per reciter: whole Quran, one juz, or one surah. Progress, pause/resume, delete.
@@ -122,7 +133,6 @@ fun DownloadsScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(DownloadFilter.ALL) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
-    val paused = remember { mutableStateOf<Map<String, Job>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
         surahs = repository.getSurahs()
@@ -131,14 +141,15 @@ fun DownloadsScreen(
     }
 
     val infos by wm.getWorkInfosByTagFlow("dl_${reciter.id}").collectAsStateWithLifecycle(initialValue = emptyList())
-    val running = infos.filter { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+    val running = infos.filter { it.isActiveDownload() }
     val surahStatuses = remember(surahs, tick, reciter.id) {
         surahs.associate { s -> s.id to AudioStorage.status(ctx, reciter, s.id, s.ayahCount) }
     }
     val downloadedCount = surahStatuses.values.count { it == AudioStorage.Status.DOWNLOADED }
     val partialCount = surahStatuses.values.count { it == AudioStorage.Status.PARTIAL }
     val storageBytes = remember(tick, reciter.id) {
-        directoryBytes(java.io.File(AudioStorage.root(ctx), reciter.id))
+        directoryBytes(java.io.File(AudioStorage.root(ctx), reciter.id)) +
+            directoryBytes(java.io.File(ctx.filesDir, "timings/${reciter.id}"))
     }
     val visibleSurahs = remember(surahs, surahStatuses, searchQuery, filter, ar) {
         surahs.filter { s ->
@@ -164,7 +175,6 @@ fun DownloadsScreen(
     }
 
     fun start(job: Job) {
-        paused.value = paused.value - job.key
         val req = OneTimeWorkRequestBuilder<AudioDownloadWorker>()
             .setInputData(AudioDownloadWorker.input(reciter.id, job.surahs))
             .addTag("dl_${reciter.id}").addTag("job_${job.key}")
@@ -173,7 +183,6 @@ fun DownloadsScreen(
         wm.enqueueUniqueWork("dl_${reciter.id}_${job.key}", ExistingWorkPolicy.KEEP, req)
     }
     fun pause(job: Job) {
-        paused.value = paused.value + (job.key to job)
         wm.cancelUniqueWork("dl_${reciter.id}_${job.key}")
     }
 
@@ -191,10 +200,20 @@ fun DownloadsScreen(
             text = { Text(tr("All downloaded and partial audio for this reciter will be removed. This cannot be undone.", "سيتم حذف كل الملفات الصوتية المكتملة والجزئية لهذا القارئ. لا يمكن التراجع عن ذلك.")) },
             confirmButton = {
                 TextButton(onClick = {
-                    wm.cancelAllWorkByTag("dl_${reciter.id}")
-                    AudioStorage.deleteReciter(ctx, reciter.id)
                     confirmDeleteAll = false
-                    tick++
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            wm.cancelAllWorkByTag("dl_${reciter.id}").result.get()
+                            repeat(80) {
+                                val remaining = wm.getWorkInfosByTag("dl_${reciter.id}").get()
+                                if (remaining.none { it.isActiveDownload() }) return@withContext
+                                delay(250)
+                            }
+                            delay(500)
+                            AudioStorage.deleteReciter(ctx, reciter.id)
+                        }
+                        tick++
+                    }
                 }) { Text(tr("Delete", "حذف"), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -268,7 +287,7 @@ fun DownloadsScreen(
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(tr("Offline library", "المكتبة دون اتصال"), style = MaterialTheme.typography.titleMedium)
-                            Text(formatBytes(storageBytes), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(formatBytes(storageBytes, ar), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr)
                         }
                         LinearProgressIndicator(
                             progress = { if (surahs.isEmpty()) 0f else downloadedCount.toFloat() / surahs.size },
@@ -293,7 +312,7 @@ fun DownloadsScreen(
                 )
             }
             item {
-                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, paused.value, ::start, ::pause)
+                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, surahStatuses, ::start, ::pause)
             }
             item {
                 Text(
@@ -339,7 +358,7 @@ fun DownloadsScreen(
                     tr("Download juz", "تنزيل الجزء") + " " + num(juz),
                     jobs[1],
                     infos,
-                    paused.value,
+                    surahStatuses,
                     ::start,
                     ::pause
                 )
@@ -416,12 +435,18 @@ private fun JobCard(
     title: String,
     job: Job,
     infos: List<WorkInfo>,
-    paused: Map<String, Job>,
+    statuses: Map<Int, AudioStorage.Status>,
     onStart: (Job) -> Unit,
     onPause: (Job) -> Unit
 ) {
-    val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && (it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED) }
-    val isPaused = paused.containsKey(job.key)
+    val jobInfos = infos.filter { it.tags.contains("job_${job.key}") }
+    val info = jobInfos.firstOrNull { it.isActiveDownload() }
+    val previous = jobInfos.firstOrNull()
+    val resumable = info == null && previous != null &&
+        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED) &&
+        job.surahs.any { statuses[it] != null && statuses[it] != AudioStorage.Status.NONE }
+    val available = job.surahs.count { statuses[it] == AudioStorage.Status.DOWNLOADED }
+    val partial = job.surahs.count { statuses[it] == AudioStorage.Status.PARTIAL }
     Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
