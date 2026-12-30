@@ -31,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -128,15 +130,28 @@ fun MawridFloralOrnament(
 fun MawridArtworkDivider(
     imageRes: Int,
     modifier: Modifier = Modifier,
-    height: Dp = 26.dp,
+    height: Dp = 42.dp,
     alpha: Float = 0.82f
 ) {
-    Image(
-        painter = painterResource(imageRes),
-        contentDescription = null,
-        modifier = modifier.fillMaxWidth().height(height).alpha(alpha),
-        contentScale = ContentScale.FillBounds
-    )
+    // The source artwork is 2:1 with generous transparent vertical padding.
+    // Render at its native aspect ratio, then crop only that transparent padding.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clipToBounds(),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(imageRes),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f)
+                .alpha(alpha),
+            contentScale = ContentScale.Fit
+        )
+    }
 }
 
 /** Thin gold rule used as an ornamental section break. */
