@@ -54,6 +54,8 @@ import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
+import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.R
 import kotlinx.coroutines.launch
 
 private const val ALL_COLLECTIONS = "__all_collections__"
@@ -182,11 +184,11 @@ fun BookmarksScreen(
                     ),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                Icon(
-                    imageVector = Icons.Default.Folder,
-                    contentDescription = null,
-                    modifier = Modifier.size(42.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                MawridArtworkPanel(
+                    imageRes = R.drawable.mawrid_empty_bookmarks,
+                    contentDescription = tr("Bookmark collection illustration", "رسم توضيحي للعلامات المرجعية"),
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                    height = 172.dp
                 )
 
                 Text(
