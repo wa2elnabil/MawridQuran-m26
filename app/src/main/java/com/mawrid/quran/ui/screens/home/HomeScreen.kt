@@ -64,13 +64,8 @@ import com.mawrid.quran.R
 import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
-import com.mawrid.quran.data.prefs.ReadingProgressSnapshot
 import com.mawrid.quran.domain.model.PlaybackState
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
 import java.util.Locale
-import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
@@ -243,19 +238,6 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
 
-    val readingProgressStore = remember(context) {
-        ReadingProgressStore(context)
-    }
-
-    val readingProgress by produceState<ReadingProgressSnapshot?>(
-        initialValue = null,
-        readingProgressStore
-    ) {
-        readingProgressStore.progress.collect { snapshot ->
-            value = snapshot
-        }
-    }
-
     val surahs by repository.observeSurahs().collectAsStateWithLifecycle(
         initialValue = emptyList()
     )
@@ -417,10 +399,6 @@ fun HomeScreen(
                 MawridArtworkDivider(R.drawable.mawrid_divider_06, height = 42.dp)
             }
 
-            item(key = "mawrid_daily_progress") {
-                DailyReadingProgressCard(progress = readingProgress)
-            }
-
             item {
                 Spacer(Modifier.height(8.dp))
             }
@@ -440,76 +418,6 @@ fun HomeScreen(
                 showJump = false
             }
         )
-    }
-}
-
-@Composable
-private fun DailyReadingProgressCard(progress: ReadingProgressSnapshot?) {
-    val goal = progress?.dailyGoal ?: 5
-    val visitedPages = progress?.todayVisitedPages?.size ?: 0
-    val fraction = if (goal > 0) {
-        (visitedPages.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-    val streak = remember(progress?.history) { readingStreak(progress?.history.orEmpty()) }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(104.dp).padding(horizontal = 17.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(70.dp)) {
-                androidx.compose.material3.CircularProgressIndicator(
-                    progress = { fraction },
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeWidth = 6.dp
-                )
-                Text(
-                    if (progress == null) "—" else "${(fraction * 100).toInt()}%",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    tr("Daily Progress", "التقدم اليومي"),
-                    color = Color(0xFFFFF4D8),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    if (progress == null) tr("Loading progress…", "جارٍ تحميل التقدم…")
-                    else "${num(visitedPages)} / ${num(goal)} ${tr("pages", "صفحات")}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (streak > 0) {
-                    Text(
-                        tr("${streak}-day streak", "سلسلة ${num(streak)} يوم"),
-                        color = MaterialTheme.colorScheme.secondary,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-            Icon(
-                Icons.Default.FormatListNumbered,
-                contentDescription = null,
-                tint = Color(0xFFD7BC80),
-                modifier = Modifier.size(27.dp)
-            )
-        }
     }
 }
 
@@ -686,54 +594,6 @@ private fun SurahRow(surah: SurahEntity, language: String, onClick: () -> Unit) 
     }
 }
 
-
-private data class WeekDayCell(
-    val label: String,
-    val pages: Int
-)
-
-/** Last 7 local calendar days, oldest → newest. */
-private fun lastSevenDays(
-    history: Map<String, Set<Int>>
-): List<WeekDayCell> {
-    val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
-    val dayFmt = SimpleDateFormat("EE", Locale.getDefault())
-    val cal = Calendar.getInstance()
-    val cells = ArrayList<WeekDayCell>(7)
-    for (offset in 6 downTo 0) {
-        val c = Calendar.getInstance()
-        c.add(Calendar.DAY_OF_YEAR, -offset)
-        val key = fmt.format(c.time)
-        val pages = history[key]?.size ?: 0
-        cells.add(WeekDayCell(label = dayFmt.format(c.time), pages = pages))
-    }
-    return cells
-}
-
-/**
- * Consecutive days with at least one visited page, ending today
- * (or yesterday if today is still empty).
- */
-private fun readingStreak(
-    history: Map<String, Set<Int>>
-): Int {
-    val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
-    val cal = Calendar.getInstance()
-    var streak = 0
-    val todayKey = fmt.format(cal.time)
-    if (history[todayKey].isNullOrEmpty()) {
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-    }
-    while (true) {
-        val key = fmt.format(cal.time)
-        val pages = history[key]
-        if (pages.isNullOrEmpty()) break
-        streak++
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        if (streak > 365) break
-    }
-    return streak
-}
 
 @Composable
 private fun NowPlayingCard(
