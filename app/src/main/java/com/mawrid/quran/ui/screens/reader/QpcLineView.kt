@@ -151,8 +151,8 @@ class QpcLineView(context: Context) : View(context) {
      */
     private fun drawOriginX(layout: Layout): Float = 0f
 
-    private fun lineLeft(layout: Layout): Float =
-        layout.getLineLeft(0)
+    private fun touchOffsetX(eventX: Float): Float =
+        eventX - drawOriginX(textLayout ?: return eventX)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(0)
@@ -233,8 +233,12 @@ class QpcLineView(context: Context) : View(context) {
 
                 if (dx * dx + dy * dy <= slop * slop) {
                     val l = ensureLayout(width)
+                    // Touch coordinates and Layout coordinates share the
+                    // same origin: onDraw translates by drawOriginX (currently 0).
+                    // Do not subtract getLineLeft(): it is only the visual centring
+                    // inset inside the Layout, not a canvas translation.
                     onTapOffset?.invoke(
-                        l.getOffsetForHorizontal(0, event.x - lineLeft(l))
+                        l.getOffsetForHorizontal(0, event.x - drawOriginX(l))
                     )
                     performClick()
                 }
