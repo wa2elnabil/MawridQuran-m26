@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +40,8 @@ fun SurahBanner(
             painter = painterResource(R.drawable.mawrid_surah_title_ornament),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            alignment = Alignment.Center,
+            contentScale = ContentScale.Fit
         )
 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
