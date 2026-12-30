@@ -1,9 +1,8 @@
 
 package com.mawrid.quran.ui.screens.reader
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.Box
@@ -24,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
@@ -71,6 +71,11 @@ internal fun ReaderViewport(
 ) {
     var readingTouchTick by remember { mutableIntStateOf(0) }
     var fontControlVisible by remember { mutableStateOf(true) }
+    val fontControlAlpha by animateFloatAsState(
+        targetValue = if (fontControlVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "continuousFontControlAlpha"
+    )
 
     LaunchedEffect(readingTouchTick, mode) {
         if (mode == ReaderMode.AYAH_SCROLL) {
@@ -204,19 +209,19 @@ internal fun ReaderViewport(
                         onTap = onWordTap
                     )
 
-                    AnimatedVisibility(
-                        visible = fontControlVisible,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 8.dp)
-                    ) {
-                        ReaderFontSizeControl(
-                            fontSize = fontSize,
-                            onFontSizeChange = onFontSizeChange,
-                            vertical = true
-                        )
+                    if (fontControlVisible || fontControlAlpha > 0.01f) {
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 8.dp)
+                                .graphicsLayer { alpha = fontControlAlpha }
+                        ) {
+                            ReaderFontSizeControl(
+                                fontSize = fontSize,
+                                onFontSizeChange = onFontSizeChange,
+                                vertical = true
+                            )
+                        }
                     }
                 }
             }
