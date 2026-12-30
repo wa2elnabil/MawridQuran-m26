@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
@@ -99,6 +100,29 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
                 )
             )
     ) {
+        Image(
+            painter = painterResource(R.drawable.mawrid_home_hero_generated),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color(0xAA09251D),
+                        0.48f to Color(0xB309261D),
+                        1f to Color(0xF009261D)
+                    )
+                )
+            )
+        )
+        Image(
+            painter = painterResource(R.drawable.mawrid_geometric_pattern_generated),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().alpha(0.10f),
+            contentScale = ContentScale.Crop
+        )
         MawridFloralOrnament(
             modifier = Modifier.align(Alignment.TopStart).size(142.dp),
             tint = Color(0xFFD7BC80),
