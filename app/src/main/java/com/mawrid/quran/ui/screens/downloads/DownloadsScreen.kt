@@ -434,8 +434,12 @@ fun DownloadsScreen(
                 if (tick < 0) return@items
                 val st = surahStatuses[s.id] ?: AudioStorage.Status.NONE
                 val job = Job("s${s.id}", "s", listOf(s.id))
-                val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.state != WorkInfo.State.SUCCEEDED && it.state != WorkInfo.State.CANCELLED && it.state != WorkInfo.State.FAILED }
-                val inAggregate = running.any { w -> w.tags.contains("job_all") || w.tags.any { it.startsWith("job_juz") } }
+                val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.isActiveDownload() }
+                val aggregateWork = running.firstOrNull { work ->
+                    !work.tags.contains("job_${job.key}") &&
+                        work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.contains(s.id) == true
+                }
+                val inAggregate = aggregateWork != null
                 Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(num(s.id), Modifier.width(34.dp), color = MaterialTheme.colorScheme.primary)
@@ -444,9 +448,11 @@ fun DownloadsScreen(
                             Text(
                                 when {
                                     info != null -> "${num(info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}%"
+                                    aggregateWork != null && aggregateWork.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0) == s.id ->
+                                        "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
+                                    inAggregate -> tr("Queued in download", "في قائمة التنزيل")
                                     st == AudioStorage.Status.DOWNLOADED -> tr("Downloaded — plays offline", "منزّلة — تعمل دون إنترنت")
                                     st == AudioStorage.Status.PARTIAL -> tr("Partial", "جزئية")
-                                    inAggregate -> tr("In a running download", "ضمن تنزيل جارٍ")
                                     else -> ""
                                 },
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary
@@ -455,6 +461,7 @@ fun DownloadsScreen(
                         }
                         when {
                             info != null -> OutlinedButton(onClick = { pause(job) }) { Text(tr("Pause", "إيقاف")) }
+                            inAggregate -> Text(tr("Queued", "بالانتظار"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                             st == AudioStorage.Status.DOWNLOADED -> {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
