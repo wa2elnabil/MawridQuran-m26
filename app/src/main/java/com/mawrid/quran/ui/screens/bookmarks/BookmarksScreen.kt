@@ -54,7 +54,6 @@ import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
-import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
 import com.mawrid.quran.ui.components.MawridArtworkDivider
@@ -170,7 +169,6 @@ fun BookmarksScreen(
         }
     ) { padding ->
 
-                FloralBackdrop(Modifier.fillMaxSize()) {
         if (bookmarks.isEmpty()) {
             Column(
                 modifier = Modifier
@@ -683,6 +681,5 @@ fun BookmarksScreen(
                 }
             }
         )
-        }
     }
 }
