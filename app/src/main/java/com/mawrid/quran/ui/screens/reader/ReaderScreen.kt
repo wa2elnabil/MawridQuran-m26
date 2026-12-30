@@ -540,7 +540,9 @@ fun ReaderScreen(
                 juz = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.juz ?: 1,
                 hizb = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.hizb ?: 1,
                 modifier = Modifier
-                    .align(androidx.compose.ui.Alignment(1f, 1f))
+                    .align(androidx.compose.ui.Alignment { size, space, _ ->
+                        androidx.compose.ui.unit.IntOffset(space.width - size.width, space.height - size.height)
+                    })
                     .padding(end = 2.dp, bottom = 2.dp)
                     .zIndex(8f)
             )
