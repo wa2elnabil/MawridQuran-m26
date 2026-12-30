@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -403,7 +402,17 @@ internal fun UnicodeMushafPage(
          * Landscape (Unicode): readable width-fit size; natural line pitch;
          *            vertical scroll — not crushed into short height/15.
          */
-        val pageTextPx = widthFitPx.coerceAtLeast(1f)
+        val portraitSlotPx = heightPx / slotCount.toFloat()
+        // In portrait, cap the common page font by both available width and
+        // the fixed 15-line vertical grid. This prevents a tall Unicode line
+        // box from spilling outside its slot and looking like an extra line.
+        val portraitHeightFitPx =
+            portraitSlotPx / lineHeightAtUnit * 0.94f
+        val pageTextPx = if (isLandscape) {
+            widthFitPx.coerceAtLeast(1f)
+        } else {
+            minOf(widthFitPx, portraitHeightFitPx).coerceAtLeast(1f)
+        }
 
         val slotPx = if (isLandscape) {
             // Unicode proportional metrics need more vertical air than QPC PUA.
@@ -582,8 +591,8 @@ internal fun UnicodeMushafPage(
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .wrapContentHeight(
-                                            unbounded = true
+                                        .height(
+                                            with(density) { slotPx.toDp() }
                                         )
                                         
                                         .clipToBounds()
