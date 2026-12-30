@@ -38,6 +38,7 @@ fun ReaderLocationFooter(
     surahName: String,
     juz: Int,
     hizb: Int,
+    isArabic: Boolean,
     modifier: Modifier = Modifier
 ) {
     val arabicDigits = "٠١٢٣٤٥٦٧٨٩"
@@ -46,12 +47,16 @@ fun ReaderLocationFooter(
             if (char in '0'..'9') arabicDigits[char - '0'] else char
         }.joinToString("")
 
+    val number: (Int) -> String = if (isArabic) ::arabicNumber else { it -> it.toString() }
+    val juzLabel = if (isArabic) "جزء" else "Juz"
+    val hizbLabel = if (isArabic) "حزب" else "Hizb"
+
     Text(
-        text = "$surahName • جزء ${arabicNumber(juz)} • حزب ${arabicNumber(hizb)}",
+        text = "$surahName • $juzLabel ${number(juz)} • $hizbLabel ${number(hizb)}",
         modifier = modifier,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
-        textAlign = TextAlign.End,
+        textAlign = if (isArabic) TextAlign.End else TextAlign.Start,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
