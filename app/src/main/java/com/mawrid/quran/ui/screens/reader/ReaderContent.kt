@@ -375,24 +375,26 @@ internal fun MadinahPager(
                         index.get(it.surahId, it.ayahNumber)?.ayah?.hizb
                     } ?: 0
 
-                    Row(
-                        Modifier
+                    Box(
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.CenterEnd
                     ) {
-                        Spacer(Modifier.weight(1f))
-
                         Text(
                             if (language == "ar") {
-                                "$surahName  ·  صفحة ${num(page)}  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}"
+                                "$surahName  ·  جزء ${num(juz)}  ·  حزب ${num(hizb)}"
                             } else {
-                                "$surahName · ${tr("Page", "صفحة")} ${num(page)} · " +
-                                    "${tr("Juz", "جزء")} ${num(juz)} · " +
+                                "$surahName · ${tr("Juz", "جزء")} ${num(juz)} · " +
                                     "${tr("Hizb", "حزب")} ${num(hizb)}"
                             },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 18.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.End,
                             maxLines = 1,
                             softWrap = false
                         )
