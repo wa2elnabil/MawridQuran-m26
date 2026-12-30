@@ -34,7 +34,6 @@ import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
-import com.mawrid.quran.data.prefs.ReadingProgressStore
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.QuranIndex
@@ -87,10 +86,6 @@ fun ReaderScreen(
     val scope = rememberCoroutineScope()
     val language = LocalAppLanguage.current
     val isArabic = language == "ar"
-
-    val progressStore = remember(context) {
-        ReadingProgressStore(context)
-    }
 
     val mode by prefsStore.readerMode.collectAsStateWithLifecycle(
         initialValue = ReaderMode.MUSHAF_PAGE
@@ -335,7 +330,6 @@ fun ReaderScreen(
             anchorSurah,
             anchorAyah
         )
-        progressStore.recordPageVisited(currentPage)
         onAnchorPersist(anchorSurah, anchorAyah)
     }
 
