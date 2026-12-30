@@ -2,6 +2,7 @@
 package com.mawrid.quran.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CloudDownload
@@ -44,6 +46,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -72,7 +78,6 @@ import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.MawridHeroBanner
-import com.mawrid.quran.ui.components.MawridArtworkPanel
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
@@ -212,11 +217,28 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item(key = "mawrid_home_artwork") {
-                MawridArtworkPanel(
-                    imageRes = R.drawable.mawrid_home_hero,
-                    contentDescription = tr("Mawrid Quran ornamental artwork", "زخرفة مصحف مورد"),
-                    height = 166.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(174.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.mawrid_home_hero_generated),
+                        contentDescription = tr("Mawrid Quran manuscript and architectural artwork", "مصحف وزخارف معمارية"),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color(0x260B2922))
+                                )
+                            )
+                    )
+                }
             }
 
             item {
@@ -618,31 +640,81 @@ private fun ContinueReadingCard(
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box {
-            com.mawrid.quran.ui.components.MawridFloralOrnament(
-                Modifier.align(Alignment.CenterEnd).size(190.dp),
-                tint = MaterialTheme.colorScheme.onPrimary, alpha = 0.10f
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(210.dp)
+                .clip(RoundedCornerShape(26.dp))
+        ) {
+            Image(
+                painter = painterResource(R.drawable.mawrid_continue_reading_generated),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
-            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 21.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xB30B2922))
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 19.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("YOUR READING JOURNEY", "رحلتك مع القرآن"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.12f), contentColor = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(42.dp)) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.padding(9.dp))
+                    Text(
+                        tr("YOUR READING JOURNEY", "رحلتك مع القرآن"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFD7BC80),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0x2ED7BC80),
+                        contentColor = Color(0xFFFFF8E9),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, null, Modifier.padding(8.dp))
                     }
                 }
-                Text(surahName, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimary)
+                Text(
+                    surahName,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Color(0xFFFFF8E9)
+                )
                 Text(
                     "${tr("Surah", "سورة")} ${num(surahNumber)}  ·  ${tr("Ayah", "آية")} ${num(ayah)}",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f)
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFE8E0D0)
                 )
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(3.dp), color = MaterialTheme.colorScheme.secondary, trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("${tr("Page", "صفحة")} ${num(page)}  ·  ${num(ayah)}/${num(ayahCount)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f))
-                    Text(tr("RESUME  →", "متابعة القراءة  ←"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                LinearProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.fillMaxWidth().height(3.dp),
+                    color = Color(0xFFD7BC80),
+                    trackColor = Color(0x55FFFFFF)
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${tr("Page", "صفحة")} ${num(page)}  ·  ${num(ayah)}/${num(ayahCount)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFE8E0D0)
+                    )
+                    Text(
+                        tr("RESUME  →", "متابعة القراءة  ←"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFFFFD98F)
+                    )
                 }
             }
         }
