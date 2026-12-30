@@ -63,10 +63,12 @@ import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.domain.model.AppTheme
 import java.util.Locale
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.LocalAppTheme
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.OrnamentalDivider
@@ -82,6 +84,8 @@ import com.mawrid.quran.ui.screens.reader.JumpSheet
 
 @Composable
 private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
+    val appTheme = LocalAppTheme.current
+    val isMadinahCream = appTheme == AppTheme.MADINAH_CREAM
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -89,12 +93,16 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF123C30), Color(0xFF09251D))
+                    if (isMadinahCream) listOf(Color(0xFF493528), Color(0xFF30251C))
+                    else listOf(Color(0xFF123C30), Color(0xFF09251D))
                 )
             )
     ) {
         Image(
-            painter = painterResource(R.drawable.mawrid_home_hero),
+            painter = painterResource(
+                if (isMadinahCream) R.drawable.mawrid_home_hero_brown
+                else R.drawable.mawrid_home_hero
+            ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -103,22 +111,25 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0f to Color(0xAA09251D),
-                        0.48f to Color(0xB309261D),
-                        1f to Color(0xF009261D)
+                        0f to if (isMadinahCream) Color(0xAA30251C) else Color(0xAA09251D),
+                        0.48f to if (isMadinahCream) Color(0xB3493528) else Color(0xB309261D),
+                        1f to if (isMadinahCream) Color(0xF030251C) else Color(0xF009261D)
                     )
                 )
             )
         )
         Image(
-            painter = painterResource(R.drawable.mawrid_geometric_pattern),
+            painter = painterResource(
+                if (isMadinahCream) R.drawable.mawrid_geometric_pattern_brown
+                else R.drawable.mawrid_geometric_pattern
+            ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().alpha(0.10f),
             contentScale = ContentScale.Crop
         )
         MawridFloralOrnament(
             modifier = Modifier.align(Alignment.TopStart).size(142.dp),
-            tint = Color(0xFFD7BC80),
+            tint = if (isMadinahCream) Color(0xFFC5A46A) else Color(0xFFD7BC80),
             alpha = 0.12f
         )
         MawridFloralOrnament(
@@ -425,6 +436,7 @@ private fun ContinueReadingCard(
     page: Int,
     onClick: () -> Unit
 ) {
+    val isMadinahCream = LocalAppTheme.current == AppTheme.MADINAH_CREAM
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -436,7 +448,10 @@ private fun ContinueReadingCard(
             modifier = Modifier.fillMaxWidth().height(154.dp).clip(RoundedCornerShape(22.dp))
         ) {
             Image(
-                painter = painterResource(R.drawable.mawrid_continue_reading),
+                painter = painterResource(
+                    if (isMadinahCream) R.drawable.mawrid_continue_reading_brown
+                    else R.drawable.mawrid_continue_reading
+                ),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
@@ -444,7 +459,8 @@ private fun ContinueReadingCard(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
-                        listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))
+                        if (isMadinahCream) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
+                        else listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))
                     )
                 )
             )

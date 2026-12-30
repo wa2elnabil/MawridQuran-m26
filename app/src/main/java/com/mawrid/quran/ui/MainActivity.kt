@@ -40,6 +40,7 @@ import com.mawrid.quran.ui.navigation.MawridNavGraph
 import com.mawrid.quran.ui.theme.MawridQuranTheme
 
 val LocalAppLanguage = staticCompositionLocalOf { "ar" }
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.MADINAH_CREAM }
 
 class MainActivity : ComponentActivity() {
 
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val theme by app.prefsStore.theme.collectAsStateWithLifecycle(
-                    initialValue = AppTheme.SEPIA
+                    initialValue = AppTheme.MADINAH_CREAM
                 )
 
                 val language by app.prefsStore.language.collectAsStateWithLifecycle(
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity() {
 
                 CompositionLocalProvider(
                     LocalAppLanguage provides language,
+                    LocalAppTheme provides theme,
                     LocalContext provides localizedContext,
                     LocalLayoutDirection provides appLayoutDirection
                 ) {

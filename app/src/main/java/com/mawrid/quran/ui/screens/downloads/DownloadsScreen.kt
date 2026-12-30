@@ -63,6 +63,8 @@ import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.LocalAppTheme
+import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
@@ -171,7 +173,9 @@ fun DownloadsScreen(
                 item(key = "downloads_empty_artwork") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         MawridArtworkPanel(
-                            imageRes = R.drawable.mawrid_empty_downloads,
+                            imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                                R.drawable.mawrid_empty_downloads_brown
+                            else R.drawable.mawrid_empty_downloads,
                             contentDescription = tr("Offline audio downloads illustration", "رسم توضيحي لتنزيلات الصوت"),
                             modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                             height = 144.dp

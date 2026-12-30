@@ -47,6 +47,8 @@ import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.data.search.MatchTier
 import com.mawrid.quran.data.search.SearchResult
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.LocalAppTheme
+import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.num
@@ -139,7 +141,9 @@ fun SearchScreen(
 
             if (query.isBlank() && result == null && !busy) {
                 MawridArtworkPanel(
-                    imageRes = R.drawable.mawrid_empty_search,
+                    imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                        R.drawable.mawrid_empty_search_brown
+                    else R.drawable.mawrid_empty_search,
                     contentDescription = tr("Quran search illustration", "رسم توضيحي للبحث في القرآن"),
                     modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                     height = 126.dp

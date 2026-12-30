@@ -47,6 +47,8 @@ import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.LocalAppTheme
+import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.num
@@ -187,7 +189,9 @@ fun BookmarksScreen(
                 )
                 MawridArtworkDivider(R.drawable.mawrid_divider_01, modifier = Modifier.padding(horizontal = 28.dp), height = 42.dp)
                 MawridArtworkPanel(
-                    imageRes = R.drawable.mawrid_empty_bookmarks,
+                    imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                        R.drawable.mawrid_empty_bookmarks_brown
+                    else R.drawable.mawrid_empty_bookmarks,
                     contentDescription = tr("Bookmark collection illustration", "رسم توضيحي للعلامات المرجعية"),
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
                     height = 172.dp
