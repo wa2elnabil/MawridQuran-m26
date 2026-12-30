@@ -211,17 +211,17 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = 16.dp,
-                vertical = 12.dp
+                horizontal = 18.dp,
+                vertical = 14.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(15.dp)
         ) {
             item(key = "mawrid_home_artwork") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(174.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .height(218.dp)
+                        .clip(RoundedCornerShape(28.dp))
                 ) {
                     Image(
                         painter = painterResource(R.drawable.mawrid_home_hero_generated),
@@ -230,22 +230,47 @@ fun HomeScreen(
                         contentScale = ContentScale.Crop
                     )
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color(0x260B2922))
-                                )
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color(0x120B2922),
+                                0.48f to Color(0x260B2922),
+                                1f to Color(0xD90B2922)
                             )
+                        )
                     )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                             .padding(horizontal = 21.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            tr("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFFFFE7B2),
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            tr("A quieter place for your daily wird", "مساحتك الهادئة لوردك اليومي"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFFFF8EA)
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(14.dp),
+                        shape = RoundedCornerShape(50),
+                        color = Color(0x55301F12),
+                        contentColor = Color(0xFFFFE7B2)
+                    ) {
+                        Text(
+                            tr("مَوْرِد", "مَوْرِد"),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
-            }
-
-            item {
-                SectionHeading(
-                    title = tr("Your Quran journey", "رحلتك مع القرآن"),
-                    subtitle = tr("Return to where you left off", "عُد إلى موضع قراءتك")
-                )
             }
 
             item {
@@ -287,7 +312,7 @@ fun HomeScreen(
             if (recentBookmarks.isNotEmpty()) {
                 item {
                     SectionHeading(
-                        title = tr("Saved places", "مواضع محفوظة"),
+                        title = tr("Your saved places", "مواضعك المحفوظة"),
                         subtitle = tr(
                             "Jump back to a bookmark",
                             "عد إلى علامة محفوظة"
@@ -316,10 +341,10 @@ fun HomeScreen(
 
             item {
                 SectionHeading(
-                    title = tr("Quick access", "وصول سريع"),
+                    title = tr("Explore Mawrid", "اكتشف موارد"),
                     subtitle = tr(
-                        "Everything you need, one tap away",
-                        "كل ما تحتاجه بلمسة واحدة"
+                        "Your reading tools, thoughtfully gathered",
+                        "أدوات قراءتك في مكان واحد"
                     )
                 )
 
@@ -408,10 +433,10 @@ fun HomeScreen(
 
             item {
                 SectionHeading(
-                    title = tr("Browse surahs", "تصفّح السور"),
+                    title = tr("The Holy Quran", "القرآن الكريم"),
                     subtitle = tr(
-                        "Filter by name or number",
-                        "صفِّ حسب الاسم أو الرقم"
+                        "Browse all 114 surahs",
+                        "تصفّح سور القرآن الكريم"
                     )
                 )
                 Spacer(Modifier.height(10.dp))
@@ -640,14 +665,14 @@ private fun ContinueReadingCard(
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(188.dp)
                 .clip(RoundedCornerShape(26.dp))
         ) {
             Image(
@@ -665,7 +690,7 @@ private fun ContinueReadingCard(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp, vertical = 19.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -686,7 +711,7 @@ private fun ContinueReadingCard(
                 }
                 Text(
                     surahName,
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = Color(0xFFFFF8E9)
                 )
                 Text(
@@ -735,14 +760,14 @@ private fun HomeActionCard(
     modifier: Modifier = Modifier, title: String, subtitle: String, icon: @Composable () -> Unit, onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(132.dp).clickable(onClick = onClick),
+        modifier = modifier.height(112.dp).clickable(onClick = onClick),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(42.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(38.dp)) {
                 BoxIconContent(icon = icon)
             }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
