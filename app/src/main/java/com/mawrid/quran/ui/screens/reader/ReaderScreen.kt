@@ -540,6 +540,7 @@ fun ReaderScreen(
                 surahName = surahTitle(anchorSurah),
                 juz = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.juz ?: 1,
                 hizb = currentIndex?.get(anchorSurah, anchorAyah)?.ayah?.hizb ?: 1,
+                isArabic = isArabic,
                 modifier = Modifier
                     .align(androidx.compose.ui.Alignment { size, space, _ ->
                         val x = if (isArabic) space.width - size.width else 0
