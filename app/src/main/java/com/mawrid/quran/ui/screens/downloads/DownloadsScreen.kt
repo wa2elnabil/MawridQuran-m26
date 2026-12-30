@@ -322,6 +322,7 @@ fun DownloadsScreen(
                             val key = tag.removePrefix("job_")
                             val pct = work.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0).coerceIn(0, 100)
                             val currentSurah = work.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
+                            val currentPercent = work.progress.getInt(AudioDownloadWorker.KEY_CURRENT_PERCENT, 0).coerceIn(0, 100)
                             val done = work.progress.getInt(AudioDownloadWorker.KEY_DONE, 0)
                             val total = work.progress.getInt(AudioDownloadWorker.KEY_TOTAL, work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.size ?: 0)
                             val title = when {
@@ -344,7 +345,7 @@ fun DownloadsScreen(
                                         Text(
                                             buildString {
                                                 append("${num(done)}/${num(total)}")
-                                                if (currentSurah in 1..114) append(" · ${tr("Surah", "سورة")} ${num(currentSurah)}")
+                                                if (currentSurah in 1..114) append(" · ${tr("Surah", "سورة")} ${num(currentSurah)} · ${num(currentPercent)}%")
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -465,7 +466,7 @@ fun DownloadsScreen(
                                     info != null -> "${num(info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}%"
                                     st == AudioStorage.Status.DOWNLOADED -> tr("Downloaded — plays offline", "منزّلة — تعمل دون إنترنت")
                                     aggregateWork != null && aggregateWork.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0) == s.id ->
-                                        "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
+                                        "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_CURRENT_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
                                     inAggregate -> tr("Queued in download", "في قائمة التنزيل")
                                     interrupted -> tr("Interrupted · tap to resume", "توقف التنزيل · اضغط للاستئناف")
                                     st == AudioStorage.Status.PARTIAL -> tr("Partial", "جزئية")
@@ -539,10 +540,11 @@ private fun JobCard(
                 val pct = info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0).coerceIn(0, 100)
                 val done = info.progress.getInt(AudioDownloadWorker.KEY_DONE, 0)
                 val currentSurah = info.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0)
+                val currentPercent = info.progress.getInt(AudioDownloadWorker.KEY_CURRENT_PERCENT, 0).coerceIn(0, 100)
                 LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
                 Text(
                     "${num(pct)}% · ${num(done)}/${num(job.surahs.size)}" +
-                        if (currentSurah in 1..114) " · ${tr("Surah", "سورة")} ${num(currentSurah)}" else "",
+                        if (currentSurah in 1..114) " · ${tr("Surah", "سورة")} ${num(currentSurah)} · ${num(currentPercent)}%" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
