@@ -166,7 +166,7 @@ fun MushafPageFrame(
         // Preserve the existing text-safe inset while letting the new frame
         // occupy the full page instead of being nested inside a second frame.
         Box(
-            Modifier.fillMaxSize().padding(horizontal = 17.dp, vertical = 17.dp),
+            Modifier.fillMaxSize().padding(19.dp),
             content = content
         )
     }
