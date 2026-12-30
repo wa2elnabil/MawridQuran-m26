@@ -483,8 +483,8 @@ internal fun MadinahPager(
                         num(page),
                         textAlign = TextAlign.Center,
                         fontFamily = QuranTextFont,
-                        fontSize = 28.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 23.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
