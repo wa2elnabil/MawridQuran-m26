@@ -605,10 +605,14 @@ internal fun UnicodeMushafPage(
 
                                 val tapHandler: (Int) -> Unit = { offset ->
                                     if (rendered.wordHits.isNotEmpty()) {
-                                        val hit = rendered.wordHits.firstOrNull {
-                                            offset >= it.start &&
-                                                offset < it.end
-                                        } ?: rendered.wordHits.minByOrNull {
+                                        // Empty alignment companions (for rare
+                                        // QPC/Unicode boundary differences) are not
+                                        // tappable targets. Resolve gaps to the nearest
+                                        // visible word instead of a zero-length entry.
+                                        val tappableHits = rendered.wordHits.filter {
+                                            it.start < it.end
+                                        }
+                                        val hit = tappableHits.minByOrNull {
                                             when {
                                                 offset < it.start ->
                                                     it.start - offset
