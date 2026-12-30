@@ -90,7 +90,7 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(244.dp)
+            .height(184.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.verticalGradient(
@@ -499,16 +499,7 @@ private fun ContinueReadingCard(
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFFFFE8B4),
-                    contentColor = Color(0xFF183A2E),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = tr("Continue reading", "متابعة القراءة"), modifier = Modifier.size(29.dp))
-                    }
-                }
+
             }
         }
     }
