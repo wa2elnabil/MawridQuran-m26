@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.MushafLine
@@ -379,8 +382,66 @@ internal fun UnicodeMushafPage(
             ?.coerceAtLeast(1f)
             ?: 1f
 
+        // Use one Unicode font size for the entire Mushaf, not a page-local
+        // width fit. This keeps every page visually consistent while the exact
+        // QPC V4 line/word assignments remain authoritative.
+        val globalWidestLineAtUnit by produceState(
+            initialValue = 0f,
+            key1 = layout,
+            key2 = index,
+            key3 = typeface
+        ) {
+            value = withContext(Dispatchers.Default) {
+                val paint = TextPaint(
+                    android.graphics.Paint.ANTI_ALIAS_FLAG or
+                        android.graphics.Paint.SUBPIXEL_TEXT_FLAG or
+                        android.graphics.Paint.LINEAR_TEXT_FLAG
+                ).apply {
+                    this.typeface = typeface
+                    textSize = 1f
+                }
+
+                var widest = 1f
+                for (pageNumber in 1..layout.pageCount) {
+                    for (pageLine in layout.lines(pageNumber, index)) {
+                        if (pageLine !is MushafLine.Words) continue
+
+                        val lineText = StringBuilder()
+                        fun appendPart(part: String) {
+                            if (part.isEmpty()) return
+                            if (lineText.isNotEmpty()) lineText.append(' ')
+                            lineText.append(part)
+                        }
+
+                        pageLine.leadingMarker?.let(::appendPart)
+                        for (ref in pageLine.words) {
+                            val ayah = index.get(ref.surah, ref.ayah)
+                                ?: error("Missing Unicode ayah at ${ref.location}")
+                            val word = ayah.wordList.getOrNull(ref.word - 1)
+                                ?: error("Missing Unicode word at ${ref.location}")
+                            appendPart(word)
+                            ref.markerAfter?.let(::appendPart)
+                        }
+
+                        if (lineText.isNotEmpty()) {
+                            widest = maxOf(
+                                widest,
+                                Layout.getDesiredWidth(lineText, paint)
+                            )
+                        }
+                    }
+                }
+                widest.coerceAtLeast(1f)
+            }
+        }
+
+        // Until the full-Mushaf metric is ready, use this page's own width
+        // only as a transient first-frame fallback.
+        val sizingWidestLineAtUnit = globalWidestLineAtUnit
+            .takeIf { it > 0f && it.isFinite() }
+            ?: widestLine
         val widthFitPx = (
-            availableTextWidthPx * 0.985f / widestLine
+            availableTextWidthPx * 0.985f / sizingWidestLineAtUnit
         ).coerceAtLeast(1f)
 
         // Unicode line metrics at unit size (independent from QPC ink metrics).
