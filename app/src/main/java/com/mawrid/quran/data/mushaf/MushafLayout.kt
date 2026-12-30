@@ -123,10 +123,11 @@ class MushafLayout private constructor(
         private fun loadGlyphRecords(
             context: Context
         ): Map<Int, LayoutToken> {
-            val jsonFile = File(
-                context.filesDir,
-                "qpc-v4-glyphs-layout.json"
-            )
+            // Use the exact metadata files consumed by MadinahPack/QPC.
+            // Separate Unicode copies could become stale after app updates and
+            // silently assign words to different line rows.
+            val metadataDir = File(context.filesDir, "madinah/qpc-v4/metadata")
+            val jsonFile = File(metadataDir, "glyphs.json")
 
             if (!jsonFile.isFile || jsonFile.length() < 1_000_000L) {
                 jsonFile.parentFile?.mkdirs()
@@ -198,18 +199,23 @@ class MushafLayout private constructor(
         private fun loadDatabaseRows(
             context: Context
         ): List<LayoutRow> {
-            val databaseFile = File(
-                context.filesDir,
-                "qpc-v4-layout.sqlite"
-            )
+            val databaseFile = File(metadataDir, "layout.sqlite")
 
             if (!databaseFile.isFile || databaseFile.length() < 10_000L) {
                 databaseFile.parentFile?.mkdirs()
-
-                context.assets.open("qpc/v4/layout.sqlite").use { input ->
-                    databaseFile.outputStream().use { output ->
-                        input.copyTo(output)
+                val temporary = File(databaseFile.parentFile, "layout.sqlite.unicode.tmp")
+                try {
+                    context.assets.open("qpc/v4/layout.sqlite").use { input ->
+                        temporary.outputStream().use { output -> input.copyTo(output) }
                     }
+                    if (!temporary.renameTo(databaseFile)) {
+                        databaseFile.delete()
+                        if (!temporary.renameTo(databaseFile)) {
+                            throw IOException("Could not install shared QPC V4 layout database")
+                        }
+                    }
+                } finally {
+                    temporary.delete()
                 }
             }
 
