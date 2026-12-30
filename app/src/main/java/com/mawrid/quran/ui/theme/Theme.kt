@@ -102,7 +102,7 @@ fun highlightColorFor(theme: AppTheme): Color = when (theme) {
 
 @Composable
 fun MawridQuranTheme(
-    appTheme: AppTheme = AppTheme.SEPIA,
+    appTheme: AppTheme = AppTheme.EMERALD_NIGHT,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (appTheme) {
