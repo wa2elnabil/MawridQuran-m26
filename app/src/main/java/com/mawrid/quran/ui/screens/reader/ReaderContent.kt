@@ -351,8 +351,6 @@ internal fun MadinahPager(
                 loadingPack = false
             }
 
-            val first = index.firstOnPage(page)
-
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
                     if (pageFontOn) {
