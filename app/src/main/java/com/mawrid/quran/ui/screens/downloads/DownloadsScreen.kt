@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,6 +81,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private class Job(val key: String, val label: String, val surahs: List<Int>)
+private enum class DownloadFilter { ALL, DOWNLOADED, PARTIAL, NOT_DOWNLOADED }
+
+private fun directoryBytes(file: java.io.File): Long =
+    if (file.isFile) file.length() else file.listFiles()?.sumOf(::directoryBytes) ?: 0L
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> "%.1f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
+    bytes >= 1024L * 1024L -> "%.0f MB".format(bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> "%.0f KB".format(bytes / 1024.0)
+    else -> "$bytes B"
+}
 
 /**
  * Per reciter: whole Quran, one juz, or one surah. Progress, pause/resume, delete.
@@ -103,6 +119,9 @@ fun DownloadsScreen(
     var juz by remember { mutableIntStateOf(30) }
     var menu by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(DownloadFilter.ALL) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
     val paused = remember { mutableStateOf<Map<String, Job>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
@@ -113,14 +132,35 @@ fun DownloadsScreen(
 
     val infos by wm.getWorkInfosByTagFlow("dl_${reciter.id}").collectAsStateWithLifecycle(initialValue = emptyList())
     val running = infos.filter { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
-    val downloadedCount = remember(surahs, tick, reciter.id) {
-        surahs.count {
-            AudioStorage.status(ctx, reciter, it.id, it.ayahCount) ==
-                AudioStorage.Status.DOWNLOADED
+    val surahStatuses = remember(surahs, tick, reciter.id) {
+        surahs.associate { s -> s.id to AudioStorage.status(ctx, reciter, s.id, s.ayahCount) }
+    }
+    val downloadedCount = surahStatuses.values.count { it == AudioStorage.Status.DOWNLOADED }
+    val partialCount = surahStatuses.values.count { it == AudioStorage.Status.PARTIAL }
+    val storageBytes = remember(tick, reciter.id) {
+        directoryBytes(java.io.File(AudioStorage.root(ctx), reciter.id))
+    }
+    val visibleSurahs = remember(surahs, surahStatuses, searchQuery, filter, ar) {
+        surahs.filter { s ->
+            val status = surahStatuses[s.id] ?: AudioStorage.Status.NONE
+            val matchesFilter = when (filter) {
+                DownloadFilter.ALL -> true
+                DownloadFilter.DOWNLOADED -> status == AudioStorage.Status.DOWNLOADED
+                DownloadFilter.PARTIAL -> status == AudioStorage.Status.PARTIAL
+                DownloadFilter.NOT_DOWNLOADED -> status == AudioStorage.Status.NONE
+            }
+            val q = searchQuery.trim()
+            val matchesQuery = q.isEmpty() || s.id.toString().contains(q) ||
+                s.nameEn.contains(q, ignoreCase = true) || s.nameAr.contains(q, ignoreCase = true)
+            matchesFilter && matchesQuery
         }
     }
-    LaunchedEffect(running.size) {
-        while (true) { delay(1000); tick++ ; if (running.isEmpty()) break }
+    LaunchedEffect(running.isNotEmpty()) {
+        if (running.isNotEmpty()) while (true) {
+            delay(1200)
+            tick++
+            if (running.isEmpty()) break
+        }
     }
 
     fun start(job: Job) {
@@ -141,6 +181,25 @@ fun DownloadsScreen(
         listOf(
             Job("all", "all", surahs.map { it.id }),
             Job("juz$juz", "juz", juzSurahs[juz].orEmpty())
+        )
+    }
+
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text(tr("Delete offline library?", "حذف المكتبة دون اتصال؟")) },
+            text = { Text(tr("All downloaded and partial audio for this reciter will be removed. This cannot be undone.", "سيتم حذف كل الملفات الصوتية المكتملة والجزئية لهذا القارئ. لا يمكن التراجع عن ذلك.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    wm.cancelAllWorkByTag("dl_${reciter.id}")
+                    AudioStorage.deleteReciter(ctx, reciter.id)
+                    confirmDeleteAll = false
+                    tick++
+                }) { Text(tr("Delete", "حذف"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteAll = false }) { Text(tr("Cancel", "إلغاء")) }
+            }
         )
     }
 
@@ -200,6 +259,24 @@ fun DownloadsScreen(
                     ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         Reciter.ALL.forEach { r ->
                             DropdownMenuItem(text = { Text(if (ar) r.nameAr else r.nameEn) }, onClick = { scope.launch { prefsStore.setReciterId(r.id) }; menu = false })
+                        }
+                    }
+                }
+            }
+            item {
+                Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Offline library", "المكتبة دون اتصال"), style = MaterialTheme.typography.titleMedium)
+                            Text(formatBytes(storageBytes), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        LinearProgressIndicator(
+                            progress = { if (surahs.isEmpty()) 0f else downloadedCount.toFloat() / surahs.size },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${num(downloadedCount)} / ${num(surahs.size)} ${tr("surahs ready", "سورة جاهزة")}", style = MaterialTheme.typography.labelMedium)
+                            Text("${num(partialCount)} ${tr("incomplete", "غير مكتملة")}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
@@ -267,10 +344,30 @@ fun DownloadsScreen(
                     ::pause
                 )
             }
-            item { Text(tr("Surahs", "السور"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-            items(surahs, key = { it.id }) { s ->
+            item {
+                Text(tr("Manage surahs", "إدارة السور"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    singleLine = true,
+                    label = { Text(tr("Search surahs", "ابحث عن سورة")) },
+                    placeholder = { Text(tr("Name or number", "الاسم أو الرقم")) }
+                )
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = filter == DownloadFilter.ALL, onClick = { filter = DownloadFilter.ALL }, label = { Text(tr("All", "الكل")) })
+                    FilterChip(selected = filter == DownloadFilter.DOWNLOADED, onClick = { filter = DownloadFilter.DOWNLOADED }, label = { Text(tr("Downloaded", "منزّلة")) })
+                    FilterChip(selected = filter == DownloadFilter.PARTIAL, onClick = { filter = DownloadFilter.PARTIAL }, label = { Text(tr("Partial", "جزئية")) })
+                    FilterChip(selected = filter == DownloadFilter.NOT_DOWNLOADED, onClick = { filter = DownloadFilter.NOT_DOWNLOADED }, label = { Text(tr("Not downloaded", "غير منزّلة")) })
+                }
+                Text("${num(visibleSurahs.size)} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (visibleSurahs.isEmpty()) {
+                item { Text(tr("No surahs match this search or filter.", "لا توجد سور تطابق البحث أو التصفية."), modifier = Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            items(visibleSurahs, key = { it.id }) { s ->
                 if (tick < 0) return@items
-                val st = AudioStorage.status(ctx, reciter, s.id, s.ayahCount)
+                val st = surahStatuses[s.id] ?: AudioStorage.Status.NONE
                 val job = Job("s${s.id}", "s", listOf(s.id))
                 val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.state != WorkInfo.State.SUCCEEDED && it.state != WorkInfo.State.CANCELLED && it.state != WorkInfo.State.FAILED }
                 val inAggregate = running.any { w -> w.tags.contains("job_all") || w.tags.any { it.startsWith("job_juz") } }
@@ -306,8 +403,8 @@ fun DownloadsScreen(
                 }
             }
             item {
-                OutlinedButton(onClick = { AudioStorage.deleteReciter(ctx, reciter.id); tick++ }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                    Text(tr("Delete everything for this reciter", "حذف كل ما يخص هذا القارئ"))
+                OutlinedButton(onClick = { confirmDeleteAll = true }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    Text(tr("Delete all offline audio", "حذف كل الملفات الصوتية"))
                 }
             }
         }
