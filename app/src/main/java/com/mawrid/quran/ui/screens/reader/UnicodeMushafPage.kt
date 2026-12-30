@@ -355,34 +355,6 @@ internal fun UnicodeMushafPage(
         // Use the full text-safe width inside the manuscript frame.
         val availableTextWidthPx = widthPx.coerceAtLeast(1f)
 
-        /*
-         * Measure all complete shaped Unicode lines using the same
-         * Typeface and text measurement engine used by QpcLineView.
-         */
-        val measurePaint = remember(typeface) {
-            TextPaint(
-                android.graphics.Paint.ANTI_ALIAS_FLAG or
-                    android.graphics.Paint.SUBPIXEL_TEXT_FLAG or
-                    android.graphics.Paint.LINEAR_TEXT_FLAG
-            ).apply {
-                this.typeface = typeface
-                textSize = 1f
-            }
-        }
-
-        val widestLine = renderedLines
-            .filterNotNull()
-            .maxOfOrNull { line ->
-                ceil(
-                    Layout.getDesiredWidth(
-                        line.text,
-                        measurePaint
-                    )
-                ).toFloat() + 2f
-            }
-            ?.coerceAtLeast(1f)
-            ?: 1f
-
         // Use one Unicode font size for the entire Mushaf, not a page-local
         // width fit. This keeps every page visually consistent while the exact
         // QPC V4 line/word assignments remain authoritative.
@@ -436,13 +408,15 @@ internal fun UnicodeMushafPage(
             }
         }
 
-        // Until the full-Mushaf metric is ready, use this page's own width
-        // only as a transient first-frame fallback.
-        val sizingWidestLineAtUnit = globalWidestLineAtUnit
-            .takeIf { it > 0f && it.isFinite() }
-            ?: widestLine
+        // Never render with a page-local estimate: it produces a visibly
+        // oversized first frame, then shrinks when the global metric arrives.
+        // Keep the page hidden until the single Mushaf-wide size is known.
+        if (globalWidestLineAtUnit <= 0f || !globalWidestLineAtUnit.isFinite()) {
+            return@BoxWithConstraints
+        }
+
         val widthFitPx = (
-            availableTextWidthPx * 1.00f / sizingWidestLineAtUnit
+            availableTextWidthPx * 1.00f / globalWidestLineAtUnit
         ).coerceAtLeast(1f)
 
         // Unicode line metrics at unit size (independent from QPC ink metrics).
