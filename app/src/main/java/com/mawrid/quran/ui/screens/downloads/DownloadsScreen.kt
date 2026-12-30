@@ -463,11 +463,11 @@ fun DownloadsScreen(
                             Text(
                                 when {
                                     info != null -> "${num(info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}%"
+                                    st == AudioStorage.Status.DOWNLOADED -> tr("Downloaded — plays offline", "منزّلة — تعمل دون إنترنت")
                                     aggregateWork != null && aggregateWork.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0) == s.id ->
                                         "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
                                     inAggregate -> tr("Queued in download", "في قائمة التنزيل")
-                                    interrupted && st != AudioStorage.Status.DOWNLOADED -> tr("Interrupted · tap to resume", "توقف التنزيل · اضغط للاستئناف")
-                                    st == AudioStorage.Status.DOWNLOADED -> tr("Downloaded — plays offline", "منزّلة — تعمل دون إنترنت")
+                                    interrupted -> tr("Interrupted · tap to resume", "توقف التنزيل · اضغط للاستئناف")
                                     st == AudioStorage.Status.PARTIAL -> tr("Partial", "جزئية")
                                     else -> ""
                                 },
