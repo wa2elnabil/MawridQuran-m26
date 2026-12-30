@@ -323,11 +323,9 @@ private fun GlyphPage(
     val slotCount = 15
     val isOpening = pack.page <= 2
 
-    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
-
     MushafPageFrame(
-        palette = ornamentPalette,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        openingPage = pack.page <= 2
     ) {
     BoxWithConstraints(
         modifier = Modifier
