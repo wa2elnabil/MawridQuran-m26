@@ -683,8 +683,15 @@ private fun GlyphPage(
                 }
             }
             if (isLandscape && landscapeScroll.maxValue > 0) {
-                val trackH = with(density) { hPx.toDp() }
-                val thumbRatio = (hPx / (hPx + landscapeScroll.maxValue)).coerceIn(0.12f, 1f)
+                // The thumb is drawn inside a track inset by 6 dp at
+                // both ends. Calculate its size and travel against that
+                // actual drawable track, not the full viewport height.
+                val trackH = with(density) {
+                    (hPx.toDp() - 12.dp).coerceAtLeast(0.dp)
+                }
+                val thumbRatio = (
+                    hPx / (hPx + landscapeScroll.maxValue)
+                ).coerceIn(0.12f, 1f)
                 val thumbH = trackH * thumbRatio
                 val travel = (trackH - thumbH).coerceAtLeast(0.dp)
                 val thumbOffset = if (landscapeScroll.maxValue > 0) {
