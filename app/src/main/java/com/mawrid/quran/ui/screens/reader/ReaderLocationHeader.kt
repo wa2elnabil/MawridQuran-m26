@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
@@ -46,7 +47,7 @@ fun ReaderLocationHeader(
         append('\u00A0')
         withStyle(
             SpanStyle(
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -69,11 +70,7 @@ fun ReaderLocationHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(
-                role = Role.Button,
-                onClick = onOpenNavigation
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = if (ar) {
             Alignment.End
         } else {
@@ -81,18 +78,27 @@ fun ReaderLocationHeader(
         }
     ) {
         Text(
-            text = tr("Surah list", "قائمة السور"),
+            text = "قائمة السور",
+            modifier = Modifier
+                .clickable(
+                    role = Role.Button,
+                    onClick = onOpenNavigation
+                )
+                .fillMaxWidth(),
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.End,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
         Text(
             text = meta,
+            modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
             ),
+            textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
