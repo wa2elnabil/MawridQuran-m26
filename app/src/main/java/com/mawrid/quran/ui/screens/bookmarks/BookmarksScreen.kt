@@ -55,6 +55,7 @@ import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.R
 import kotlinx.coroutines.launch
 
@@ -184,6 +185,7 @@ fun BookmarksScreen(
                     ),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+                MawridArtworkDivider(R.drawable.mawrid_divider_01, modifier = Modifier.padding(horizontal = 28.dp), height = 22.dp)
                 MawridArtworkPanel(
                     imageRes = R.drawable.mawrid_empty_bookmarks,
                     contentDescription = tr("Bookmark collection illustration", "رسم توضيحي للعلامات المرجعية"),

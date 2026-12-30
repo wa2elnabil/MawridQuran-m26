@@ -77,6 +77,7 @@ import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.OrnamentalDivider
+import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
@@ -338,6 +339,10 @@ fun HomeScreen(
                 HomeDashboardHeader(onOpenSettings = onOpenSettings)
             }
 
+            item(key = "mawrid_divider_04") {
+                MawridArtworkDivider(R.drawable.mawrid_divider_04, height = 24.dp)
+            }
+
             item(key = "mawrid_continue_reading") {
                 ContinueReadingCard(
                     surahName = lastName,
@@ -359,6 +364,10 @@ fun HomeScreen(
                         onOpen = { onOpenSurah(playback.surahId, playback.ayahNumber) }
                     )
                 }
+            }
+
+            item(key = "mawrid_divider_05") {
+                MawridArtworkDivider(R.drawable.mawrid_divider_05, height = 22.dp)
             }
 
             item(key = "mawrid_dashboard_actions") {
@@ -402,6 +411,10 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            item(key = "mawrid_divider_06") {
+                MawridArtworkDivider(R.drawable.mawrid_divider_06, height = 24.dp)
             }
 
             item(key = "mawrid_daily_progress") {

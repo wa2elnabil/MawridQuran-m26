@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -120,6 +121,22 @@ fun MawridFloralOrnament(
             )
         }
     }
+}
+
+/** Transparent gold artwork divider used to carry the Mawrid identity across screens. */
+@Composable
+fun MawridArtworkDivider(
+    imageRes: Int,
+    modifier: Modifier = Modifier,
+    height: Dp = 26.dp,
+    alpha: Float = 0.82f
+) {
+    Image(
+        painter = painterResource(imageRes),
+        contentDescription = null,
+        modifier = modifier.fillMaxWidth().height(height).alpha(alpha),
+        contentScale = ContentScale.FillBounds
+    )
 }
 
 /** Thin gold rule used as an ornamental section break. */

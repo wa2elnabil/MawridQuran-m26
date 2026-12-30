@@ -70,6 +70,7 @@ import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -183,6 +184,9 @@ fun DownloadsScreen(
                         )
                     }
                 }
+            }
+            item(key = "downloads_divider_03") {
+                MawridArtworkDivider(R.drawable.mawrid_divider_03, height = 22.dp)
             }
             item {
                 ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {

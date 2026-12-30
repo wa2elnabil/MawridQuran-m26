@@ -55,6 +55,7 @@ import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.R
 import kotlinx.coroutines.delay
 
@@ -126,6 +127,7 @@ fun SearchScreen(
                 ),
                 modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
             )
+            MawridArtworkDivider(R.drawable.mawrid_divider_02, height = 22.dp, modifier = Modifier.padding(bottom = 6.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
