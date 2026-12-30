@@ -12,6 +12,8 @@ import com.mawrid.quran.data.audio.AudioStorage
 import com.mawrid.quran.domain.model.Reciter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -152,6 +154,7 @@ class AudioDownloadWorker(
      * If a resume request receives an invalid range response or HTTP 416,
      * the partial file is discarded and one fresh request is attempted.
      */
+    @OptIn(InternalCoroutinesApi::class)
     private suspend fun downloadFile(
         url: String,
         target: File,
@@ -180,7 +183,15 @@ class AudioDownloadWorker(
                 }
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            val call = client.newCall(request)
+            val cancellationHandle = coroutineContext[Job]?.invokeOnCompletion(
+                onCancelling = true,
+                invokeImmediately = true
+            ) { cause ->
+                if (cause != null) call.cancel()
+            }
+            try {
+                call.execute().use { response ->
                 if (existingBytes > 0L && response.code == 416) {
                     throw InvalidRangeResponse()
                 }
@@ -313,6 +324,9 @@ class AudioDownloadWorker(
                         return@withContext false
                     }
                 }
+                }
+            } finally {
+                cancellationHandle?.dispose()
             }
 
             coroutineContext.ensureActive()
