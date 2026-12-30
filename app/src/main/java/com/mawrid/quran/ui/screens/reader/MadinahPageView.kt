@@ -329,7 +329,7 @@ private fun GlyphPage(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .padding(vertical = 0.dp, horizontal = 0.dp)
     ) {
         val hPx = with(density) { maxHeight.toPx() }
         val wPx = with(density) { maxWidth.toPx() }
@@ -667,7 +667,7 @@ private fun GlyphPage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .wrapContentHeight(unbounded = true)
-                                        .padding(horizontal = 1.dp)
+                                        
                                 )
                             }
                         }
@@ -689,7 +689,7 @@ private fun GlyphPage(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                         .width(4.dp)
-                        .padding(vertical = 8.dp, horizontal = 2.dp)
+                        .padding(vertical = 6.dp, horizontal = 0.dp)
                 ) {
                     Box(
                         Modifier
