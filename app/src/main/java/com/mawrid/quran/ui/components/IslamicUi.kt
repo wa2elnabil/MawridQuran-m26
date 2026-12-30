@@ -66,62 +66,26 @@ fun MawridFloralOrnament(
     alpha: Float = 0.18f
 ) {
     Canvas(modifier = modifier) {
-        val c = Offset(size.width * 0.5f, size.height * 0.46f)
-        val petalColor = tint.copy(alpha = alpha)
-        val lineColor = tint.copy(alpha = alpha * 0.9f)
-        val petalWidth = size.minDimension * 0.15f
-        val petalHeight = size.minDimension * 0.31f
-
-        for (index in 0 until 8) {
-            rotate(index * 45f, pivot = c) {
-                drawOval(
-                    color = petalColor,
-                    topLeft = Offset(c.x - petalWidth / 2f, c.y - petalHeight * 0.92f),
-                    size = Size(petalWidth, petalHeight)
-                )
+        val center = Offset(size.width * 0.5f, size.height * 0.5f)
+        val radius = size.minDimension * 0.39f
+        val line = tint.copy(alpha = alpha)
+        val fill = tint.copy(alpha = alpha * 0.42f)
+        // An eight-point geometric rosette: no leaves, stems or botanical motifs.
+        for (i in 0 until 8) {
+            rotate(i * 45f, pivot = center) {
+                val diamond = Path().apply {
+                    moveTo(center.x, center.y - radius)
+                    lineTo(center.x + radius * 0.22f, center.y - radius * 0.22f)
+                    lineTo(center.x, center.y + radius * 0.12f)
+                    lineTo(center.x - radius * 0.22f, center.y - radius * 0.22f)
+                    close()
+                }
+                drawPath(diamond, fill)
+                drawPath(diamond, line, style = Stroke(width = size.minDimension * 0.012f))
             }
         }
-
-        drawCircle(
-            color = lineColor,
-            radius = size.minDimension * 0.075f,
-            center = c,
-            style = Stroke(width = size.minDimension * 0.018f)
-        )
-        drawCircle(
-            color = petalColor,
-            radius = size.minDimension * 0.035f,
-            center = c
-        )
-
-        val stem = Path().apply {
-            moveTo(c.x, c.y + size.height * 0.08f)
-            cubicTo(
-                c.x - size.width * 0.08f, c.y + size.height * 0.30f,
-                c.x + size.width * 0.10f, c.y + size.height * 0.39f,
-                c.x + size.width * 0.02f, size.height * 0.98f
-            )
-        }
-        drawPath(
-            path = stem,
-            color = lineColor,
-            style = Stroke(width = size.minDimension * 0.018f)
-        )
-
-        rotate(-34f, pivot = Offset(size.width * 0.34f, size.height * 0.76f)) {
-            drawOval(
-                color = petalColor,
-                topLeft = Offset(size.width * 0.22f, size.height * 0.61f),
-                size = Size(size.width * 0.22f, size.height * 0.10f)
-            )
-        }
-        rotate(34f, pivot = Offset(size.width * 0.68f, size.height * 0.84f)) {
-            drawOval(
-                color = petalColor,
-                topLeft = Offset(size.width * 0.58f, size.height * 0.73f),
-                size = Size(size.width * 0.22f, size.height * 0.10f)
-            )
-        }
+        drawCircle(line, radius = radius * 0.24f, center = center, style = Stroke(width = size.minDimension * 0.014f))
+        drawCircle(fill, radius = radius * 0.09f, center = center)
     }
 }
 
