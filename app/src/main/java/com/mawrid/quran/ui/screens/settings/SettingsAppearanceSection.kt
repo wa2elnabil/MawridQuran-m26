@@ -85,7 +85,10 @@ internal fun SettingsAppearanceSection(
                 "ألوان الصفحة للقراءة الطويلة. ألوان التجويد ثابتة."
             )
         ) {
-            AppTheme.entries.chunked(3).forEach { rowThemes ->
+            AppTheme.entries
+                .filterNot { it == AppTheme.MADINAH_CREAM || it == AppTheme.CLASSIC_WHITE }
+                .chunked(3)
+                .forEach { rowThemes ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
