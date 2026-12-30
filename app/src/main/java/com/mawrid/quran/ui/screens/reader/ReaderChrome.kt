@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -239,7 +238,7 @@ internal fun BoxScope.ReaderChrome(
 
                             if (mode == ReaderMode.MUSHAF_PAGE) {
                                 DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                     text = {
                                         Text(tr("Unicode text size", "حجم خط يونيكود"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                     },
@@ -251,7 +250,7 @@ internal fun BoxScope.ReaderChrome(
                             }
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(tr("Tajweed colours", "ألوان التجويد"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
@@ -265,7 +264,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(tr("Tajweed legend", "دليل التجويد"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
@@ -276,7 +275,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(
                                         tr(
@@ -297,7 +296,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(tr("Follow audio", "متابعة التلاوة"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
@@ -311,7 +310,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(
                                         tr(
@@ -329,7 +328,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(
                                         tr(
@@ -347,7 +346,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(
                                         when (chromeMode) {
@@ -363,7 +362,9 @@ internal fun BoxScope.ReaderChrome(
                                                 "Toolbar: always show",
                                                 "الشريط: إظهار دائم"
                                             )
-                                        }
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1
                                     )
                                 },
                                 onClick = {
@@ -373,7 +374,7 @@ internal fun BoxScope.ReaderChrome(
                             )
 
                             DropdownMenuItem(
-                                modifier = Modifier.height(40.dp),
+                                modifier = Modifier.height(36.dp),
                                 text = {
                                     Text(tr("Settings", "الإعدادات"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
