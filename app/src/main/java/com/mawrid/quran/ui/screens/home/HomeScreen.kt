@@ -57,11 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mawrid.quran.R
@@ -169,7 +164,6 @@ private fun HomeBottomBar(
     Surface(
         color = Color(0xFF071B15),
         contentColor = Color(0xFFF8F0DE),
-        modifier = Modifier.navigationBarsPadding(),
         shadowElevation = 10.dp
     ) {
         Row(
@@ -304,7 +298,7 @@ fun HomeScreen(
                 onSettings = onOpenSettings
             )
         },
-        containerColor = Color(0xFF0B211A)
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -353,14 +347,14 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                             title = tr("Read", "اقرأ"),
                             subtitle = tr("Open the Mushaf", "افتح المصحف"),
-                            icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                            icon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) },
                             onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Listen", "استمع"),
                             subtitle = tr("Quran audio", "تلاوة القرآن"),
-                            icon = { Icon(Icons.Default.CloudDownload, contentDescription = null) },
+                            icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
                             onClick = onOpenDownloads
                         )
                     }
