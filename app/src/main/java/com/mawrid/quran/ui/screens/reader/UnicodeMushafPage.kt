@@ -333,8 +333,7 @@ internal fun UnicodeMushafPage(
 
     MushafPageFrame(
         palette = ornamentPalette,
-        modifier = modifier.fillMaxSize(),
-        contentInset = 0.dp
+        modifier = modifier.fillMaxSize()
     ) {
     BoxWithConstraints(
         modifier = Modifier
