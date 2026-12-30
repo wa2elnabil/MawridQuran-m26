@@ -137,6 +137,7 @@ class AudioDownloadWorker(
         setProgress(
             workDataOf(
                 KEY_PERCENT to percent,
+                KEY_CURRENT_PERCENT to (currentFraction * 100f).toInt().coerceIn(0, 100),
                 KEY_SURAH to surah,
                 KEY_DONE to done,
                 KEY_TOTAL to total
@@ -403,6 +404,7 @@ class AudioDownloadWorker(
         const val KEY_RECITER = "reciter"
         const val KEY_SURAHS = "surahs"
         const val KEY_PERCENT = "percent"
+        const val KEY_CURRENT_PERCENT = "current_percent"
         const val KEY_SURAH = "surah"
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
