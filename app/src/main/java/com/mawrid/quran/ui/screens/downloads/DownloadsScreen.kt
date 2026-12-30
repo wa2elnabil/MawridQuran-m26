@@ -68,7 +68,6 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
-import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.components.MawridArtworkPanel
 import com.mawrid.quran.ui.components.MawridArtworkDivider
@@ -156,7 +155,6 @@ fun DownloadsScreen(
             )
         }
     ) { padding ->
-                FloralBackdrop(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 MawridHeroBanner(
@@ -342,6 +340,5 @@ private fun JobCard(
                     Text(if (isPaused) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
                 }
             }
-        }
     }
 }
