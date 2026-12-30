@@ -133,6 +133,8 @@ fun DownloadsScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(DownloadFilter.ALL) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
+    var deletingLibrary by remember { mutableStateOf(false) }
+    var deleteLibraryFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         surahs = repository.getSurahs()
@@ -201,18 +203,29 @@ fun DownloadsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDeleteAll = false
+                    deletingLibrary = true
+                    deleteLibraryFailed = false
                     scope.launch {
-                        withContext(Dispatchers.IO) {
+                        val deleted = withContext(Dispatchers.IO) {
                             wm.cancelAllWorkByTag("dl_${reciter.id}").result.get()
-                            repeat(80) {
+                            var stopped = false
+                            for (attempt in 0 until 240) {
                                 val remaining = wm.getWorkInfosByTag("dl_${reciter.id}").get()
-                                if (remaining.none { it.isActiveDownload() }) return@withContext
+                                if (remaining.none { it.isActiveDownload() }) {
+                                    stopped = true
+                                    break
+                                }
                                 delay(250)
                             }
-                            delay(500)
-                            AudioStorage.deleteReciter(ctx, reciter.id)
+                            if (stopped) {
+                                delay(750)
+                                AudioStorage.deleteReciter(ctx, reciter.id)
+                            }
+                            stopped
                         }
-                        tick++
+                        deletingLibrary = false
+                        deleteLibraryFailed = !deleted
+                        if (deleted) tick++
                     }
                 }) { Text(tr("Delete", "حذف"), color = MaterialTheme.colorScheme.error) }
             },
@@ -474,8 +487,25 @@ fun DownloadsScreen(
                     }
                 }
             }
+            if (deletingLibrary) {
+                item(key = "deleting_offline_library") {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(tr("Stopping downloads and removing offline files…", "جارٍ إيقاف التنزيلات وحذف الملفات…"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (deleteLibraryFailed) {
+                item(key = "delete_library_failed") {
+                    Text(
+                        tr("Downloads did not stop in time. No files were deleted; try again.", "لم تتوقف التنزيلات في الوقت المحدد. لم تُحذف أي ملفات؛ حاول مجددًا."),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
             item {
-                OutlinedButton(onClick = { confirmDeleteAll = true }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                OutlinedButton(onClick = { confirmDeleteAll = true }, enabled = !deletingLibrary, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                     Text(tr("Delete all offline audio", "حذف كل الملفات الصوتية"))
                 }
             }
