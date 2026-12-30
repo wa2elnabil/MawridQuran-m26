@@ -278,6 +278,8 @@ private fun GlyphPage(
     globalWidestLineAtUnit: Float?,
     modifier: Modifier = Modifier
 ) {
+    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
+
     val density = LocalDensity.current
     val onBg = MaterialTheme.colorScheme.onBackground
 
