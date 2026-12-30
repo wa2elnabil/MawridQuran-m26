@@ -1,6 +1,12 @@
 
 package com.mawrid.quran.ui.screens.reader
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +16,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +36,7 @@ import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun ReaderViewport(
@@ -57,12 +70,22 @@ internal fun ReaderViewport(
     onWordTap: (Int, Int, Int) -> Unit,
     onGoSurah: (Int) -> Unit
 ) {
+    var readingTouchTick by remember { mutableIntStateOf(0) }
+    var fontControlVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(readingTouchTick, mode) {
+        if (mode == ReaderMode.AYAH_SCROLL) {
+            fontControlVisible = true
+            delay(2_000L)
+            fontControlVisible = false
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         // Continuous ayah reading always keeps its typography control visible.
         // In page mode, expose it only on demand and only for the Unicode renderer.
         if (
-            mode == ReaderMode.AYAH_SCROLL ||
-                (showFontSlider && mode == ReaderMode.MUSHAF_PAGE && !pageFontOn)
+            showFontSlider && mode == ReaderMode.MUSHAF_PAGE && !pageFontOn
         ) {
             ReaderFontSizeControl(
                 fontSize = fontSize,
@@ -151,6 +174,14 @@ internal fun ReaderViewport(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
+                        .pointerInput(mode) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial)
+                                    readingTouchTick++
+                                }
+                            }
+                        }
                 ) {
                     AyahListReader(
                         repository = repository,
@@ -173,6 +204,21 @@ internal fun ReaderViewport(
                         onGoSurah = onGoSurah,
                         onTap = onWordTap
                     )
+
+                    AnimatedVisibility(
+                        visible = fontControlVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                    ) {
+                        ReaderFontSizeControl(
+                            fontSize = fontSize,
+                            onFontSizeChange = onFontSizeChange,
+                            vertical = true
+                        )
+                    }
                 }
             }
         }

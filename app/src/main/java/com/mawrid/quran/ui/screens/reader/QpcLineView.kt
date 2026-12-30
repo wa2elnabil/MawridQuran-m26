@@ -135,6 +135,9 @@ class QpcLineView(context: Context) : View(context) {
         val layout = ensureLayout()
         val height = when (MeasureSpec.getMode(heightMeasureSpec)) {
             MeasureSpec.EXACTLY -> MeasureSpec.getSize(heightMeasureSpec)
+            MeasureSpec.AT_MOST -> layout.height
+                .coerceAtLeast(suggestedMinimumHeight)
+                .coerceAtMost(MeasureSpec.getSize(heightMeasureSpec))
             else -> layout.height.coerceAtLeast(suggestedMinimumHeight)
         }
         setMeasuredDimension(width, height)

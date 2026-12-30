@@ -146,9 +146,13 @@ internal fun MadinahPager(
         if (!pageFontOn) {
             value = null
         } else {
-            value = withContext(Dispatchers.IO) {
-                madinahPack.globalWidestTextLineAtUnit()
-            }
+            value = runCatching {
+                withContext(Dispatchers.IO) {
+                    madinahPack.globalWidestTextLineAtUnit()
+                }
+            }.onFailure {
+                android.util.Log.e("MawridReader", "Global QPC text sizing failed", it)
+            }.getOrNull()
         }
     }
 
