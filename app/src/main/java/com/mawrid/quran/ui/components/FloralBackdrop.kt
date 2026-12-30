@@ -37,11 +37,7 @@ fun FloralBackdrop(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round)
-            drawCornerSprig(Offset(0f, 0f), 1f, 1f, gold, botanical, stroke)
-            drawCornerSprig(Offset(size.width, 0f), -1f, 1f, gold, botanical, stroke)
-            drawCornerSprig(Offset(0f, size.height), 1f, -1f, gold, botanical, stroke)
-            drawCornerSprig(Offset(size.width, size.height), -1f, -1f, gold, botanical, stroke)
-
+            // Keep the page background quiet; the faint rosette carries the manuscript identity.
             // Barely visible woven medallion, positioned high behind the hero area.
             val center = Offset(size.width * 0.5f, size.height * 0.09f)
             val radius = 54.dp.toPx()
@@ -61,33 +57,3 @@ fun FloralBackdrop(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCornerSprig(
-    origin: Offset,
-    sx: Float,
-    sy: Float,
-    gold: Color,
-    leaf: Color,
-    stroke: Stroke
-) {
-    val u = 24.dp.toPx()
-    val vine = Path().apply {
-        moveTo(origin.x + sx * 5.dp.toPx(), origin.y + sy * u * 3.2f)
-        cubicTo(
-            origin.x + sx * u * 0.2f, origin.y + sy * u * 1.5f,
-            origin.x + sx * u * 1.3f, origin.y + sy * u * 0.15f,
-            origin.x + sx * u * 3.1f, origin.y + sy * 5.dp.toPx()
-        )
-    }
-    drawPath(vine, gold, style = stroke)
-    for (i in 1..3) {
-        val t = i / 4f
-        val x = origin.x + sx * u * (0.35f + t * 2.15f)
-        val y = origin.y + sy * u * (2.7f - t * 2.2f)
-        val leafPath = Path().apply {
-            moveTo(x, y)
-            cubicTo(x + sx * u * 0.65f, y + sy * u * 0.08f, x + sx * u * 0.58f, y + sy * u * 0.72f, x, y + sy * u * 0.42f)
-            cubicTo(x - sx * u * 0.18f, y + sy * u * 0.2f, x - sx * u * 0.12f, y + sy * u * 0.05f, x, y)
-        }
-        drawPath(leafPath, leaf, style = stroke)
-    }
-}
