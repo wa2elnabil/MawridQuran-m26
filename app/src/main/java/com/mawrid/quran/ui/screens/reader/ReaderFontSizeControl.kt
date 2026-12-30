@@ -74,7 +74,7 @@ internal fun ReaderFontSizeControl(
                     Text("+", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
-                    modifier = Modifier.width(42.dp).height(112.dp),
+                    modifier = Modifier.width(42.dp).height(176.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Slider(
@@ -82,7 +82,7 @@ internal fun ReaderFontSizeControl(
                         onValueChange = onFontSizeChange,
                         valueRange = MIN_READER_FONT_SIZE..MAX_READER_FONT_SIZE,
                         steps = 23,
-                        modifier = Modifier.width(112.dp).height(36.dp)
+                        modifier = Modifier.width(176.dp).height(40.dp)
                             .graphicsLayer { rotationZ = 270f }
                             .semantics { contentDescription = "Quran text size" }
                     )
