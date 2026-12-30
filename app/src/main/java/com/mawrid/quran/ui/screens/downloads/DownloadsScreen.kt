@@ -313,7 +313,6 @@ fun DownloadsScreen(
         }
         }
     }
-}
 
 @Composable
 private fun JobCard(
@@ -341,4 +340,5 @@ private fun JobCard(
                 }
             }
     }
+        }
 }
