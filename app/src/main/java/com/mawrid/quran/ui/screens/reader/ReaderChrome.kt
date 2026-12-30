@@ -172,14 +172,7 @@ internal fun BoxScope.ReaderChrome(
                                 "Audio player",
                                 "مشغّل التلاوة"
                             ),
-                            tint = when {
-                                playbackIsPlaying ->
-                                    MaterialTheme.colorScheme.primary
-                                playbackHasSession ->
-                                    MaterialTheme.colorScheme.tertiary
-                                else ->
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -197,11 +190,7 @@ internal fun BoxScope.ReaderChrome(
                                 "Bookmark ayah",
                                 "إشارة الآية"
                             ),
-                            tint = if (isBookmarked) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
