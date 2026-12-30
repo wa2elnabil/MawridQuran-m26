@@ -278,8 +278,6 @@ private fun GlyphPage(
     globalWidestLineAtUnit: Float?,
     modifier: Modifier = Modifier
 ) {
-    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
-
     val density = LocalDensity.current
     val onBg = MaterialTheme.colorScheme.onBackground
 
@@ -325,9 +323,11 @@ private fun GlyphPage(
     val slotCount = 15
     val isOpening = pack.page <= 2
 
+    val ornamentPalette = mushafOrnamentPalette(MaterialTheme.colorScheme)
+
     MushafPageFrame(
-        modifier = modifier.fillMaxSize(),
-        openingPage = pack.page <= 2
+        palette = ornamentPalette,
+        modifier = modifier.fillMaxSize()
     ) {
     BoxWithConstraints(
         modifier = Modifier

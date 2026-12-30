@@ -341,10 +341,7 @@ internal fun UnicodeMushafPage(
 
     val isOpeningPage = page <= 2
 
-    MushafPageFrame(
-        modifier = modifier.fillMaxSize(),
-        openingPage = isOpeningPage
-    ) {
+    MushafPageFrame(palette = ornamentPalette, modifier = modifier.fillMaxSize()) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
