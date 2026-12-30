@@ -44,7 +44,7 @@ fun SurahBanner(
         val density = LocalDensity.current
         val hPx = with(density) { maxHeight.toPx() }
 
-        Canvas(modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val pad = 1.5.dp.toPx()
@@ -85,7 +85,7 @@ fun SurahBanner(
             }
         }
 
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (ornamentTypeface != null && headerGlyph.isNotEmpty()) {
                 AndroidView(
                     factory = { ctx -> QpcLineView(ctx) },
