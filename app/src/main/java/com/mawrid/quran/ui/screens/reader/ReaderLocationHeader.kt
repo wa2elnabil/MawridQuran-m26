@@ -31,3 +31,28 @@ fun ReaderLocationHeader(
         overflow = TextOverflow.Ellipsis
     )
 }
+
+/** Persistent reading position pinned to the actual bottom-end of the reader. */
+@Composable
+fun ReaderLocationFooter(
+    surahName: String,
+    juz: Int,
+    hizb: Int,
+    modifier: Modifier = Modifier
+) {
+    val arabicDigits = "٠١٢٣٤٥٦٧٨٩"
+    fun arabicNumber(value: Int): String =
+        value.toString().map { char ->
+            if (char in '0'..'9') arabicDigits[char - '0'] else char
+        }.joinToString("")
+
+    Text(
+        text = "$surahName • جزء ${arabicNumber(juz)} • حزب ${arabicNumber(hizb)}",
+        modifier = modifier,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
