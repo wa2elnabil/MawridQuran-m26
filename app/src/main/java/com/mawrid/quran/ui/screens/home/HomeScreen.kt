@@ -72,6 +72,7 @@ import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.MawridHeroBanner
+import com.mawrid.quran.ui.components.MawridArtworkPanel
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
@@ -210,6 +211,14 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
+            item(key = "mawrid_home_artwork") {
+                MawridArtworkPanel(
+                    imageRes = R.drawable.mawrid_home_hero,
+                    contentDescription = tr("Mawrid Quran ornamental artwork", "زخرفة مصحف مورد"),
+                    height = 166.dp
+                )
+            }
+
             item {
                 SectionHeading(
                     title = tr("Your Quran journey", "رحلتك مع القرآن"),
