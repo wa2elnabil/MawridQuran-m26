@@ -549,7 +549,7 @@ fun ReaderScreen(
                     .absolutePadding(
                         left = if (isArabic) 0.dp else 12.dp,
                         right = if (isArabic) 12.dp else 0.dp,
-                        bottom = 8.dp
+                        bottom = 4.dp
                     )
                     .zIndex(8f)
             )
