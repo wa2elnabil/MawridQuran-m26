@@ -253,12 +253,12 @@ class UserPrefsStore(private val context: Context) {
             }
         }
 
-    /** Idle seconds before chrome auto-hides. Default 5. */
+    /** Idle seconds before chrome auto-hides. Default 2. */
     val chromeHideSeconds: Flow<Int> =
         data.map {
             when (val s = it[Keys.CHROME_HIDE_SECONDS]) {
                 2, 5, 10, 20, 30 -> s
-                else -> 5
+                else -> 2
             }
         }
 
