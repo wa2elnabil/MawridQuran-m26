@@ -65,7 +65,7 @@ internal fun ReaderFontSizeControl(
         // Tall side strip: large +/- and a real vertical drag track (not a
         // rotated Slider — those keep a tiny hit target after rotation).
         Surface(
-            modifier = modifier.width(56.dp),
+            modifier = modifier.width(48.dp),
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.96f),
             tonalElevation = 4.dp,
@@ -98,7 +98,7 @@ internal fun ReaderFontSizeControl(
                 val trackH = 240.dp
                 Box(
                     modifier = Modifier
-                        .width(48.dp)
+                        .width(32.dp)
                         .height(trackH)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
@@ -133,10 +133,10 @@ internal fun ReaderFontSizeControl(
                     Box(
                         Modifier
                             .offset(
-                                y = (trackH - 20.dp)
+                                y = (trackH - 16.dp)
                                     .coerceAtLeast(0.dp) * (1f - frac)
                             )
-                            .size(20.dp)
+                            .size(16.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary)
                     )
