@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -30,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -41,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.GoldSoft
 import com.mawrid.quran.ui.theme.MawridDimens
@@ -343,6 +348,42 @@ fun MawridHeroBanner(
                 Spacer(Modifier.height(10.dp))
                 OrnamentalDivider(muted = true)
             }
+        }
+    }
+}
+
+/**
+ * Artwork is deliberately mounted on a warm parchment panel. This keeps the
+ * opaque illustrations intentional and readable in both light and dark themes.
+ * It is used only in app chrome, never in the Mushaf reading surface.
+ */
+@Composable
+fun MawridArtworkPanel(
+    imageRes: Int,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    height: Dp = 156.dp
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(MawridRadius.banner),
+        color = Color(0xFFF3EBDD),
+        border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.34f)),
+        shadowElevation = 1.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
         }
     }
 }
