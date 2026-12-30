@@ -257,7 +257,7 @@ fun DownloadsScreen(
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                 )
             }
-            if (surahs.isNotEmpty() && downloadedCount == 0) {
+            if (surahs.isNotEmpty() && downloadedCount == 0 && partialCount == 0 && running.isEmpty()) {
                 item(key = "downloads_empty_artwork") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         MawridArtworkPanel(
