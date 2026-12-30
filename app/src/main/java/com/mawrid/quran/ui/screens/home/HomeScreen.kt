@@ -187,9 +187,9 @@ private fun HomeBottomBar(
     onSettings: () -> Unit
 ) {
     Surface(
-        color = Color(0xFF071B15),
-        contentColor = Color(0xFFF8F0DE),
-        shadowElevation = 10.dp
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 8.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 5.dp),
@@ -212,7 +212,7 @@ private fun HomeNavItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val tint = if (selected) Color(0xFFE0BD70) else Color(0xFF9EAAA1)
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier.fillMaxSize().clickable(onClick = onClick).padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -455,8 +455,8 @@ private fun DailyReadingProgressCard(progress: ReadingProgressSnapshot?) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF17382D)),
-        border = BorderStroke(1.dp, Color(0xFFB18A43).copy(alpha = 0.48f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -468,13 +468,13 @@ private fun DailyReadingProgressCard(progress: ReadingProgressSnapshot?) {
                 androidx.compose.material3.CircularProgressIndicator(
                     progress = { fraction },
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFFE0B65F),
-                    trackColor = Color(0xFF496557),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeWidth = 6.dp
                 )
                 Text(
                     if (progress == null) "—" else "${(fraction * 100).toInt()}%",
-                    color = Color(0xFFFFF4D8),
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -492,13 +492,13 @@ private fun DailyReadingProgressCard(progress: ReadingProgressSnapshot?) {
                 Text(
                     if (progress == null) tr("Loading progress…", "جارٍ تحميل التقدم…")
                     else "${num(visitedPages)} / ${num(goal)} ${tr("pages", "صفحات")}",
-                    color = Color(0xFFD8D2C2),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (streak > 0) {
                     Text(
                         tr("${streak}-day streak", "سلسلة ${num(streak)} يوم"),
-                        color = Color(0xFFD7BC80),
+                        color = MaterialTheme.colorScheme.secondary,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -613,8 +613,8 @@ private fun HomeActionCard(
     Card(
         modifier = modifier.height(104.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(19.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF17382D)),
-        border = BorderStroke(1.dp, Color(0xFF66806A).copy(alpha = 0.55f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.82f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -623,8 +623,8 @@ private fun HomeActionCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(11.dp),
-                color = Color(0xFF294D3D),
-                contentColor = Color(0xFFE4C783),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(36.dp)
             ) {
                 BoxIconContent(icon = icon)
@@ -634,13 +634,13 @@ private fun HomeActionCard(
                     title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFFFF5E2),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFC5CDBF),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }
