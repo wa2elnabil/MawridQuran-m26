@@ -28,6 +28,7 @@ import kotlin.math.min
 fun MushafPageFrame(
     palette: MushafOrnamentPalette,
     modifier: Modifier = Modifier,
+    contentInset: androidx.compose.ui.unit.Dp = 26.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -166,7 +167,7 @@ fun MushafPageFrame(
         // Preserve the existing text-safe inset while letting the new frame
         // occupy the full page instead of being nested inside a second frame.
         Box(
-            Modifier.fillMaxSize().padding(26.dp),
+            Modifier.fillMaxSize().padding(contentInset),
             content = content
         )
     }
