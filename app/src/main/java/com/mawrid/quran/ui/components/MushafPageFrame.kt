@@ -72,8 +72,10 @@ fun MushafPageFrame(
 
             val midTop = band * 0.52f
             val midBottom = h - midTop
-            val midLeft = band * 0.52f
-            val midRight = w - midLeft
+            // Keep side ornaments toward the outside of the band, clear of the text inset.
+            val sideOrnamentX = band * 0.80f
+            val midLeft = sideOrnamentX
+            val midRight = w - sideOrnamentX
             val step = 34.dp.toPx()
             val radius = 6.8f * d
             val horizontalCount = ((w - 2f * band) / step).toInt().coerceAtLeast(1)
