@@ -625,21 +625,29 @@ private fun GlyphPage(
                                 }
 
                                 val onTap: (Int) -> Unit = { offset ->
-                                    val words = line.words.filterNot {
-                                        it.isMarker
-                                    }
-
-                                    if (words.isNotEmpty()) {
-                                        val hit = ranges.indexOfFirst {
-                                            offset >= it.first &&
-                                                offset <= it.last + 1
+                                    // A touch can resolve to the inter-word space
+                                    // rather than a glyph character. Select the nearest
+                                    // real word; never fall back to the first word on
+                                    // the line, which can open an unrelated study entry.
+                                    val chosenIndex = line.words.indices
+                                        .filter { index ->
+                                            val word = line.words[index]
+                                            val range = ranges.getOrNull(index)
+                                            !word.isMarker &&
+                                                range != null &&
+                                                range.first < range.last + 1
+                                        }
+                                        .minByOrNull { index ->
+                                            val range = ranges[index]
+                                            when {
+                                                offset < range.first -> range.first - offset
+                                                offset > range.last -> offset - range.last
+                                                else -> 0
+                                            }
                                         }
 
-                                        val chosen = line.words
-                                            .getOrNull(hit)
-                                            ?.takeUnless { it.isMarker }
-                                            ?: words.first()
-
+                                    val chosen = chosenIndex?.let(line.words::get)
+                                    if (chosen != null) {
                                         onWordTap(
                                             chosen.surah,
                                             chosen.ayah,
