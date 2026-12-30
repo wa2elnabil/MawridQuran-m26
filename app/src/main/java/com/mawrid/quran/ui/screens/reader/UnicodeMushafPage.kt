@@ -48,7 +48,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicReference
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.MushafLine
