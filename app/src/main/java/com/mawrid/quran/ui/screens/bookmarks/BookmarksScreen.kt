@@ -185,7 +185,7 @@ fun BookmarksScreen(
                     ),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                MawridArtworkDivider(R.drawable.mawrid_divider_01, modifier = Modifier.padding(horizontal = 28.dp), height = 22.dp)
+                MawridArtworkDivider(R.drawable.mawrid_divider_01, modifier = Modifier.padding(horizontal = 28.dp), height = 42.dp)
                 MawridArtworkPanel(
                     imageRes = R.drawable.mawrid_empty_bookmarks,
                     contentDescription = tr("Bookmark collection illustration", "رسم توضيحي للعلامات المرجعية"),
