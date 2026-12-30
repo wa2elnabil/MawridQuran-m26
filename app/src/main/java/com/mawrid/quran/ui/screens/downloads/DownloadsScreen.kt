@@ -69,6 +69,8 @@ import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.FloralBackdrop
 import com.mawrid.quran.ui.components.MawridHeroBanner
+import com.mawrid.quran.ui.components.MawridArtworkPanel
+import com.mawrid.quran.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -110,6 +112,12 @@ fun DownloadsScreen(
 
     val infos by wm.getWorkInfosByTagFlow("dl_${reciter.id}").collectAsStateWithLifecycle(initialValue = emptyList())
     val running = infos.filter { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+    val downloadedCount = remember(surahs, tick, reciter.id) {
+        surahs.count {
+            AudioStorage.status(ctx, reciter, it.id, it.ayahCount) ==
+                AudioStorage.Status.DOWNLOADED
+        }
+    }
     LaunchedEffect(running.size) {
         while (true) { delay(1000); tick++ ; if (running.isEmpty()) break }
     }
@@ -157,6 +165,24 @@ fun DownloadsScreen(
                     ),
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                 )
+            }
+            if (surahs.isNotEmpty() && downloadedCount == 0) {
+                item(key = "downloads_empty_artwork") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        MawridArtworkPanel(
+                            imageRes = R.drawable.mawrid_empty_downloads,
+                            contentDescription = tr("Offline audio downloads illustration", "رسم توضيحي لتنزيلات الصوت"),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            height = 144.dp
+                        )
+                        Text(
+                            tr("No audio downloaded yet", "لم يتم تنزيل أي تلاوة بعد"),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                }
             }
             item {
                 ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {
