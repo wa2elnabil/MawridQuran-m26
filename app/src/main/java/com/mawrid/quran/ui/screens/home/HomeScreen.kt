@@ -1,121 +1,3 @@
-@Composable
-private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(244.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF123C30), Color(0xFF09251D))
-                )
-            )
-    ) {
-        MawridFloralOrnament(
-            modifier = Modifier.align(Alignment.TopStart).size(142.dp),
-            tint = Color(0xFFD7BC80),
-            alpha = 0.12f
-        )
-        MawridFloralOrnament(
-            modifier = Modifier.align(Alignment.BottomEnd).size(156.dp),
-            tint = Color(0xFFD7BC80),
-            alpha = 0.10f
-        )
-        IconButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
-        ) {
-            Icon(
-                Icons.Default.Settings,
-                contentDescription = tr("Settings", "الإعدادات"),
-                tint = Color(0xFFE8D5A6)
-            )
-        }
-        Column(
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(
-                "مَوْرِد",
-                color = Color(0xFFE5C783),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 3.sp
-            )
-            Text(
-                "Q U R A N",
-                color = Color(0xFFD7BC80),
-                style = MaterialTheme.typography.labelMedium,
-                letterSpacing = 4.sp
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                tr("Assalamu Alaikum", "السلام عليكم"),
-                color = Color(0xFFFFF8E9),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                tr("May Allah accept your good deeds.", "تقبّل الله صالح أعمالكم"),
-                color = Color(0xFFE2D9C4),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeBottomBar(
-    onSearch: () -> Unit,
-    onSurahs: () -> Unit,
-    onDownloads: () -> Unit,
-    onSettings: () -> Unit
-) {
-    Surface(
-        color = Color(0xFF071B15),
-        contentColor = Color(0xFFF8F0DE),
-        modifier = Modifier.navigationBarsPadding(),
-        shadowElevation = 10.dp
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HomeNavItem(Icons.Default.Home, tr("Home", "الرئيسية"), true) {}
-            HomeNavItem(Icons.Default.Search, tr("Search", "بحث"), false, onSearch)
-            HomeNavItem(Icons.Default.FormatListNumbered, tr("Surahs", "السور"), false, onSurahs)
-            HomeNavItem(Icons.Default.CloudDownload, tr("Downloads", "التنزيلات"), false, onDownloads)
-            HomeNavItem(Icons.Default.Settings, tr("Settings", "الإعدادات"), false, onSettings)
-        }
-    }
-}
-
-@Composable
-private fun HomeNavItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val tint = if (selected) Color(0xFFE0BD70) else Color(0xFF9EAAA1)
-    Column(
-        modifier = Modifier.weight(1f).fillMaxSize().clickable(onClick = onClick).padding(top = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(23.dp))
-        Text(
-            label,
-            color = tint,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1
-        )
-    }
-}
-
-
 package com.mawrid.quran.ui.screens.home
 
 import androidx.compose.foundation.background
@@ -208,6 +90,124 @@ import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 import kotlinx.coroutines.flow.collect
+
+@Composable
+private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(244.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF123C30), Color(0xFF09251D))
+                )
+            )
+    ) {
+        MawridFloralOrnament(
+            modifier = Modifier.align(Alignment.TopStart).size(142.dp),
+            tint = Color(0xFFD7BC80),
+            alpha = 0.12f
+        )
+        MawridFloralOrnament(
+            modifier = Modifier.align(Alignment.BottomEnd).size(156.dp),
+            tint = Color(0xFFD7BC80),
+            alpha = 0.10f
+        )
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+        ) {
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = tr("Settings", "الإعدادات"),
+                tint = Color(0xFFE8D5A6)
+            )
+        }
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                "مَوْرِد",
+                color = Color(0xFFE5C783),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 3.sp
+            )
+            Text(
+                "Q U R A N",
+                color = Color(0xFFD7BC80),
+                style = MaterialTheme.typography.labelMedium,
+                letterSpacing = 4.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                tr("Assalamu Alaikum", "السلام عليكم"),
+                color = Color(0xFFFFF8E9),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                tr("May Allah accept your good deeds.", "تقبّل الله صالح أعمالكم"),
+                color = Color(0xFFE2D9C4),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeBottomBar(
+    onSearch: () -> Unit,
+    onSurahs: () -> Unit,
+    onDownloads: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Surface(
+        color = Color(0xFF071B15),
+        contentColor = Color(0xFFF8F0DE),
+        modifier = Modifier.navigationBarsPadding(),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HomeNavItem(Modifier.weight(1f), Icons.Default.Home, tr("Home", "الرئيسية"), true) {}
+            HomeNavItem(Modifier.weight(1f), Icons.Default.Search, tr("Search", "بحث"), false, onSearch)
+            HomeNavItem(Modifier.weight(1f), Icons.Default.FormatListNumbered, tr("Surahs", "السور"), false, onSurahs)
+            HomeNavItem(Modifier.weight(1f), Icons.Default.CloudDownload, tr("Downloads", "التنزيلات"), false, onDownloads)
+            HomeNavItem(Modifier.weight(1f), Icons.Default.Settings, tr("Settings", "الإعدادات"), false, onSettings)
+        }
+    }
+}
+
+@Composable
+private fun HomeNavItem(
+    modifier: Modifier,
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val tint = if (selected) Color(0xFFE0BD70) else Color(0xFF9EAAA1)
+    Column(
+        modifier = modifier.fillMaxSize().clickable(onClick = onClick).padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(23.dp))
+        Text(
+            label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.media3.common.util.UnstableApi
