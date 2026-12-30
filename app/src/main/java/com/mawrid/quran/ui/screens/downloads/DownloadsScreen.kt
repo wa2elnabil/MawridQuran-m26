@@ -447,7 +447,9 @@ fun DownloadsScreen(
                 if (tick < 0) return@items
                 val st = surahStatuses[s.id] ?: AudioStorage.Status.NONE
                 val job = Job("s${s.id}", "s", listOf(s.id))
+                val jobHistory = infos.firstOrNull { it.tags.contains("job_${job.key}") }
                 val info = infos.firstOrNull { it.tags.contains("job_${job.key}") && it.isActiveDownload() }
+                val interrupted = info == null && (jobHistory?.state == WorkInfo.State.CANCELLED || jobHistory?.state == WorkInfo.State.FAILED)
                 val aggregateWork = running.firstOrNull { work ->
                     !work.tags.contains("job_${job.key}") &&
                         work.inputData.getIntArray(AudioDownloadWorker.KEY_SURAHS)?.contains(s.id) == true
@@ -464,6 +466,7 @@ fun DownloadsScreen(
                                     aggregateWork != null && aggregateWork.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0) == s.id ->
                                         "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
                                     inAggregate -> tr("Queued in download", "في قائمة التنزيل")
+                                    interrupted && st != AudioStorage.Status.DOWNLOADED -> tr("Interrupted · tap to resume", "توقف التنزيل · اضغط للاستئناف")
                                     st == AudioStorage.Status.DOWNLOADED -> tr("Downloaded — plays offline", "منزّلة — تعمل دون إنترنت")
                                     st == AudioStorage.Status.PARTIAL -> tr("Partial", "جزئية")
                                     else -> ""
@@ -526,8 +529,7 @@ private fun JobCard(
     val info = jobInfos.firstOrNull { it.isActiveDownload() }
     val previous = jobInfos.firstOrNull()
     val resumable = info == null && previous != null &&
-        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED) &&
-        job.surahs.any { statuses[it] != null && statuses[it] != AudioStorage.Status.NONE }
+        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED)
     val available = job.surahs.count { statuses[it] == AudioStorage.Status.DOWNLOADED }
     val partial = job.surahs.count { statuses[it] == AudioStorage.Status.PARTIAL }
     Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
