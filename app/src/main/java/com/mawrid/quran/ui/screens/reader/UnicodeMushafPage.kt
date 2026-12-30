@@ -48,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.mawrid.quran.data.entity.SurahEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import com.mawrid.quran.data.mushaf.MushafLayout
 import com.mawrid.quran.data.mushaf.OrnamentFonts
 import com.mawrid.quran.data.mushaf.MushafLine
@@ -264,6 +265,12 @@ private fun buildUnicodeLine(
  *
  * Individual lines are never horizontally scaled.
  */
+
+private object UnicodeMushafSizingCache {
+    @Volatile
+    var widestLineAtUnit: Float = 0f
+}
+
 @Composable
 internal fun UnicodeMushafPage(
     page: Int,
@@ -359,12 +366,16 @@ internal fun UnicodeMushafPage(
         // width fit. This keeps every page visually consistent while the exact
         // QPC V4 line/word assignments remain authoritative.
         val globalWidestLineAtUnit by produceState(
-            initialValue = 0f,
+            initialValue = UnicodeMushafSizingCache.widestLineAtUnit,
             key1 = layout,
             key2 = index,
             key3 = typeface
         ) {
-            value = withContext(Dispatchers.Default) {
+            val cachedMetric = UnicodeMushafSizingCache.widestLineAtUnit
+            if (cachedMetric > 0f && cachedMetric.isFinite()) {
+                value = cachedMetric
+            } else {
+                val measuredMetric = withContext(Dispatchers.Default) {
                 val paint = TextPaint(
                     android.graphics.Paint.ANTI_ALIAS_FLAG or
                         android.graphics.Paint.SUBPIXEL_TEXT_FLAG or
@@ -405,6 +416,9 @@ internal fun UnicodeMushafPage(
                     }
                 }
                 widest.coerceAtLeast(1f)
+                }
+                UnicodeMushafSizingCache.widestLineAtUnit = measuredMetric
+                value = measuredMetric
             }
         }
 
