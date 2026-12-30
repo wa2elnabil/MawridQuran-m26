@@ -9,14 +9,14 @@ import com.mawrid.quran.domain.model.AppTheme
 
 private val MadinahCreamScheme = lightColorScheme(
     primary = CreamPrimary, onPrimary = CreamOnPrimary,
-    primaryContainer = Color(0xFFDCE8DC), onPrimaryContainer = Color(0xFF183B30),
+    primaryContainer = Color(0xFFE8DCC8), onPrimaryContainer = Color(0xFF30251C),
     secondary = CreamSecondary, onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF0E5CB), onSecondaryContainer = Color(0xFF44341C),
-    tertiary = Color(0xFF7B8760), onTertiary = Color.White,
+    secondaryContainer = Color(0xFFE8DCC8), onSecondaryContainer = Color(0xFF493528),
+    tertiary = Color(0xFF77785B), onTertiary = Color.White,
     background = CreamBg, onBackground = CreamOnSurface,
     surface = CreamSurface, onSurface = CreamOnSurface,
     surfaceVariant = CreamSurfaceVariant, onSurfaceVariant = CreamOnSurfaceVariant,
-    outline = CreamOutline, outlineVariant = Color(0xFFD8D0C1),
+    outline = CreamOutline, outlineVariant = Color(0xFFD6C8B3),
     error = CreamError, onError = Color.White,
     surfaceTint = CreamPrimary
 )
