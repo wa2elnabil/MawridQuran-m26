@@ -575,13 +575,11 @@ private fun JobCard(
 ) {
     val jobInfos = infos.filter { it.tags.contains("job_${job.key}") }
     val info = jobInfos.firstOrNull { it.isActiveDownload() }
-    val previous = jobInfos.firstOrNull()
     val available = job.surahs.count { statuses[it] == AudioStorage.Status.DOWNLOADED }
     val partial = job.surahs.count { statuses[it] == AudioStorage.Status.PARTIAL }
     val complete = job.surahs.isNotEmpty() && available == job.surahs.size
-    val resumable = info == null && previous != null &&
-        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED) &&
-        (available > 0 || partial > 0) && !complete
+    // Resume is a file-state decision: WorkManager history may contain older cancelled runs.
+    val resumable = info == null && (available > 0 || partial > 0) && !complete
     Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
