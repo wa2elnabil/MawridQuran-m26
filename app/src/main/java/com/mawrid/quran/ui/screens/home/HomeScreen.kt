@@ -76,7 +76,6 @@ import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.MawridArtworkDivider
 import com.mawrid.quran.ui.components.OrnamentalDivider
 import com.mawrid.quran.ui.components.tr
-import com.mawrid.quran.ui.components.MawridFloralOrnament
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.theme.GoldAntique
@@ -126,16 +125,6 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.fillMaxSize().alpha(0.10f),
             contentScale = ContentScale.Crop
-        )
-        MawridFloralOrnament(
-            modifier = Modifier.align(Alignment.TopStart).size(142.dp),
-            tint = if (isMadinahCream) Color(0xFFC5A46A) else Color(0xFFD7BC80),
-            alpha = 0.12f
-        )
-        MawridFloralOrnament(
-            modifier = Modifier.align(Alignment.BottomEnd).size(156.dp),
-            tint = Color(0xFFD7BC80),
-            alpha = 0.10f
         )
         IconButton(
             onClick = onOpenSettings,
