@@ -169,14 +169,19 @@ fun DownloadsScreen(
         }
     }
     LaunchedEffect(running.isNotEmpty()) {
-        if (running.isNotEmpty()) while (true) {
-            delay(1200)
+        if (running.isEmpty()) {
+            // Refresh file-backed status and storage totals after the final job exits.
             tick++
-            if (running.isEmpty()) break
+        } else {
+            while (true) {
+                delay(1200)
+                tick++
+            }
         }
     }
 
     fun start(job: Job) {
+        if (deletingLibrary) return
         val req = OneTimeWorkRequestBuilder<AudioDownloadWorker>()
             .setInputData(AudioDownloadWorker.input(reciter.id, job.surahs))
             .addTag("dl_${reciter.id}").addTag("job_${job.key}")
@@ -185,6 +190,7 @@ fun DownloadsScreen(
         wm.enqueueUniqueWork("dl_${reciter.id}_${job.key}", ExistingWorkPolicy.KEEP, req)
     }
     fun pause(job: Job) {
+        if (deletingLibrary) return
         wm.cancelUniqueWork("dl_${reciter.id}_${job.key}")
     }
 
@@ -281,16 +287,17 @@ fun DownloadsScreen(
                 MawridArtworkDivider(R.drawable.mawrid_divider_03, height = 42.dp)
             }
             item {
-                ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {
+                ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { if (!deletingLibrary) menu = it }) {
                     OutlinedTextField(
                         value = if (ar) reciter.nameAr else reciter.nameEn, onValueChange = {}, readOnly = true,
                         label = { Text(tr("Reciter", "القارئ")) }, singleLine = true,
+                        enabled = !deletingLibrary,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menu) },
                         modifier = Modifier.menuAnchor().fillMaxWidth()
                     )
                     ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         Reciter.ALL.forEach { r ->
-                            DropdownMenuItem(text = { Text(if (ar) r.nameAr else r.nameEn) }, onClick = { scope.launch { prefsStore.setReciterId(r.id) }; menu = false })
+                            DropdownMenuItem(enabled = !deletingLibrary, text = { Text(if (ar) r.nameAr else r.nameEn) }, onClick = { scope.launch { prefsStore.setReciterId(r.id) }; menu = false })
                         }
                     }
                 }
@@ -346,6 +353,15 @@ fun DownloadsScreen(
                                         Text(title, style = MaterialTheme.typography.titleSmall)
                                         Text("${num(pct)}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     }
+                                    if (work.state == WorkInfo.State.ENQUEUED || work.state == WorkInfo.State.BLOCKED) {
+                                        Text(
+                                            if (work.state == WorkInfo.State.BLOCKED)
+                                                tr("Waiting for a prerequisite", "بانتظار اكتمال مهمة سابقة")
+                                            else tr("Queued · waiting to start", "في قائمة الانتظار · بانتظار البدء"),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
                                     LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Text(
@@ -378,7 +394,7 @@ fun DownloadsScreen(
                 )
             }
             item {
-                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, surahStatuses, ::start, ::pause)
+                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, surahStatuses, ::start, ::pause, enabled = !deletingLibrary)
             }
             item {
                 Text(
@@ -426,7 +442,8 @@ fun DownloadsScreen(
                     infos,
                     surahStatuses,
                     ::start,
-                    ::pause
+                    ::pause,
+                    enabled = !deletingLibrary
                 )
             }
             item {
@@ -479,7 +496,7 @@ fun DownloadsScreen(
                                     aggregateWork != null && aggregateWork.progress.getInt(AudioDownloadWorker.KEY_SURAH, 0) == s.id ->
                                         "${num(aggregateWork.progress.getInt(AudioDownloadWorker.KEY_CURRENT_PERCENT, 0))}% · ${tr("Downloading", "جارٍ التنزيل")}"
                                     inAggregate -> tr("Queued in download", "في قائمة التنزيل")
-                                    interrupted -> tr("Interrupted · tap to resume", "توقف التنزيل · اضغط للاستئناف")
+                                    interrupted && st == AudioStorage.Status.PARTIAL -> tr("Interrupted · partial files kept", "توقف التنزيل · الملفات الجزئية محفوظة")
                                     st == AudioStorage.Status.PARTIAL -> tr("Partial", "جزئية")
                                     else -> ""
                                 },
@@ -488,14 +505,14 @@ fun DownloadsScreen(
                             if (info != null) LinearProgressIndicator(progress = { info.progress.getInt(AudioDownloadWorker.KEY_PERCENT, 0) / 100f }, modifier = Modifier.fillMaxWidth())
                         }
                         when {
-                            info != null -> OutlinedButton(onClick = { pause(job) }) { Text(tr("Pause", "إيقاف")) }
+                            info != null -> OutlinedButton(onClick = { pause(job) }, enabled = !deletingLibrary) { Text(tr("Pause", "إيقاف")) }
                             inAggregate -> Text(tr("Queued", "بالانتظار"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                             st == AudioStorage.Status.DOWNLOADED -> {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
+                                IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }, enabled = !deletingLibrary) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
                             }
                             else -> {
-                                IconButton(onClick = { start(job) }) { Icon(Icons.Default.CloudDownload, contentDescription = tr("Download", "تنزيل")) }
+                                IconButton(onClick = { start(job) }, enabled = !deletingLibrary) { Icon(Icons.Default.CloudDownload, contentDescription = tr("Download", "تنزيل")) }
                                 if (st == AudioStorage.Status.PARTIAL) IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
                             }
                         }
@@ -535,15 +552,17 @@ private fun JobCard(
     infos: List<WorkInfo>,
     statuses: Map<Int, AudioStorage.Status>,
     onStart: (Job) -> Unit,
-    onPause: (Job) -> Unit
+    onPause: (Job) -> Unit,
+    enabled: Boolean
 ) {
     val jobInfos = infos.filter { it.tags.contains("job_${job.key}") }
     val info = jobInfos.firstOrNull { it.isActiveDownload() }
     val previous = jobInfos.firstOrNull()
-    val resumable = info == null && previous != null &&
-        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED)
     val available = job.surahs.count { statuses[it] == AudioStorage.Status.DOWNLOADED }
     val partial = job.surahs.count { statuses[it] == AudioStorage.Status.PARTIAL }
+    val resumable = info == null && previous != null &&
+        (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED) &&
+        (available > 0 || partial > 0)
     Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
@@ -559,7 +578,7 @@ private fun JobCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                OutlinedButton(onClick = { onPause(job) }) { Text(tr("Pause", "إيقاف مؤقت")) }
+                OutlinedButton(onClick = { onPause(job) }, enabled = enabled) { Text(tr("Pause", "إيقاف مؤقت")) }
             } else {
                 if (resumable) {
                     Text(
@@ -574,7 +593,7 @@ private fun JobCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(onClick = { onStart(job) }, enabled = job.surahs.isNotEmpty()) {
+                Button(onClick = { onStart(job) }, enabled = enabled && job.surahs.isNotEmpty()) {
                     Text(if (resumable) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
                 }
             }
