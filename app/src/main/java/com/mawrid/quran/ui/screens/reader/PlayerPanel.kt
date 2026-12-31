@@ -373,7 +373,7 @@ fun PlayerPanel(
                                 FilterChip(
                                     selected = repeat.mode == mode,
                                     enabled = !(repeat.scope == RepeatScope.WORD && mode == RepeatMode.EACH_AYAH),
-                                    onClick = { onRepeat(repeat.copy(mode = mode)) },
+                                    onClick = { onRepeat(repeat.copy(mode = mode, count = if (mode != RepeatMode.OFF && repeat.count < 2) 3 else repeat.count)) },
                                     label = { Text(label) }
                                 )
                             }
