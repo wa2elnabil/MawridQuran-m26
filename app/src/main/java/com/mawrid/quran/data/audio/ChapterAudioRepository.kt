@@ -205,14 +205,13 @@ class ChapterAudioRepository(private val context: Context) {
                 if (ayah.ayah != previous.ayah + 1 || ayah.fromMs < previous.fromMs) return false
             }
 
-            var previousWord = 0
             var previousStart = -1L
             for (word in ayah.words) {
-                if (word.word <= previousWord || word.startMs < previousStart) return false
+                // Chapter segments follow playback order; repeated phrases can revisit word numbers.
+                if (word.word < 1 || word.startMs < previousStart) return false
                 if (word.startMs < ayah.fromMs - 50L || word.endMs <= word.startMs ||
                     word.endMs > ayah.toMs + 200L
                 ) return false
-                previousWord = word.word
                 previousStart = word.startMs
             }
         }
@@ -268,25 +267,23 @@ class ChapterAudioRepository(private val context: Context) {
     }
 
     /**
-     * Segments are [wordPosition, startMs, endMs]; some payloads carry a leading extra field
-     * ([idx, wordPosition, startMs, endMs]). Anything non-monotonic or outside its ayah is rejected.
+     * Chapter segments are [wordPosition, startMs, endMs]. Word positions are 1-based but may
+     * repeat or move backwards when a reciter repeats a phrase. Four-value segments belong to
+     * the separate ayah-recitation timing format and must not be interpreted here.
      */
     private fun parseSegments(arr: JSONArray?, from: Long, to: Long): List<WordSeg> {
         if (arr == null) return emptyList()
         val out = ArrayList<WordSeg>(arr.length())
         for (i in 0 until arr.length()) {
             val s = arr.optJSONArray(i) ?: continue
-            val seg = when (s.length()) {
-                3 -> WordSeg(s.optInt(0), s.optLong(1), s.optLong(2))
-                4 -> WordSeg(s.optInt(1), s.optLong(2), s.optLong(3))
-                else -> continue
-            }
+            if (s.length() != 3) continue
+            val seg = WordSeg(s.optInt(0), s.optLong(1), s.optLong(2))
             if (seg.word < 1 || seg.endMs <= seg.startMs) continue
             out.add(seg)
         }
         if (out.isEmpty()) return out
         for (i in 1 until out.size) {
-            if (out[i].startMs < out[i - 1].startMs || out[i].word <= out[i - 1].word) return emptyList()
+            if (out[i].startMs < out[i - 1].startMs) return emptyList()
         }
         // Segment times are file-absolute in chapter payloads; if they look ayah-relative, shift them.
         val absolute = out.first().startMs >= from - 50L && out.last().endMs <= to + 200L
