@@ -21,12 +21,31 @@ object AudioStorage {
     fun timingFile(ctx: Context, reciterId: String, surah: Int) =
         File(ctx.filesDir, "timings/$reciterId/$surah.json")
 
+    fun chapterSourceFile(ctx: Context, reciterId: String, surah: Int) =
+        File(root(ctx), "$reciterId/chapter_$surah.mp3.source")
+
+    fun markChapterSource(ctx: Context, reciterId: String, surah: Int, audioUrl: String) {
+        val marker = chapterSourceFile(ctx, reciterId, surah)
+        marker.parentFile?.mkdirs()
+        marker.writeText(audioUrl)
+    }
+
     fun ayahFile(ctx: Context, reciterId: String, surah: Int, ayah: Int) =
         File(root(ctx), "$reciterId/$surah/$ayah.mp3")
 
-    fun localChapter(ctx: Context, reciterId: String, surah: Int): File? {
+    fun localChapter(
+        ctx: Context,
+        reciterId: String,
+        surah: Int,
+        expectedAudioUrl: String? = null
+    ): File? {
         val f = chapterFile(ctx, reciterId, surah)
-        return if (f.isFile && f.length() > 50_000L) f else null
+        if (!f.isFile || f.length() <= 50_000L) return null
+        if (expectedAudioUrl != null) {
+            val source = chapterSourceFile(ctx, reciterId, surah)
+            if (!source.isFile || source.readText() != expectedAudioUrl) return null
+        }
+        return f
     }
 
     fun localAyah(ctx: Context, reciterId: String, surah: Int, ayah: Int): File? {
@@ -50,10 +69,12 @@ object AudioStorage {
         surah: Int,
         expectedAyahCount: Int? = null
     ): Boolean {
-        if (localChapter(ctx, reciterId, surah) == null) return false
         val file = timingFile(ctx, reciterId, surah)
         if (!file.isFile || file.length() <= 10L) return false
-
+        val timingUrl = runCatching { JSONObject(file.readText()).optString("u") }.getOrNull()
+        if (timingUrl.isNullOrBlank() ||
+            localChapter(ctx, reciterId, surah, timingUrl) == null
+        ) return false
         return try {
             val root = JSONObject(file.readText())
             val audioUrl = root.optString("u")
@@ -76,7 +97,6 @@ object AudioStorage {
                 if (number != previousAyah + 1 || from < 0L || to <= from) return false
                 previousAyah = number
 
-                var previousWord = 0
                 var previousStart = -1L
                 for (j in 0 until words.length()) {
                     val word = words.getJSONArray(j)
@@ -84,10 +104,9 @@ object AudioStorage {
                     val index = word.optInt(0, -1)
                     val start = word.optLong(1, -1L)
                     val end = word.optLong(2, -1L)
-                    if (index <= previousWord || start < previousStart || start < from - 50L ||
+                    if (index < 1 || start < previousStart || start < from - 50L ||
                         end <= start || end > to + 200L
                     ) return false
-                    previousWord = index
                     previousStart = start
                 }
             }
@@ -134,6 +153,7 @@ object AudioStorage {
 
     fun delete(ctx: Context, reciterId: String, surah: Int) {
         chapterFile(ctx, reciterId, surah).delete()
+        chapterSourceFile(ctx, reciterId, surah).delete()
         chapterPart(ctx, reciterId, surah).delete()
         File(chapterFile(ctx, reciterId, surah).parentFile, "chapter_$surah.mp3.installing").delete()
         timingFile(ctx, reciterId, surah).delete()
