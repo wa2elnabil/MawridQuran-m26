@@ -399,7 +399,10 @@ fun AyahSheet(
     }
 
     if (showTafsirReader) {
-        Dialog(onDismissRequest = { showTafsirReader = false }) {
+        Dialog(
+            onDismissRequest = { showTafsirReader = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
             Surface(
                 modifier = Modifier.fillMaxSize().padding(12.dp),
                 shape = RoundedCornerShape(20.dp),
