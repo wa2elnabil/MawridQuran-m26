@@ -668,7 +668,8 @@ fun JumpSheet(
                         "${name(it.surah)} ${digits(it.surah, ar)}:" +
                             "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
                     },
-                    onPick
+                    onPick,
+                    modifier = Modifier.weight(1f)
                 )
 
                 2 -> NavList(
@@ -678,7 +679,8 @@ fun JumpSheet(
                         "${name(it.surah)} ${digits(it.surah, ar)}:" +
                             "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
                     },
-                    onPick
+                    onPick,
+                    modifier = Modifier.weight(1f)
                 )
 
                 3 -> NavList(
@@ -693,7 +695,8 @@ fun JumpSheet(
                         "${name(it.surah)} ${digits(it.surah, ar)}:" +
                             "${digits(it.ayah, ar)} · $lPage ${digits(it.page, ar)}"
                     },
-                    onPick
+                    onPick,
+                    modifier = Modifier.weight(1f)
                 )
 
                 4 -> Column(
@@ -772,9 +775,10 @@ private fun NavList(
     items: List<NavTarget>,
     title: (NavTarget) -> String,
     sub: (NavTarget) -> String,
-    onPick: (Int, Int) -> Unit
+    onPick: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(Modifier.heightIn(max = 520.dp)) {
+    LazyColumn(modifier.fillMaxWidth()) {
         items(items, key = { it.number }) { target ->
             NavRow(
                 num(target.number),
