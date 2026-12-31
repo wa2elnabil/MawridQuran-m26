@@ -404,7 +404,9 @@ fun AyahSheet(
         ModalBottomSheet(
             onDismissRequest = { showTafsirReader = false },
             sheetState = tafsirSheetState,
-            modifier = Modifier.fillMaxHeight()
+            modifier = Modifier.fillMaxHeight(0.85f),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
                 Column(
                     Modifier.fillMaxWidth()
@@ -621,7 +623,9 @@ fun JumpSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = jumpSheetState,
-        modifier = Modifier.fillMaxHeight()
+        modifier = Modifier.fillMaxHeight(0.85f),
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             Modifier.fillMaxSize()
