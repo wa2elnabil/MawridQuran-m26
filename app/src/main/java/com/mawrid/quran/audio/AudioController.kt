@@ -465,7 +465,8 @@ class AudioController(
                 val localFile = AudioStorage.localChapter(
                     context,
                     reciter.id,
-                    wordRequest.surah
+                    wordRequest.surah,
+                    chapterTiming.audioUrl
                 )
 
                 val uri = if (localFile != null) {
@@ -823,7 +824,8 @@ class AudioController(
         val localFile = AudioStorage.localChapter(
             context,
             reciter.id,
-            request.surah
+            request.surah,
+            chapterTiming.audioUrl
         )
 
         val uri = if (localFile != null) {
