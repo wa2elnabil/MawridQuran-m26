@@ -117,7 +117,11 @@ fun AyahSheet(
     var tafsirFontSize by remember { mutableStateOf(21f) }
     val tafsirSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background,
+        tonalElevation = 0.dp
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
