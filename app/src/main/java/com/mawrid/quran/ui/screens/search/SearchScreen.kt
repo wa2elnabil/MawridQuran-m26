@@ -225,18 +225,12 @@ fun SearchScreen(
                     val a = hit.indexed.ayah
                     val hl = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                     val text = remember(hit, hl) {
-                        buildAnnotatedString {
-                            val w = hit.indexed.words
-                            var pos = 0
-                            for (t in w.tokenRanges.indices) {
-                                val r = w.tokenRanges[t]
-                                append(hit.indexed.text.substring(pos, r.first))
-                                val tok = hit.indexed.text.substring(r.first, r.last + 1)
-                                if (t in hit.matchedTokens) withStyle(SpanStyle(background = hl)) { append(tok) } else append(tok)
-                                pos = r.last + 1
-                            }
-                            append(hit.indexed.text.substring(pos))
-                        }
+                        buildSearchResultText(
+                            text = hit.indexed.text,
+                            tokenRanges = hit.indexed.words.tokenRanges,
+                            matchedTokens = hit.matchedTokens,
+                            highlight = hl
+                        )
                     }
                     Card(onClick = { onOpen(a.surahId, a.ayahNumber) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
@@ -251,12 +245,63 @@ fun SearchScreen(
                         }
                     }
                 }
-                if (res != null && res.hits.isEmpty() && surahMatches.isEmpty() && direct == null) item {
+                if (direct != null && directTarget == null) item {
+                    Text(
+                        tr("Invalid surah or ayah reference.", "رقم السورة أو الآية غير صحيح."),
+                        Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (res != null && res.hits.isEmpty() && surahMatches.isEmpty() && direct == null) item {
                     Text(tr("No matches.", "لا توجد نتائج."), Modifier.padding(16.dp))
                 }
             }
         }
     }
+}
+
+/**
+ * Highlights matched QPC words in the official Unicode text. A small number of
+ * QPC indices have empty display ranges where the official text combines words.
+ * For those matches, highlight the nearest visible word.
+ */
+private fun buildSearchResultText(
+    text: String,
+    tokenRanges: List<IntRange>,
+    matchedTokens: Set<Int>,
+    highlight: Color
+) = buildAnnotatedString {
+    val visibleRanges = tokenRanges.mapIndexedNotNull { index, range ->
+        if (!range.isEmpty() && range.first >= 0 && range.last < text.length) index to range
+        else null
+    }
+    val matchedRanges = matchedTokens.mapNotNull { tokenIndex ->
+        val range = tokenRanges.getOrNull(tokenIndex) ?: return@mapNotNull null
+        if (!range.isEmpty() && range.first >= 0 && range.last < text.length) {
+            range
+        } else {
+            visibleRanges.minByOrNull { (index, _) -> kotlin.math.abs(index - tokenIndex) }?.second
+        }
+    }.sortedBy { it.first }
+
+    var position = 0
+    var index = 0
+    while (index < matchedRanges.size) {
+        val start = matchedRanges[index].first
+        var end = matchedRanges[index].last + 1
+        index++
+        while (index < matchedRanges.size && matchedRanges[index].first < end) {
+            end = maxOf(end, matchedRanges[index].last + 1)
+            index++
+        }
+        if (start > position) append(text.substring(position, start))
+        if (end > position) {
+            withStyle(SpanStyle(background = highlight)) {
+                append(text.substring(maxOf(position, start), end))
+            }
+            position = end
+        }
+    }
+    if (position < text.length) append(text.substring(position))
 }
 
 @Composable
