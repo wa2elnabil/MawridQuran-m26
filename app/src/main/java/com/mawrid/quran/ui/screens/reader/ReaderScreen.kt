@@ -32,6 +32,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.audio.PlayRequest
+import com.mawrid.quran.audio.PlaybackAyah
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.mushaf.MadinahPack
 import com.mawrid.quran.data.mushaf.MushafLayout
@@ -43,6 +44,7 @@ import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.domain.model.RepeatSettings
+import com.mawrid.quran.domain.model.RepeatMode
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.digits
@@ -215,9 +217,10 @@ fun ReaderScreen(
 
     LaunchedEffect(showPlayer) {
         repeat = RepeatSettings(
-            prefsStore.repeatScope.first(),
-            prefsStore.repeatCount.first(),
-            prefsStore.repeatPauseMs.first()
+            scope = prefsStore.repeatScope.first(),
+            mode = prefsStore.repeatMode.first(),
+            count = prefsStore.repeatCount.first(),
+            pauseMs = prefsStore.repeatPauseMs.first()
         )
 
         if (showPlayer) {
@@ -267,7 +270,8 @@ fun ReaderScreen(
     fun startPlayback(
         surah: Int,
         ayah: Int,
-        settings: RepeatSettings = repeat
+        settings: RepeatSettings = repeat,
+        reciterOverride: String = reciterId
     ) {
         val selectedSurah = surahs[surah] ?: return
 
@@ -275,15 +279,23 @@ fun ReaderScreen(
             prefsStore.setPlayerVisible(true)
         }
 
+        val juzPlaylist = if (settings.scope == RepeatScope.JUZ) {
+            val juz = index?.get(surah, ayah)?.ayah?.juz ?: 1
+            index?.all.orEmpty().filter { it.ayah.juz == juz }.map { item ->
+                val a = item.ayah
+                PlaybackAyah(a.surahId, a.ayahNumber, surahTitle(a.surahId),
+                    surahs[a.surahId]?.ayahCount ?: 1)
+            }
+        } else emptyList()
+        val first = juzPlaylist.firstOrNull()
+        val requestSurah = first?.surah ?: surah
+        val requestAyah = first?.ayah ?: ayah
+        val requestSurahEntity = surahs[requestSurah] ?: selectedSurah
         audioController.play(
             PlayRequest(
-                surah = surah,
-                surahTitle = surahTitle(surah),
-                ayahCount = selectedSurah.ayahCount,
-                reciterId = reciterId,
-                tappedAyah = ayah,
-                repeat = settings,
-                speed = speed
+                surah = requestSurah, surahTitle = first?.surahTitle ?: surahTitle(requestSurah),
+                ayahCount = requestSurahEntity.ayahCount, reciterId = reciterOverride,
+                tappedAyah = requestAyah, repeat = settings, speed = speed, playlist = juzPlaylist
             )
         )
     }
@@ -675,17 +687,7 @@ fun ReaderScreen(
                         if (playback.isPlaying) {
                             val selectedSurah = surahs[playback.surahId]
                             if (selectedSurah != null) {
-                                audioController.play(
-                                    PlayRequest(
-                                        surah = playback.surahId,
-                                        surahTitle = surahTitle(playback.surahId),
-                                        ayahCount = selectedSurah.ayahCount,
-                                        reciterId = id,
-                                        tappedAyah = playback.ayahNumber,
-                                        repeat = repeat,
-                                        speed = speed
-                                    )
-                                )
+                                startPlayback(playback.surahId, playback.ayahNumber, repeat, id)
                             }
                         } else {
                             audioController.stop()
@@ -696,14 +698,41 @@ fun ReaderScreen(
                     scope.launch { prefsStore.setPlaybackSpeed(value) }
                     audioController.setSpeed(value)
                 },
+                onPlaybackScope = { selectedScope ->
+                    val currentSurah = if (playback.hasSession) playback.surahId else anchorSurah
+                    val currentAyah = if (playback.hasSession) playback.ayahNumber else anchorAyah
+                    val count = surahs[currentSurah]?.ayahCount ?: 1
+                    val updated = if (selectedScope == RepeatScope.RANGE) {
+                        val from = currentAyah.coerceIn(1, count)
+                        repeat.copy(scope = selectedScope, rangeStart = from, rangeEnd = minOf(count, from + 4))
+                    } else repeat.copy(scope = selectedScope)
+                    repeat = updated
+                    scope.launch { prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs) }
+                    if (selectedScope == RepeatScope.WORD) {
+                        if (playback.activeWord >= 0) {
+                            val s = surahs[currentSurah]
+                            if (s != null) audioController.playWord(
+                                PlayRequest(currentSurah, surahTitle(currentSurah), s.ayahCount,
+                                    reciterId, currentAyah, updated, speed),
+                                playback.activeWord + 1
+                            )
+                        }
+                    } else startPlayback(currentSurah, currentAyah, updated)
+                },
                 onRepeat = { settings ->
                     repeat = settings
-                    scope.launch {
-                        prefsStore.setRepeat(
-                            settings.scope,
-                            settings.count,
-                            settings.pauseMs
-                        )
+                    scope.launch { prefsStore.setPlaybackOptions(settings.scope, settings.mode, settings.count, settings.pauseMs) }
+                    if (playback.hasSession) {
+                        if (settings.scope == RepeatScope.WORD && playback.activeWord >= 0) {
+                            val s = surahs[playback.surahId]
+                            if (s != null) audioController.playWord(
+                                PlayRequest(playback.surahId, surahTitle(playback.surahId),
+                                    s.ayahCount, reciterId, playback.ayahNumber, settings, speed),
+                                playback.activeWord + 1
+                            )
+                        } else if (settings.scope != RepeatScope.WORD) {
+                            startPlayback(playback.surahId, playback.ayahNumber, settings)
+                        }
                     }
                 },
                 onFollow = { value ->
