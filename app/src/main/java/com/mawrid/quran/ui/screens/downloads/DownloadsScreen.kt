@@ -201,6 +201,22 @@ fun DownloadsScreen(
         )
     }
 
+    fun surahsForWork(work: WorkInfo): Set<Int> {
+        val key = work.tags.firstOrNull { it.startsWith("job_") }?.removePrefix("job_") ?: return emptySet()
+        return when {
+            key == "all" -> surahs.map { it.id }.toSet()
+            key.startsWith("juz") -> juzSurahs[key.removePrefix("juz").toIntOrNull() ?: 0].orEmpty().toSet()
+            key.startsWith("s") -> key.removePrefix("s").toIntOrNull()?.let(::setOf).orEmpty()
+            else -> emptySet()
+        }
+    }
+
+    fun hasConflictingWork(job: Job): Boolean =
+        running.any { work ->
+            val key = work.tags.firstOrNull { it.startsWith("job_") }?.removePrefix("job_")
+            key != job.key && surahsForWork(work).any { it in job.surahs }
+        }
+
     if (confirmDeleteAll) {
         AlertDialog(
             onDismissRequest = { confirmDeleteAll = false },
@@ -394,7 +410,7 @@ fun DownloadsScreen(
                 )
             }
             item {
-                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, surahStatuses, ::start, ::pause, enabled = !deletingLibrary)
+                JobCard(tr("Whole Quran", "القرآن كاملًا"), jobs[0], infos, surahStatuses, ::start, ::pause, enabled = !deletingLibrary, canStart = !hasConflictingWork(jobs[0]))
             }
             item {
                 Text(
@@ -443,7 +459,8 @@ fun DownloadsScreen(
                     surahStatuses,
                     ::start,
                     ::pause,
-                    enabled = !deletingLibrary
+                    enabled = !deletingLibrary,
+                    canStart = !hasConflictingWork(jobs[1])
                 )
             }
             item {
@@ -553,16 +570,18 @@ private fun JobCard(
     statuses: Map<Int, AudioStorage.Status>,
     onStart: (Job) -> Unit,
     onPause: (Job) -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
+    canStart: Boolean
 ) {
     val jobInfos = infos.filter { it.tags.contains("job_${job.key}") }
     val info = jobInfos.firstOrNull { it.isActiveDownload() }
     val previous = jobInfos.firstOrNull()
     val available = job.surahs.count { statuses[it] == AudioStorage.Status.DOWNLOADED }
     val partial = job.surahs.count { statuses[it] == AudioStorage.Status.PARTIAL }
+    val complete = job.surahs.isNotEmpty() && available == job.surahs.size
     val resumable = info == null && previous != null &&
         (previous.state == WorkInfo.State.CANCELLED || previous.state == WorkInfo.State.FAILED) &&
-        (available > 0 || partial > 0)
+        (available > 0 || partial > 0) && !complete
     Card(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("$title · ${job.surahs.size} ${tr("surahs", "سورة")}", style = MaterialTheme.typography.titleMedium)
@@ -593,8 +612,24 @@ private fun JobCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(onClick = { onStart(job) }, enabled = enabled && job.surahs.isNotEmpty()) {
-                    Text(if (resumable) tr("Resume", "استئناف") else tr("Download", "تنزيل"))
+                if (!canStart && info == null) {
+                    Text(
+                        tr("Another download already includes one or more of these surahs.", "هناك تنزيل آخر يتضمن سورة واحدة أو أكثر من هذه السور."),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                Button(
+                    onClick = { onStart(job) },
+                    enabled = enabled && canStart && !complete && job.surahs.isNotEmpty()
+                ) {
+                    Text(
+                        when {
+                            complete -> tr("Downloaded", "مكتمل")
+                            resumable -> tr("Resume", "استئناف")
+                            else -> tr("Download", "تنزيل")
+                        }
+                    )
                 }
             }
         }
