@@ -25,6 +25,7 @@ import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.domain.model.RepeatSettings
 import com.mawrid.quran.domain.model.RepeatScope
+import com.mawrid.quran.domain.model.RepeatMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +77,7 @@ class AudioController(
     private var timing: ChapterTiming? = null
     private var chapterMode = false
     private var clipStart = 0L
-    private var playlistAyahs: List<Int> = emptyList()
+    private var playlistAyahs: List<PlaybackAyah> = emptyList()
 
     private var loadJob: Job? = null
     private var pauseJob: Job? = null
@@ -133,33 +134,26 @@ class AudioController(
             if (req == null) return
 
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
-                // Gapless repeat of the same clip.
-                if (!repeatCounter.isInfinite) {
+                val currentRequest = req ?: return
+                if (!repeatCounter.isInfinite && repeatCounter.shouldRepeat) {
                     repeatCounter.consumeFiniteRepeat()
-
-                    if (repeatCounter.remaining <= 1) {
-                        controller?.repeatMode = Player.REPEAT_MODE_OFF
-                    }
-
-                    _state.value = _state.value.copy(
-                        repeatRemaining = repeatCounter.remaining.coerceAtLeast(0)
-                    )
+                    if (repeatCounter.remaining <= 1) controller?.repeatMode = Player.REPEAT_MODE_OFF
+                    _state.value = _state.value.copy(repeatRemaining = repeatCounter.remaining.coerceAtLeast(0))
                 }
-
-                resetToRangeStart()
+                if (currentRequest.repeat.mode == RepeatMode.CURRENT_SCOPE) resetToRangeStart()
+                else if (!chapterMode) publishPlaylistLocation(mediaItem)
                 return
             }
-
             if (!chapterMode) {
-                val id = mediaItem?.mediaId ?: return
-                val ayah = id.substringAfter(':', "").toIntOrNull() ?: return
-
-                _state.value = _state.value.copy(
-                    ayahNumber = ayah,
-                    activeWord = -1
-                )
-
-                publishNowPlaying()
+                val currentRequest = req ?: return
+                if (currentRequest.repeat.mode == RepeatMode.EACH_AYAH &&
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+                ) {
+                    repeatCounter = RepeatCounter.forPlays(currentRequest.repeat.count)
+                    controller?.repeatMode = if (repeatCounter.shouldRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                    _state.value = _state.value.copy(repeatRemaining = repeatCounter.remaining)
+                }
+                publishPlaylistLocation(mediaItem)
             }
         }
 
@@ -388,7 +382,7 @@ class AudioController(
         }
 
         val wordRequest = request.copy(
-            repeat = RepeatSettings(RepeatScope.AYAH, 1, 0)
+            repeat = request.repeat.copy(scope = RepeatScope.WORD)
         ).resolved()
         val generation = requestGeneration.next()
 
@@ -402,7 +396,7 @@ class AudioController(
         chapterMode = false
         clipStart = 0L
         playlistAyahs = emptyList()
-        repeatCounter = RepeatCounter.single()
+        repeatCounter = RepeatCounter.forPlays(wordRequest.plays)
         PlaybackBridge.onSkip = { delta ->
             skipAyah(delta)
         }
@@ -418,8 +412,8 @@ class AudioController(
             activeWord = wordNumber - 1,
             rangeStartAyah = wordRequest.tappedAyah,
             rangeEndAyah = wordRequest.tappedAyah,
-            repeatCount = 1,
-            repeatRemaining = 1,
+            repeatCount = wordRequest.plays,
+            repeatRemaining = repeatCounter.remaining,
             reciterId = wordRequest.reciterId,
             speed = wordRequest.speed,
             wordSync = false,
@@ -503,7 +497,7 @@ class AudioController(
                 chapterMode = true
                 clipStart = segment.startMs
 
-                connectedController.repeatMode = Player.REPEAT_MODE_OFF
+                connectedController.repeatMode = if (wordRequest.repeat.mode == RepeatMode.CURRENT_SCOPE && repeatCounter.shouldRepeat && wordRequest.repeat.pauseMs <= 0) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
                 connectedController.setMediaItem(item)
                 connectedController.setPlaybackSpeed(activeRequest.speed)
                 connectedController.prepare()
@@ -617,10 +611,11 @@ class AudioController(
             try {
                 val reciter = Reciter.byId(resolvedRequest.reciterId)
 
-                val chapterTiming = chapters.timing(
-                    reciter,
-                    resolvedRequest.surah
-                )?.takeIf { it.coversAyahCount(resolvedRequest.ayahCount) }
+                val chapterTiming = if (
+                    resolvedRequest.repeat.scope == RepeatScope.JUZ ||
+                    resolvedRequest.repeat.mode == RepeatMode.EACH_AYAH
+                ) null else chapters.timing(reciter, resolvedRequest.surah)
+                    ?.takeIf { it.coversAyahCount(resolvedRequest.ayahCount) }
 
                 // A newer play request may have superseded this one.
                 if (!isActive || !requestGeneration.isCurrent(generation)) return@launch
@@ -773,30 +768,17 @@ class AudioController(
 
         if (delta == 0) return
 
-        val nextAyah = (
-            _state.value.ayahNumber + delta
-        ).coerceIn(1, currentRequest.ayahCount)
-
-        val nextRepeat = if (currentRequest.repeat.scope == RepeatScope.AYAH) {
-            currentRequest.repeat.copy(scope = RepeatScope.AYAH)
-        } else {
-            currentRequest.repeat.copy(scope = RepeatScope.OFF)
+        if (!chapterMode && playlistAyahs.isNotEmpty()) {
+            val mediaController = controller ?: return
+            val nextIndex = (mediaController.currentMediaItemIndex + delta).coerceIn(0, playlistAyahs.lastIndex)
+            mediaController.seekTo(nextIndex, 0L)
+            val target = playlistAyahs[nextIndex]
+            _state.value = _state.value.copy(surahId = target.surah, ayahNumber = target.ayah, activeWord = -1)
+            publishNowPlaying()
+            return
         }
-
-        val nextEnd = if (nextRepeat.scope == RepeatScope.AYAH) {
-            nextAyah
-        } else {
-            currentRequest.ayahCount
-        }
-
-        play(
-            currentRequest.copy(
-                tappedAyah = nextAyah,
-                startAyah = nextAyah,
-                endAyah = nextEnd,
-                repeat = nextRepeat
-            )
-        )
+        val nextAyah = (_state.value.ayahNumber + delta).coerceIn(1, currentRequest.ayahCount)
+        play(currentRequest.copy(tappedAyah = nextAyah, repeat = currentRequest.repeat.copy(scope = RepeatScope.AYAH)))
     }
 
     // ---- chapter mode --------------------------------------------------------------------------
@@ -855,7 +837,8 @@ class AudioController(
         }
 
         val gaplessRepeat =
-            repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
+            request.repeat.mode == RepeatMode.CURRENT_SCOPE &&
+                repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
 
         mediaController.repeatMode = if (gaplessRepeat) {
             Player.REPEAT_MODE_ONE
@@ -925,56 +908,33 @@ class AudioController(
         request: PlayRequest,
         reciter: Reciter
     ) {
-        playlistAyahs = (request.startAyah..request.endAyah).toList()
-
-        val items = playlistAyahs.map { ayah ->
-            val localFile = AudioStorage.localAyah(
-                context,
-                reciter.id,
-                request.surah,
-                ayah
-            )
-
-            val uri = if (localFile != null) {
-                Uri.fromFile(localFile)
-            } else {
-                Uri.parse(reciter.audioUrl(request.surah, ayah))
+        playlistAyahs = request.playlist.ifEmpty {
+            (request.startAyah..request.endAyah).map {
+                PlaybackAyah(request.surah, it, request.surahTitle, request.ayahCount)
             }
-
-            MediaItem.Builder()
-                .setUri(uri)
-                .setMediaId("${request.surah}:$ayah")
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(request.surahTitle)
-                        .setArtist(reciter.nameEn)
-                        .build()
-                )
-                .build()
         }
-
-        val singleItem = items.size == 1
-
-        val gaplessRepeat =
-            singleItem &&
-                repeatCounter.shouldRepeat &&
-                request.repeat.pauseMs <= 0
-
-        mediaController.repeatMode = if (gaplessRepeat) {
-            Player.REPEAT_MODE_ONE
-        } else {
-            Player.REPEAT_MODE_OFF
+        val items = playlistAyahs.map { target ->
+            val file = AudioStorage.localAyah(context, reciter.id, target.surah, target.ayah)
+            val uri = if (file != null) Uri.fromFile(file) else Uri.parse(reciter.audioUrl(target.surah, target.ayah))
+            MediaItem.Builder().setUri(uri).setMediaId("${target.surah}:${target.ayah}")
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(target.surahTitle)
+                    .setArtist(reciter.nameEn).build()).build()
         }
+        val eachAyahRepeat = request.repeat.mode == RepeatMode.EACH_AYAH && repeatCounter.shouldRepeat
+        val currentScopeRepeat = request.repeat.mode == RepeatMode.CURRENT_SCOPE &&
+            items.size == 1 && repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
+        mediaController.repeatMode = if (eachAyahRepeat || currentScopeRepeat) Player.REPEAT_MODE_ONE
+            else Player.REPEAT_MODE_OFF
 
         mediaController.setMediaItems(items, 0, 0L)
         mediaController.setPlaybackSpeed(request.speed)
         mediaController.prepare()
         mediaController.play()
 
+        val first = playlistAyahs.first()
         _state.value = _state.value.copy(
-            ayahNumber = request.startAyah,
-            wordSync = false,
-            gapless = false
+            surahId = first.surah, ayahNumber = first.ayah,
+            wordSync = false, gapless = false
         )
 
         publishNowPlaying()
@@ -985,8 +945,10 @@ class AudioController(
     private fun resetToRangeStart() {
         val currentRequest = req ?: return
 
+        val first = playlistAyahs.firstOrNull()
         _state.value = _state.value.copy(
-            ayahNumber = currentRequest.startAyah,
+            surahId = first?.surah ?: currentRequest.surah,
+            ayahNumber = first?.ayah ?: currentRequest.startAyah,
             activeWord = -1
         )
 
@@ -997,7 +959,7 @@ class AudioController(
         val currentRequest = req ?: return
         val mediaController = controller ?: return
 
-        if (repeatCounter.shouldRepeat) {
+        if (currentRequest.repeat.mode == RepeatMode.CURRENT_SCOPE && repeatCounter.shouldRepeat) {
             val generation = requestGeneration.current()
             if (!repeatCounter.isInfinite) {
                 repeatCounter.consumeFiniteRepeat()
@@ -1041,6 +1003,14 @@ class AudioController(
         }
     }
 
+    private fun publishPlaylistLocation(mediaItem: MediaItem?) {
+        val parts = mediaItem?.mediaId?.split(":") ?: return
+        val surah = parts.getOrNull(0)?.toIntOrNull() ?: return
+        val ayah = parts.getOrNull(1)?.toIntOrNull() ?: return
+        _state.value = _state.value.copy(surahId = surah, ayahNumber = ayah, activeWord = -1)
+        publishNowPlaying()
+    }
+
     private fun publishNowPlaying() {
         val currentRequest = req ?: return
         val reciter = Reciter.byId(currentRequest.reciterId)
@@ -1048,7 +1018,8 @@ class AudioController(
 
         PlaybackBridge.update(
             PlaybackBridge.NowPlaying(
-                title = currentRequest.surahTitle,
+                title = playlistAyahs.firstOrNull { it.surah == _state.value.surahId }?.surahTitle
+                    ?: currentRequest.surahTitle,
                 subtitle = "Ayah $ayah · ${reciter.nameEn}"
             )
         )
