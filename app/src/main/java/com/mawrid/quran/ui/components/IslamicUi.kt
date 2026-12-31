@@ -446,7 +446,7 @@ fun MawridTopRule(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(18.dp),
+            .height(32.dp),
         contentAlignment = Alignment.Center
     ) {
         HorizontalDivider(
