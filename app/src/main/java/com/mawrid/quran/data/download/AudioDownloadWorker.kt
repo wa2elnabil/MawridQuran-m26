@@ -79,12 +79,13 @@ class AudioDownloadWorker(
                     AudioStorage.localChapter(
                         applicationContext,
                         reciter.id,
-                        surah
+                        surah,
+                        timing.audioUrl
                     ) != null
                 ) {
                     true
                 } else {
-                    downloadFile(
+                    val downloaded = downloadFile(
                         timing.audioUrl,
                         AudioStorage.chapterFile(
                             applicationContext,
@@ -99,6 +100,15 @@ class AudioDownloadWorker(
                     ) { fraction ->
                         report(i, surahs.size, fraction, surah)
                     }
+                    if (downloaded) {
+                        AudioStorage.markChapterSource(
+                            applicationContext,
+                            reciter.id,
+                            surah,
+                            timing.audioUrl
+                        )
+                    }
+                    downloaded
                 }
             } else {
                 downloadAyahs(
