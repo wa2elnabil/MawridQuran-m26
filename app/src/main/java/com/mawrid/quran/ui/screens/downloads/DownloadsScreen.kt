@@ -498,7 +498,6 @@ fun DownloadsScreen(
                 item { Text(tr("No surahs match this search or filter.", "لا توجد سور تطابق البحث أو التصفية."), modifier = Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             items(visibleSurahs, key = { it.id }) { s ->
-                if (tick < 0) return@items
                 val st = surahStatuses[s.id] ?: AudioStorage.Status.NONE
                 val job = Job("s${s.id}", "s", listOf(s.id))
                 val jobHistory = infos.firstOrNull { it.tags.contains("job_${job.key}") }
@@ -543,7 +542,7 @@ fun DownloadsScreen(
                             }
                             else -> {
                                 IconButton(onClick = { start(job) }, enabled = !deletingLibrary) { Icon(Icons.Default.CloudDownload, contentDescription = tr("Download", "تنزيل")) }
-                                if (st == AudioStorage.Status.PARTIAL) IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
+                                if (st == AudioStorage.Status.PARTIAL) IconButton(onClick = { AudioStorage.delete(ctx, reciter.id, s.id); tick++ }, enabled = !deletingLibrary) { Icon(Icons.Default.Delete, contentDescription = tr("Delete", "حذف")) }
                             }
                         }
                     }
