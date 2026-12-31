@@ -14,6 +14,7 @@ import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.domain.model.RepeatScope
+import com.mawrid.quran.domain.model.RepeatMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -62,6 +63,7 @@ class UserPrefsStore(private val context: Context) {
         /** Auto-hide idle delay in seconds: 2 | 5 | 10 | 20 | 30 */
         val CHROME_HIDE_SECONDS = intPreferencesKey("chrome_hide_seconds")
         val REPEAT_SCOPE = stringPreferencesKey("repeat_scope")
+        val REPEAT_MODE = stringPreferencesKey("repeat_mode")
         val REPEAT_COUNT = intPreferencesKey("repeat_count")
         val REPEAT_PAUSE_MS = intPreferencesKey("repeat_pause_ms")
 
@@ -264,9 +266,16 @@ class UserPrefsStore(private val context: Context) {
 
     val repeatScope: Flow<RepeatScope> =
         data.map {
-            runCatching {
-                RepeatScope.valueOf(it[Keys.REPEAT_SCOPE] ?: "OFF")
-            }.getOrDefault(RepeatScope.OFF)
+            runCatching { RepeatScope.valueOf(it[Keys.REPEAT_SCOPE] ?: "AYAH") }
+                .getOrDefault(RepeatScope.AYAH).let {
+                    if (it == RepeatScope.OFF) RepeatScope.AYAH else it
+                }
+        }
+
+    val repeatMode: Flow<RepeatMode> =
+        data.map {
+            runCatching { RepeatMode.valueOf(it[Keys.REPEAT_MODE] ?: "OFF") }
+                .getOrDefault(RepeatMode.OFF)
         }
 
     val repeatCount: Flow<Int> =
@@ -476,17 +485,18 @@ class UserPrefsStore(private val context: Context) {
         }
     }
 
-    suspend fun setRepeat(
-        scope: RepeatScope,
-        count: Int,
-        pauseMs: Int
-    ) {
+    suspend fun setPlaybackOptions(scope: RepeatScope, mode: RepeatMode, count: Int, pauseMs: Int) {
         context.dataStore.edit {
             it[Keys.REPEAT_SCOPE] = scope.name
+            it[Keys.REPEAT_MODE] = mode.name
             it[Keys.REPEAT_COUNT] = count.coerceAtLeast(1)
             it[Keys.REPEAT_PAUSE_MS] = pauseMs.coerceAtLeast(0)
         }
     }
+
+    @Deprecated("Use setPlaybackOptions")
+    suspend fun setRepeat(scope: RepeatScope, count: Int, pauseMs: Int) =
+        setPlaybackOptions(scope, RepeatMode.OFF, count, pauseMs)
 
 
     // -------------------------------------------------------------------------
