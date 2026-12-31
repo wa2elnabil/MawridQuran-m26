@@ -406,16 +406,31 @@ fun AyahSheet(
         ModalBottomSheet(
             onDismissRequest = { showTafsirReader = false },
             sheetState = tafsirSheetState,
-            modifier = Modifier.fillMaxHeight(0.85f),
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            modifier = Modifier.fillMaxHeight(),
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            dragHandle = null
         ) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier.fillMaxSize().padding(top = maxHeight * 0.15f),
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp
                 ) {
+                    Column(
+                        Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .align(androidx.compose.ui.Alignment.CenterHorizontally)
+                                .padding(bottom = 2.dp)
+                                .size(width = 32.dp, height = 4.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                        )
                     Text(tr("Tafsir", "التفسير"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     Text(
                         surahName + " · " + tr("Ayah", "آية") + " " + num(ayah) + " · " + num(surah) + ":" + num(ayah),
@@ -479,10 +494,12 @@ fun AyahSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    OutlinedButton(onClick = { showTafsirReader = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr("Close", "إغلاق"))
+                        OutlinedButton(onClick = { showTafsirReader = false }, modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("Close", "إغلاق"))
+                        }
                     }
                 }
+            }
         }
     }
     if (showRootPage && word != null && !word.rootArabic.isNullOrBlank()) {
