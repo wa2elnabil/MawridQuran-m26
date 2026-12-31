@@ -410,7 +410,6 @@ fun AyahSheet(
         ) {
                 Column(
                     Modifier.fillMaxWidth()
-                        .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
