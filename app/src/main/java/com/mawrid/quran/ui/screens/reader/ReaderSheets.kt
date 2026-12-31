@@ -113,12 +113,9 @@ fun AyahSheet(
         mutableStateOf(bookmark?.note.orEmpty())
     }
     var showTafsirReader by remember { mutableStateOf(false) }
-    var showRootPage by remember { mutableStateOf(false) }
     var occurrenceLimit by remember(word?.arabic) { mutableIntStateOf(12) }
-    var rootOccurrenceLimit by remember(word?.rootArabic) { mutableIntStateOf(12) }
     var tafsirFontSize by remember { mutableStateOf(21f) }
     val tafsirSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val rootSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -146,14 +143,8 @@ fun AyahSheet(
                 Card(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            tr("Word meaning", "معنى الكلمة"),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() }
-                        )
-
                         Text(
                             word.arabic,
                             fontSize = 30.sp,
@@ -180,43 +171,64 @@ fun AyahSheet(
                                 textAlign = TextAlign.Center
                             )
                         }
+                    }
+                }
 
-                        Text(tr("Word study", "دراسة الكلمة"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-                        Text(
-                            tr(
-                                "Normalized-form concordance · ${word.occurrences.size} occurrences",
-                                "مواضع الصيغة بعد التطبيع · ${word.occurrences.size} موضعًا"
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        if (!word.rootArabic.isNullOrBlank()) {
-                            OutlinedButton(
-                                onClick = { showRootPage = true },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(tr("Open word root page", "فتح صفحة الجذر"))
-                            }
-                        } else {
+                OutlinedButton(
+                    onClick = onPlayWord,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(tr("Listen to this word", "استمع إلى هذه الكلمة"))
+                }
+            }
+
+            OutlinedButton(
+                onClick = onPlayOnly,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(tr("Listen to this ayah", "استمع إلى هذه الآية"))
+            }
+
+            Button(
+                onClick = onPlayFromHere,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(tr("Start listening from here", "ابدأ الاستماع من هنا"))
+            }
+
+            if (word != null) {
+                var showOccurrences by remember(word.arabic) { mutableStateOf(false) }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showOccurrences = !showOccurrences },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
-                                tr("Root data is not available for this word.", "بيانات الجذر غير متاحة لهذه الكلمة."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                tr(
+                                    "Normalized-form occurrences · ${word.occurrences.size}",
+                                    "مواضع الصيغة بعد التطبيع · ${word.occurrences.size}"
+                                )
                             )
+                            Text(if (showOccurrences) "  ▴" else "  ▾")
                         }
-                        Text(
-                            tr("Source: QUL · Word root. The bundled database is copied into local resources on first import.", "المصدر: QUL · جذور الكلمات. تُنسخ قاعدة البيانات المضمّنة إلى الموارد المحلية عند الاستيراد أول مرة."),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (word.occurrences.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                        if (showOccurrences) {
+                            if (word.occurrences.isNotEmpty()) {
                                 word.occurrences.take(occurrenceLimit).forEach { occurrence ->
                                     OutlinedButton(
-                                        onClick = { onOpenOccurrence(occurrence.surahId, occurrence.ayahNumber) },
+                                        onClick = {
+                                            onOpenOccurrence(occurrence.surahId, occurrence.ayahNumber)
+                                        },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
                                             Text("${num(occurrence.surahId)}:${num(occurrence.ayahNumber)}")
                                             Text(occurrence.surface, fontFamily = QuranTextFont)
                                             Text(tr("p.", "ص") + " " + num(occurrence.page))
@@ -225,84 +237,28 @@ fun AyahSheet(
                                 }
                                 if (occurrenceLimit < word.occurrences.size) {
                                     TextButton(
-                                        onClick = { occurrenceLimit = (occurrenceLimit + 20).coerceAtMost(word.occurrences.size) },
+                                        onClick = {
+                                            occurrenceLimit = (occurrenceLimit + 20)
+                                                .coerceAtMost(word.occurrences.size)
+                                        },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(tr("Show more occurrences", "عرض مواضع أخرى"))
                                     }
                                 }
-                            }
-                        } else {
-                            Text(
-                                tr("No matching surface forms were found in the local Quran index.", "لم يُعثر على صيغ مطابقة في فهرس المصحف المحلي."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        if (word.gloss.isNullOrBlank()) {
-                            Text(
-                                tr(
-                                    "Word meanings are not downloaded yet (Settings → Word-by-word).",
-                                    "معاني الكلمات غير منزّلة بعد (الإعدادات ← كلمة بكلمة)."
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = onPlayWord,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                tr(
-                                    "Recite this word",
-                                    "استمع إلى هذه الكلمة"
+                            } else {
+                                Text(
+                                    tr(
+                                        "No matching normalized forms were found.",
+                                        "لم يُعثر على مواضع للصيغة بعد التطبيع."
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            )
+                            }
                         }
                     }
                 }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onPlayFromHere,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(tr("Play from here", "تشغيل من هنا"))
-                }
-
-                OutlinedButton(
-                    onClick = onPlayOnly,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(tr("This ayah only", "هذه الآية فقط"))
-                }
-            }
-
-            Text(
-                tr("Translation", "الترجمة"),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.semantics { heading() }
-            )
-            if (!translation.isNullOrBlank()) {
-                Text(
-                    translation,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            } else {
-                Text(
-                    tr(
-                        "No translation loaded for this ayah. Enable a translation and download chapters in Settings.",
-                        "لا توجد ترجمة لهذه الآية. فعِّل ترجمة ونزِّل السور من الإعدادات."
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
             Text(
@@ -327,6 +283,28 @@ fun AyahSheet(
                     tr(
                         "No tafsir loaded for this ayah. Select a tafsir and download it in Settings.",
                         "لا يوجد تفسير لهذه الآية. اختر تفسيراً ونزِّله من الإعدادات."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+
+            Text(
+                tr("Translation", "الترجمة"),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (!translation.isNullOrBlank()) {
+                Text(
+                    translation,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            } else {
+                Text(
+                    tr(
+                        "No translation loaded for this ayah. Enable a translation and download chapters in Settings.",
+                        "لا توجد ترجمة لهذه الآية. فعِّل ترجمة ونزِّل السور من الإعدادات."
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -500,69 +478,6 @@ fun AyahSheet(
                     }
                 }
             }
-        }
-    }
-    if (showRootPage && word != null && !word.rootArabic.isNullOrBlank()) {
-        ModalBottomSheet(
-            onDismissRequest = { showRootPage = false },
-            sheetState = rootSheetState,
-            modifier = Modifier.fillMaxHeight()
-        ) {
-                Column(
-                    Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(tr("Word root", "جذر الكلمة"), style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        word.rootArabic,
-                        fontSize = 34.sp,
-                        fontFamily = QuranTextFont,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        tr(
-                            "All Quran occurrences of this root · ${word.rootOccurrences.size}",
-                            "جميع مواضع هذا الجذر في القرآن · ${word.rootOccurrences.size}"
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(word.rootOccurrences) { occurrence ->
-                            OutlinedButton(
-                                onClick = {
-                                    showRootPage = false
-                                    onOpenOccurrence(occurrence.surahId, occurrence.ayahNumber)
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("${num(occurrence.surahId)}:${num(occurrence.ayahNumber)}")
-                                    Text(occurrence.surface, fontFamily = QuranTextFont)
-                                    Text(tr("p.", "ص") + " " + num(occurrence.page))
-                                }
-                            }
-                        }
-                    }
-                    Text(
-                        tr("Source: QUL · Word root.", "المصدر: QUL · جذور الكلمات."),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(
-                        onClick = { showRootPage = false },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(tr("Close", "إغلاق"))
-                    }
-                }
         }
     }
 
