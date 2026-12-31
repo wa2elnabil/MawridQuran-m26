@@ -59,15 +59,14 @@ import com.mawrid.quran.ui.theme.MawridRadius
  * Shared engraved Mamluk geometric ornament used throughout the interface.
  * Keep a generous minimum display size so its fine detailing remains legible.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun MawridFloralOrnament(
     modifier: Modifier = Modifier,
     tint: Color = GoldAntique,
     alpha: Float = 0.72f
 ) {
-    // tint is retained for source compatibility; preserve the PNG's original bronze/gold detailing.
-    @Suppress("UNUSED_PARAMETER")
-    val keepOriginalPalette = tint
+    // Preserve the PNG's original bronze/gold detailing rather than flattening it with a tint.
     Image(
         painter = painterResource(com.mawrid.quran.R.drawable.mawrid_rosette),
         contentDescription = null,
