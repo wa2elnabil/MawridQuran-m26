@@ -55,6 +55,7 @@ import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
+import com.mawrid.quran.domain.model.RepeatMode
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.MawridTopRule
@@ -89,6 +90,7 @@ fun PlayerPanel(
     onOpenPlayingLocation: () -> Unit = {},
     onReciter: (String) -> Unit,
     onSpeed: (Float) -> Unit,
+    onPlaybackScope: (RepeatScope) -> Unit,
     onRepeat: (RepeatSettings) -> Unit,
     onFollow: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -331,172 +333,69 @@ fun PlayerPanel(
                             }
                         }
 
-                        Label(tr("Repeat", "التكرار"))
-
+                        Label(tr("Playback scope", "نطاق التشغيل"))
                         ChipRow {
                             listOf(
-                                RepeatScope.OFF to tr("Off", "إيقاف"),
+                                RepeatScope.WORD to tr("Word", "كلمة"),
                                 RepeatScope.AYAH to tr("Ayah", "آية"),
                                 RepeatScope.RANGE to tr("Range", "نطاق"),
-                                RepeatScope.SURAH to tr("Surah", "سورة")
-                            ).forEach { (scope, label) ->
+                                RepeatScope.SURAH to tr("Surah", "سورة"),
+                                RepeatScope.JUZ to tr("Juz", "جزء")
+                            ).forEach { (selectedScope, label) ->
                                 FilterChip(
-                                    selected = repeat.scope == scope,
-                                    onClick = {
-                                        var updated = repeat.copy(
-                                            scope = scope
-                                        )
-
-                                        if (scope == RepeatScope.RANGE) {
-                                            val ayah = currentAyah.coerceIn(
-                                                1,
-                                                ayahCount
-                                            )
-
-                                            updated = updated.copy(
-                                                rangeStart = ayah,
-                                                rangeEnd = minOf(
-                                                    ayahCount,
-                                                    ayah + 4
-                                                )
-                                            )
-                                        }
-
-                                        if (
-                                            scope != RepeatScope.OFF &&
-                                            updated.count < 2
-                                        ) {
-                                            updated = updated.copy(count = 3)
-                                        }
-
-                                        onRepeat(updated)
-                                    },
-                                    label = {
-                                        Text(label)
-                                    }
+                                    selected = repeat.scope == selectedScope,
+                                    enabled = selectedScope != RepeatScope.WORD || state.activeWord >= 0,
+                                    onClick = { onPlaybackScope(selectedScope) },
+                                    label = { Text(label) }
                                 )
                             }
                         }
-
                         if (repeat.scope == RepeatScope.RANGE) {
-                            Stepper(
-                                label = tr("From ayah", "من آية"),
-                                value = repeat.rangeStart,
-                                min = 1,
-                                max = repeat.rangeEnd
-                            ) {
-                                onRepeat(
-                                    repeat.copy(rangeStart = it)
-                                )
+                            Stepper(tr("From ayah", "من آية"), repeat.rangeStart, 1, repeat.rangeEnd) {
+                                onRepeat(repeat.copy(rangeStart = it))
                             }
-
-                            Stepper(
-                                label = tr("To ayah", "إلى آية"),
-                                value = repeat.rangeEnd,
-                                min = repeat.rangeStart,
-                                max = ayahCount
-                            ) {
-                                onRepeat(
-                                    repeat.copy(rangeEnd = it)
-                                )
+                            Stepper(tr("To ayah", "إلى آية"), repeat.rangeEnd, repeat.rangeStart, ayahCount) {
+                                onRepeat(repeat.copy(rangeEnd = it))
                             }
-
-                            OutlinedButton(
-                                onClick = {
-                                    onRepeat(
-                                        repeat.copy(
-                                            rangeStart = currentAyah.coerceIn(
-                                                1,
-                                                ayahCount
-                                            ),
-                                            rangeEnd = maxOf(
-                                                currentAyah,
-                                                repeat.rangeEnd
-                                            ).coerceIn(1, ayahCount)
-                                        )
-                                    )
-                                }
-                            ) {
-                                Text(
-                                    tr(
-                                        "Start at current ayah",
-                                        "ابدأ من الآية الحالية"
-                                    )
+                            OutlinedButton(onClick = {
+                                val current = currentAyah.coerceIn(1, ayahCount)
+                                onRepeat(repeat.copy(rangeStart = current,
+                                    rangeEnd = maxOf(current, repeat.rangeEnd).coerceIn(current, ayahCount)))
+                            }) { Text(tr("Start at current ayah", "ابدأ من الآية الحالية")) }
+                        }
+                        Label(tr("Repeat", "التكرار"))
+                        ChipRow {
+                            listOf(
+                                RepeatMode.OFF to tr("Off", "إيقاف"),
+                                RepeatMode.EACH_AYAH to tr("Each Ayah", "كل آية"),
+                                RepeatMode.CURRENT_SCOPE to tr("Current Scope", "النطاق الحالي")
+                            ).forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = repeat.mode == mode,
+                                    enabled = !(repeat.scope == RepeatScope.WORD && mode == RepeatMode.EACH_AYAH),
+                                    onClick = { onRepeat(repeat.copy(mode = mode)) },
+                                    label = { Text(label) }
                                 )
                             }
                         }
-
-                        if (repeat.scope != RepeatScope.OFF) {
+                        if (repeat.mode != RepeatMode.OFF) {
                             Label(tr("Times", "عدد المرات"))
-
                             ChipRow {
-                                listOf(
-                                    2,
-                                    3,
-                                    5,
-                                    10,
-                                    RepeatSettings.INFINITE
-                                ).forEach { count ->
-                                    FilterChip(
-                                        selected = repeat.count == count,
-                                        onClick = {
-                                            onRepeat(
-                                                repeat.copy(count = count)
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                if (
-                                                    count ==
-                                                    RepeatSettings.INFINITE
-                                                ) {
-                                                    "∞"
-                                                } else {
-                                                    "${digits(count, ar)}×"
-                                                }
-                                            )
-                                        }
-                                    )
+                                listOf(2, 3, 5, 10, RepeatSettings.INFINITE).forEach { count ->
+                                    FilterChip(selected = repeat.count == count,
+                                        onClick = { onRepeat(repeat.copy(count = count)) },
+                                        label = { Text(if (count == RepeatSettings.INFINITE) "∞" else "${digits(count, ar)}×") })
                                 }
                             }
-
-                            Label(
-                                tr(
-                                    "Pause between repeats",
-                                    "فاصل بين التكرارات"
-                                )
-                            )
-
-                            ChipRow {
-                                listOf(
-                                    0,
-                                    1000,
-                                    2000,
-                                    3000,
-                                    5000
-                                ).forEach { milliseconds ->
-                                    FilterChip(
-                                        selected = repeat.pauseMs ==
-                                            milliseconds,
-                                        onClick = {
-                                            onRepeat(
-                                                repeat.copy(
-                                                    pauseMs = milliseconds
-                                                )
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                if (milliseconds == 0) {
-                                                    tr("None", "بدون")
-                                                } else {
-                                                    "${digits(milliseconds / 1000, ar)} ${
-                                                        tr("s", "ث")
-                                                    }"
-                                                }
-                                            )
-                                        }
-                                    )
+                            if (repeat.mode == RepeatMode.CURRENT_SCOPE) {
+                                Label(tr("Pause between repeats", "فاصل بين التكرارات"))
+                                ChipRow {
+                                    listOf(0, 1000, 2000, 3000, 5000).forEach { ms ->
+                                        FilterChip(selected = repeat.pauseMs == ms,
+                                            onClick = { onRepeat(repeat.copy(pauseMs = ms)) },
+                                            label = { Text(if (ms == 0) tr("None", "بدون")
+                                                else "${digits(ms / 1000, ar)} ${tr("s", "ث")}") })
+                                    }
                                 }
                             }
                         }
