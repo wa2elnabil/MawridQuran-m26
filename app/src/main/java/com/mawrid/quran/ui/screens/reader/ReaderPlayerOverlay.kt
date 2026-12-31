@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
 
 @Composable
@@ -32,6 +33,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
     onHide: () -> Unit,
     onReciter: (String) -> Unit,
     onSpeed: (Float) -> Unit,
+    onPlaybackScope: (RepeatScope) -> Unit,
     onRepeat: (RepeatSettings) -> Unit,
     onFollow: (Boolean) -> Unit
 ) {
@@ -62,6 +64,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onHide = onHide,
             onReciter = onReciter,
             onSpeed = onSpeed,
+            onPlaybackScope = onPlaybackScope,
             onRepeat = onRepeat,
             onFollow = onFollow,
             modifier = Modifier.fillMaxWidth()
