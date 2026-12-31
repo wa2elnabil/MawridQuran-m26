@@ -62,8 +62,12 @@ import com.mawrid.quran.ui.theme.MawridRadius
 @Composable
 fun MawridFloralOrnament(
     modifier: Modifier = Modifier,
+    tint: Color = GoldAntique,
     alpha: Float = 0.72f
 ) {
+    // tint is retained for source compatibility; preserve the PNG's original bronze/gold detailing.
+    @Suppress("UNUSED_PARAMETER")
+    val keepOriginalPalette = tint
     Image(
         painter = painterResource(com.mawrid.quran.R.drawable.mawrid_rosette),
         contentDescription = null,
