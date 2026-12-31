@@ -23,6 +23,7 @@ import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.words.WordConcordance
 import com.mawrid.quran.data.words.QulRootImporter
 import com.mawrid.quran.domain.model.RepeatScope
+import com.mawrid.quran.domain.model.RepeatMode
 import com.mawrid.quran.domain.model.RepeatSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -276,13 +277,7 @@ internal fun ReaderScreenOverlays(
                 bookmark = bookmark,
 
                 onPlayFromHere = {
-                    val settings = repeat.copy(
-                        scope = if (repeat.scope == RepeatScope.RANGE) {
-                            RepeatScope.OFF
-                        } else {
-                            repeat.scope
-                        }
-                    )
+                    val settings = repeat
 
                     onStartPlayback(
                         selected.surah,
@@ -296,11 +291,7 @@ internal fun ReaderScreenOverlays(
                     onStartPlayback(
                         selected.surah,
                         selected.ayah,
-                        RepeatSettings(
-                            RepeatScope.AYAH,
-                            1,
-                            0
-                        )
+                        RepeatSettings(scope = RepeatScope.AYAH, mode = RepeatMode.OFF, count = 1, pauseMs = 0)
                     )
                     onDismissSheet()
                 },
@@ -317,11 +308,7 @@ internal fun ReaderScreenOverlays(
                                     surah.ayahCount,
                                     reciterId,
                                     selected.ayah,
-                                    RepeatSettings(
-                                        RepeatScope.AYAH,
-                                        1,
-                                        0
-                                    ),
+                                    RepeatSettings(scope = RepeatScope.WORD, mode = RepeatMode.OFF, count = 1, pauseMs = 0),
                                     speed
                                 ),
                                 wordNumber = wordIndex + 1
