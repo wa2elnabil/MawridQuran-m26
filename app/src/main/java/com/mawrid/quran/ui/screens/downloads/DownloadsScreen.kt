@@ -99,6 +99,18 @@ private fun formatBytes(bytes: Long, arabic: Boolean): String {
     return if (arabic) "\u2066$amount $unit\u2069" else "$amount $unit"
 }
 
+private fun normalizeSearchDigits(value: String): String = buildString(value.length) {
+    value.forEach { char ->
+        append(
+            when (char) {
+                in '٠'..'٩' -> ('0'.code + char.code - '٠'.code).toChar()
+                in '۰'..'۹' -> ('0'.code + char.code - '۰'.code).toChar()
+                else -> char
+            }
+        )
+    }
+}
+
 private fun WorkInfo.isActiveDownload(): Boolean =
     state == WorkInfo.State.RUNNING ||
         state == WorkInfo.State.ENQUEUED ||
@@ -162,9 +174,10 @@ fun DownloadsScreen(
                 DownloadFilter.PARTIAL -> status == AudioStorage.Status.PARTIAL
                 DownloadFilter.NOT_DOWNLOADED -> status == AudioStorage.Status.NONE
             }
-            val q = searchQuery.trim()
+            val q = normalizeSearchDigits(searchQuery.trim())
             val matchesQuery = q.isEmpty() || s.id.toString().contains(q) ||
-                s.nameEn.contains(q, ignoreCase = true) || s.nameAr.contains(q, ignoreCase = true)
+                s.nameEn.contains(searchQuery.trim(), ignoreCase = true) ||
+                s.nameAr.contains(searchQuery.trim(), ignoreCase = true)
             matchesFilter && matchesQuery
         }
     }
