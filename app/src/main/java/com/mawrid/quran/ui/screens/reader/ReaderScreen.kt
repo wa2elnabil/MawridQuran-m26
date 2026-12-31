@@ -605,19 +605,30 @@ fun ReaderScreen(
                 onPrevious = {
                     if (playback.hasSession && repeat.scope == RepeatScope.JUZ) {
                         val all = index?.all.orEmpty()
-                        val current = all.indexOfFirst {
-                            it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber
-                        }
+                        val current = all.indexOfFirst { it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber }
                         val juz = all.getOrNull(current)?.ayah?.juz
                         val target = all.getOrNull(current - 1)?.ayah
                         if (target != null && target.juz == juz) {
                             audioController.skipAyah(-1)
                             jumpTo(target.surahId, target.ayahNumber, flash = false)
                         }
+                    } else if (playback.hasSession && repeat.scope == RepeatScope.WORD) {
+                        val all = index?.all.orEmpty()
+                        val current = all.indexOfFirst { it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber }
+                        val target = all.getOrNull(current - 1)?.ayah
+                        if (target != null) {
+                            val updated = repeat.copy(scope = RepeatScope.AYAH, mode = RepeatMode.OFF)
+                            repeat = updated
+                            scope.launch { prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs) }
+                            startPlayback(target.surahId, target.ayahNumber, updated)
+                            jumpTo(target.surahId, target.ayahNumber, flash = false)
+                        }
                     } else if (playback.hasSession) {
                         val surah = playback.surahId
                         val ayah = playback.ayahNumber
-                        if (ayah <= 1) {
+                        if (repeat.scope == RepeatScope.RANGE && ayah <= repeat.rangeStart) {
+                            // Stay within the selected range.
+                        } else if (ayah <= 1) {
                             if (surah > 1) {
                                 val previousAyah = surahs[surah - 1]?.ayahCount ?: 1
                                 startPlayback(surah - 1, previousAyah)
@@ -637,20 +648,31 @@ fun ReaderScreen(
                 onNext = {
                     if (playback.hasSession && repeat.scope == RepeatScope.JUZ) {
                         val all = index?.all.orEmpty()
-                        val current = all.indexOfFirst {
-                            it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber
-                        }
+                        val current = all.indexOfFirst { it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber }
                         val juz = all.getOrNull(current)?.ayah?.juz
                         val target = all.getOrNull(current + 1)?.ayah
                         if (target != null && target.juz == juz) {
                             audioController.skipAyah(1)
                             jumpTo(target.surahId, target.ayahNumber, flash = false)
                         }
+                    } else if (playback.hasSession && repeat.scope == RepeatScope.WORD) {
+                        val all = index?.all.orEmpty()
+                        val current = all.indexOfFirst { it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber }
+                        val target = all.getOrNull(current + 1)?.ayah
+                        if (target != null) {
+                            val updated = repeat.copy(scope = RepeatScope.AYAH, mode = RepeatMode.OFF)
+                            repeat = updated
+                            scope.launch { prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs) }
+                            startPlayback(target.surahId, target.ayahNumber, updated)
+                            jumpTo(target.surahId, target.ayahNumber, flash = false)
+                        }
                     } else if (playback.hasSession) {
                         val surah = playback.surahId
                         val ayah = playback.ayahNumber
                         val count = surahs[surah]?.ayahCount ?: 1
-                        if (ayah >= count) {
+                        if (repeat.scope == RepeatScope.RANGE && ayah >= repeat.rangeEnd) {
+                            // Stay within the selected range.
+                        } else if (ayah >= count) {
                             if (surah < 114) {
                                 startPlayback(surah + 1, 1)
                                 jumpTo(surah + 1, 1, flash = false)
