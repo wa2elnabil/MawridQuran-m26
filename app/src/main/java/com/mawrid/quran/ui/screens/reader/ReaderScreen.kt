@@ -44,6 +44,7 @@ import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.domain.model.RepeatSettings
+import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatMode
 import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.BookmarkColors
@@ -602,14 +603,23 @@ fun ReaderScreen(
                     }
                 },
                 onPrevious = {
-                    if (playback.hasSession) {
+                    if (playback.hasSession && repeat.scope == RepeatScope.JUZ) {
+                        val all = index?.all.orEmpty()
+                        val current = all.indexOfFirst {
+                            it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber
+                        }
+                        val juz = all.getOrNull(current)?.ayah?.juz
+                        val target = all.getOrNull(current - 1)?.ayah
+                        if (target != null && target.juz == juz) {
+                            audioController.skipAyah(-1)
+                            jumpTo(target.surahId, target.ayahNumber, flash = false)
+                        }
+                    } else if (playback.hasSession) {
                         val surah = playback.surahId
                         val ayah = playback.ayahNumber
-
                         if (ayah <= 1) {
                             if (surah > 1) {
-                                val previousAyah =
-                                    surahs[surah - 1]?.ayahCount ?: 1
+                                val previousAyah = surahs[surah - 1]?.ayahCount ?: 1
                                 startPlayback(surah - 1, previousAyah)
                                 jumpTo(surah - 1, previousAyah, flash = false)
                             }
@@ -618,23 +628,28 @@ fun ReaderScreen(
                             jumpTo(surah, ayah - 1, flash = false)
                         }
                     } else if (anchorAyah <= 1 && anchorSurah > 1) {
-                        val previousAyah =
-                            surahs[anchorSurah - 1]?.ayahCount ?: 1
+                        val previousAyah = surahs[anchorSurah - 1]?.ayahCount ?: 1
                         jumpTo(anchorSurah - 1, previousAyah, flash = false)
                     } else {
-                        jumpTo(
-                            anchorSurah,
-                            (anchorAyah - 1).coerceAtLeast(1),
-                            flash = false
-                        )
+                        jumpTo(anchorSurah, (anchorAyah - 1).coerceAtLeast(1), flash = false)
                     }
                 },
                 onNext = {
-                    if (playback.hasSession) {
+                    if (playback.hasSession && repeat.scope == RepeatScope.JUZ) {
+                        val all = index?.all.orEmpty()
+                        val current = all.indexOfFirst {
+                            it.ayah.surahId == playback.surahId && it.ayah.ayahNumber == playback.ayahNumber
+                        }
+                        val juz = all.getOrNull(current)?.ayah?.juz
+                        val target = all.getOrNull(current + 1)?.ayah
+                        if (target != null && target.juz == juz) {
+                            audioController.skipAyah(1)
+                            jumpTo(target.surahId, target.ayahNumber, flash = false)
+                        }
+                    } else if (playback.hasSession) {
                         val surah = playback.surahId
                         val ayah = playback.ayahNumber
                         val count = surahs[surah]?.ayahCount ?: 1
-
                         if (ayah >= count) {
                             if (surah < 114) {
                                 startPlayback(surah + 1, 1)
@@ -649,11 +664,7 @@ fun ReaderScreen(
                         if (anchorAyah >= count && anchorSurah < 114) {
                             jumpTo(anchorSurah + 1, 1, flash = false)
                         } else {
-                            jumpTo(
-                                anchorSurah,
-                                (anchorAyah + 1).coerceAtMost(count),
-                                flash = false
-                            )
+                            jumpTo(anchorSurah, (anchorAyah + 1).coerceAtMost(count), flash = false)
                         }
                     }
                 },
@@ -705,7 +716,7 @@ fun ReaderScreen(
                     val updated = if (selectedScope == RepeatScope.RANGE) {
                         val from = currentAyah.coerceIn(1, count)
                         repeat.copy(scope = selectedScope, rangeStart = from, rangeEnd = minOf(count, from + 4))
-                    } else repeat.copy(scope = selectedScope)
+                    } else repeat.copy(scope = selectedScope, mode = if (selectedScope == RepeatScope.WORD && repeat.mode == RepeatMode.EACH_AYAH) RepeatMode.CURRENT_SCOPE else repeat.mode)
                     repeat = updated
                     scope.launch { prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs) }
                     if (selectedScope == RepeatScope.WORD) {
