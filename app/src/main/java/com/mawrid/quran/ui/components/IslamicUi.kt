@@ -446,22 +446,27 @@ fun MawridEmptyState(
 /** Subtle gold top hairline under a top app bar. */
 @Composable
 fun MawridTopRule(modifier: Modifier = Modifier) {
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp),
-        contentAlignment = Alignment.Center
+        verticalAlignment = Alignment.CenterVertically
     ) {
         HorizontalDivider(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f),
             thickness = 1.dp,
             color = GoldSoft.copy(alpha = 0.35f)
         )
+        Spacer(Modifier.width(8.dp))
         MawridFloralOrnament(
-            modifier = Modifier
-                .size(28.dp)
-                .background(MaterialTheme.colorScheme.surface),
+            modifier = Modifier.size(28.dp),
             alpha = 0.86f
+        )
+        Spacer(Modifier.width(8.dp))
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            thickness = 1.dp,
+            color = GoldSoft.copy(alpha = 0.35f)
         )
     }
 }
