@@ -65,14 +65,16 @@ class QpcLineView(context: Context) : View(context) {
         wordHighlightStart: Int = -1,
         wordHighlightEnd: Int = -1,
         wordHighlightColor: Int = 0,
-        includeFontPad: Boolean = false
+        includeFontPad: Boolean = false,
+        opticalEmphasis: Boolean = false
     ) {
         val layoutChanged =
             this.text !== text ||
                 paint.typeface !== face ||
                 paint.textSize != textPx ||
                 baseScaleX != scaleX ||
-                this.includeFontPad != includeFontPad
+                this.includeFontPad != includeFontPad ||
+                paint.isFakeBoldText != opticalEmphasis
 
         this.text = text
         this.includeFontPad = includeFontPad
@@ -90,6 +92,7 @@ class QpcLineView(context: Context) : View(context) {
         paint.typeface = face
         paint.textSize = textPx
         paint.textScaleX = scaleX
+        paint.isFakeBoldText = opticalEmphasis
         paint.color = color
 
         if (layoutChanged) {
