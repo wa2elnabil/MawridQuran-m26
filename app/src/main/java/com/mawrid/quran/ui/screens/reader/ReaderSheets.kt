@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,9 +26,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
@@ -107,6 +111,7 @@ fun AyahSheet(
         mutableStateOf(bookmark?.note.orEmpty())
     }
     var showTafsirReader by remember { mutableStateOf(false) }
+    var showRootPage by remember { mutableStateOf(false) }
     var occurrenceLimit by remember(word?.arabic) { mutableIntStateOf(12) }
     var rootOccurrenceLimit by remember(word?.rootArabic) { mutableIntStateOf(12) }
     var tafsirFontSize by remember { mutableStateOf(21f) }
@@ -182,33 +187,15 @@ fun AyahSheet(
                             color = MaterialTheme.colorScheme.secondary
                         )
                         if (!word.rootArabic.isNullOrBlank()) {
-                            Text(tr("Root", "الجذر"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-                            Text(word.rootArabic, fontSize = 25.sp, fontFamily = QuranTextFont, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                            Text(
-                                tr("All Quran occurrences of this root · ${word.rootOccurrences.size}", "جميع مواضع هذا الجذر في القرآن · ${word.rootOccurrences.size}"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            word.rootOccurrences.take(rootOccurrenceLimit).forEach { occurrence ->
-                                OutlinedButton(onClick = { onOpenOccurrence(occurrence.surahId, occurrence.ayahNumber) }, modifier = Modifier.fillMaxWidth()) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("${num(occurrence.surahId)}:${num(occurrence.ayahNumber)}")
-                                        Text(occurrence.surface, fontFamily = QuranTextFont)
-                                        Text(tr("p.", "ص") + " " + num(occurrence.page))
-                                    }
-                                }
-                            }
-                            if (rootOccurrenceLimit < word.rootOccurrences.size) {
-                                TextButton(
-                                    onClick = { rootOccurrenceLimit = (rootOccurrenceLimit + 20).coerceAtMost(word.rootOccurrences.size) },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(tr("Show more root occurrences", "عرض مواضع أخرى للجذر"))
-                                }
+                            OutlinedButton(
+                                onClick = { showRootPage = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(tr("Open word root page", "فتح صفحة الجذر"))
                             }
                         } else {
                             Text(
-                                tr("Bundled offline root data is being prepared automatically on first use.", "تُجهّز بيانات الجذور المضمّنة تلقائيًا عند أول استخدام."),
+                                tr("Root data is not available for this word.", "بيانات الجذر غير متاحة لهذه الكلمة."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -414,8 +401,8 @@ fun AyahSheet(
     if (showTafsirReader) {
         Dialog(onDismissRequest = { showTafsirReader = false }) {
             Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 760.dp),
-                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxSize().padding(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp
             ) {
@@ -435,7 +422,7 @@ fun AyahSheet(
                         text = ayahText,
                         modifier = Modifier.fillMaxWidth(),
                         fontFamily = QuranTextFont,
-                        fontSize = 24.sp,
+                        fontSize = 18.sp,
                         textAlign = TextAlign.Center
                     )
                     Row(
@@ -495,6 +482,76 @@ fun AyahSheet(
             }
         }
     }
+    if (showRootPage && word != null && !word.rootArabic.isNullOrBlank()) {
+        Dialog(
+            onDismissRequest = { showRootPage = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize().padding(12.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(tr("Word root", "جذر الكلمة"), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        word.rootArabic,
+                        fontSize = 34.sp,
+                        fontFamily = QuranTextFont,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        tr(
+                            "All Quran occurrences of this root · ${word.rootOccurrences.size}",
+                            "جميع مواضع هذا الجذر في القرآن · ${word.rootOccurrences.size}"
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(word.rootOccurrences) { occurrence ->
+                            OutlinedButton(
+                                onClick = {
+                                    showRootPage = false
+                                    onOpenOccurrence(occurrence.surahId, occurrence.ayahNumber)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("${num(occurrence.surahId)}:${num(occurrence.ayahNumber)}")
+                                    Text(occurrence.surface, fontFamily = QuranTextFont)
+                                    Text(tr("p.", "ص") + " " + num(occurrence.page))
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        tr("Source: QUL · Word root.", "المصدر: QUL · جذور الكلمات."),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { showRootPage = false },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(tr("Close", "إغلاق"))
+                    }
+                }
+            }
+        }
+    }
+
 }
 
 /**
@@ -565,11 +622,15 @@ fun JumpSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val jumpSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = jumpSheetState,
+        modifier = Modifier.fillMaxHeight()
+    ) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 380.dp)
+            Modifier.fillMaxSize()
         ) {
             ScrollableTabRow(
                 selectedTabIndex = tab,
@@ -586,7 +647,7 @@ fun JumpSheet(
 
             when (tab) {
                 0 -> LazyColumn(
-                    Modifier.heightIn(max = 520.dp)
+                    Modifier.weight(1f).fillMaxWidth()
                 ) {
                     items(surahs, key = { it.id }) { s ->
                         NavRow(
