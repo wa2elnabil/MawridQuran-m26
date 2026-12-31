@@ -115,6 +115,8 @@ fun AyahSheet(
     var occurrenceLimit by remember(word?.arabic) { mutableIntStateOf(12) }
     var rootOccurrenceLimit by remember(word?.rootArabic) { mutableIntStateOf(12) }
     var tafsirFontSize by remember { mutableStateOf(21f) }
+    val tafsirSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val rootSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -399,18 +401,14 @@ fun AyahSheet(
     }
 
     if (showTafsirReader) {
-        Dialog(
+        ModalBottomSheet(
             onDismissRequest = { showTafsirReader = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            sheetState = tafsirSheetState,
+            modifier = Modifier.fillMaxHeight()
         ) {
-            Surface(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp
-            ) {
                 Column(
                     Modifier.fillMaxWidth()
+                        .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -482,20 +480,14 @@ fun AyahSheet(
                         Text(tr("Close", "إغلاق"))
                     }
                 }
-            }
         }
     }
     if (showRootPage && word != null && !word.rootArabic.isNullOrBlank()) {
-        Dialog(
+        ModalBottomSheet(
             onDismissRequest = { showRootPage = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            sheetState = rootSheetState,
+            modifier = Modifier.fillMaxHeight()
         ) {
-            Surface(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp
-            ) {
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -551,7 +543,6 @@ fun AyahSheet(
                         Text(tr("Close", "إغلاق"))
                     }
                 }
-            }
         }
     }
 
