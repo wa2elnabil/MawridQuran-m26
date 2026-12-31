@@ -777,8 +777,28 @@ class AudioController(
             publishNowPlaying()
             return
         }
+        if (
+            chapterMode &&
+            currentRequest.repeat.scope != RepeatScope.AYAH &&
+            currentRequest.repeat.scope != RepeatScope.WORD
+        ) {
+            val targetAyah = (_state.value.ayahNumber + delta)
+                .coerceIn(currentRequest.startAyah, currentRequest.endAyah)
+            if (targetAyah == _state.value.ayahNumber) return
+            val targetPosition = timing?.startOf(targetAyah) ?: return
+            controller?.seekTo((targetPosition - clipStart).coerceAtLeast(0L))
+            _state.value = _state.value.copy(
+                ayahNumber = targetAyah,
+                activeWord = -1
+            )
+            publishNowPlaying()
+            return
+        }
         val nextAyah = (_state.value.ayahNumber + delta).coerceIn(1, currentRequest.ayahCount)
-        play(currentRequest.copy(tappedAyah = nextAyah, repeat = currentRequest.repeat.copy(scope = RepeatScope.AYAH)))
+        play(currentRequest.copy(
+            tappedAyah = nextAyah,
+            repeat = currentRequest.repeat.copy(scope = RepeatScope.AYAH)
+        ))
     }
 
     // ---- chapter mode --------------------------------------------------------------------------
