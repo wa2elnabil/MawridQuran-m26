@@ -1,47 +1,31 @@
 package com.mawrid.quran.audio
-
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
+import com.mawrid.quran.domain.model.RepeatMode
 
-/** Everything needed to start (or restart) playback. */
+data class PlaybackAyah(val surah: Int, val ayah: Int, val surahTitle: String, val ayahCount: Int)
+
 data class PlayRequest(
-    val surah: Int,
-    val surahTitle: String,
-    val ayahCount: Int,
-    val reciterId: String,
-    val tappedAyah: Int,
-    val repeat: RepeatSettings = RepeatSettings(),
-    val speed: Float = 1f,
-    /** Resolved by [AudioController]; callers leave the defaults. */
-    val startAyah: Int = tappedAyah,
-    val endAyah: Int = ayahCount
+    val surah: Int, val surahTitle: String, val ayahCount: Int, val reciterId: String,
+    val tappedAyah: Int, val repeat: RepeatSettings = RepeatSettings(), val speed: Float = 1f,
+    val startAyah: Int = tappedAyah, val endAyah: Int = ayahCount,
+    /** Ordered playlist for cross-surah targets such as a Juz. */
+    val playlist: List<PlaybackAyah> = emptyList()
 ) {
-    /** Range actually played for the chosen repeat scope. */
     fun resolved(): PlayRequest {
-        val safeAyahCount = ayahCount.coerceAtLeast(1)
-        val safeTappedAyah = tappedAyah.coerceIn(1, safeAyahCount)
-
+        val count = ayahCount.coerceAtLeast(1)
+        val tapped = tappedAyah.coerceIn(1, count)
         val (start, end) = when (repeat.scope) {
-            RepeatScope.OFF -> safeTappedAyah to safeAyahCount
-            RepeatScope.AYAH -> safeTappedAyah to safeTappedAyah
+            RepeatScope.WORD, RepeatScope.AYAH -> tapped to tapped
             RepeatScope.RANGE -> {
-                val a = repeat.rangeStart.coerceIn(1, safeAyahCount)
-                val b = repeat.rangeEnd.coerceIn(a, safeAyahCount)
-                a to b
+                val from = repeat.rangeStart.coerceIn(1, count)
+                from to repeat.rangeEnd.coerceIn(from, count)
             }
-            RepeatScope.SURAH -> 1 to safeAyahCount
+            RepeatScope.SURAH, RepeatScope.OFF -> 1 to count
+            RepeatScope.JUZ -> playlist.firstOrNull()?.ayah?.let { it to it } ?: (tapped to tapped)
         }
-
-        return copy(
-            tappedAyah = safeTappedAyah,
-            ayahCount = safeAyahCount,
-            startAyah = start,
-            endAyah = end,
-            speed = speed.coerceIn(0.5f, 2f)
-        )
+        return copy(tappedAyah=tapped, ayahCount=count, startAyah=start, endAyah=end,
+            speed=speed.coerceIn(0.5f,2f), playlist=playlist.toList())
     }
-
-    /** Number of times the range is played. */
-    val plays: Int
-        get() = if (repeat.scope == RepeatScope.OFF) 1 else repeat.count
+    val plays: Int get() = if (repeat.mode == RepeatMode.OFF) 1 else repeat.count
 }
