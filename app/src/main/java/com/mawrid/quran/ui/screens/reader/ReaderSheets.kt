@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -622,14 +624,26 @@ fun JumpSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = jumpSheetState,
-        modifier = Modifier.fillMaxHeight(0.85f),
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        modifier = Modifier.fillMaxHeight(),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        dragHandle = null
     ) {
-        Column(
-            Modifier.fillMaxSize()
-        ) {
-            ScrollableTabRow(
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Surface(
+                modifier = Modifier.fillMaxSize().padding(top = maxHeight * 0.15f),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .align(androidx.compose.ui.Alignment.CenterHorizontally)
+                            .padding(top = 10.dp, bottom = 8.dp)
+                            .size(width = 32.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                    )
+                    ScrollableTabRow(
                 selectedTabIndex = tab,
                 edgePadding = 8.dp
             ) {
@@ -761,6 +775,8 @@ fun JumpSheet(
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }
