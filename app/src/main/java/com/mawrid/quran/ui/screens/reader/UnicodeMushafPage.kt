@@ -646,7 +646,8 @@ internal fun UnicodeMushafPage(
                                             scaleX = 1f,
                                             color = foreground.toArgb(),
                                             onTapOffset = tapHandler,
-                                            includeFontPad = false
+                                            includeFontPad = false,
+                                            opticalEmphasis = true
                                         )
                                     },
                                     modifier = Modifier
