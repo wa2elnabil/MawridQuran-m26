@@ -56,37 +56,20 @@ import com.mawrid.quran.ui.theme.MawridRadius
 
 
 /**
- * A quiet eight-petal rosette with two flowing leaves.
- * Drawn in Compose so it stays crisp, lightweight and recolours with each theme.
+ * Shared engraved Mamluk geometric ornament used throughout the interface.
+ * Keep a generous minimum display size so its fine detailing remains legible.
  */
 @Composable
 fun MawridFloralOrnament(
     modifier: Modifier = Modifier,
-    tint: Color = GoldAntique,
-    alpha: Float = 0.18f
+    alpha: Float = 0.72f
 ) {
-    Canvas(modifier = modifier) {
-        val center = Offset(size.width * 0.5f, size.height * 0.5f)
-        val radius = size.minDimension * 0.39f
-        val line = tint.copy(alpha = alpha)
-        val fill = tint.copy(alpha = alpha * 0.42f)
-        // An eight-point geometric rosette: no leaves, stems or botanical motifs.
-        for (i in 0 until 8) {
-            rotate(i * 45f, pivot = center) {
-                val diamond = Path().apply {
-                    moveTo(center.x, center.y - radius)
-                    lineTo(center.x + radius * 0.22f, center.y - radius * 0.22f)
-                    lineTo(center.x, center.y + radius * 0.12f)
-                    lineTo(center.x - radius * 0.22f, center.y - radius * 0.22f)
-                    close()
-                }
-                drawPath(diamond, fill)
-                drawPath(diamond, line, style = Stroke(width = size.minDimension * 0.012f))
-            }
-        }
-        drawCircle(line, radius = radius * 0.24f, center = center, style = Stroke(width = size.minDimension * 0.014f))
-        drawCircle(fill, radius = radius * 0.09f, center = center)
-    }
+    Image(
+        painter = painterResource(com.mawrid.quran.R.drawable.mawrid_rosette),
+        contentDescription = null,
+        modifier = modifier.alpha(alpha),
+        contentScale = ContentScale.Fit
+    )
 }
 
 /** Transparent gold artwork divider used to carry the Mawrid identity across screens. */
@@ -201,9 +184,8 @@ fun MawridSectionHeader(
             MawridFloralOrnament(
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .size(30.dp),
-                tint = GoldAntique,
-                alpha = 0.16f
+                    .size(34.dp),
+                alpha = 0.78f
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -320,9 +302,8 @@ fun MawridHeroBanner(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 5.dp, end = 5.dp)
-                    .size(88.dp),
-                tint = GoldAntique,
-                alpha = 0.20f
+                    .size(76.dp),
+                alpha = 0.30f
             )
             Column(
                 Modifier
@@ -444,9 +425,8 @@ fun MawridEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         MawridFloralOrnament(
-            modifier = Modifier.size(52.dp),
-            tint = GoldAntique,
-            alpha = 0.22f
+            modifier = Modifier.size(64.dp),
+            alpha = 0.82f
         )
         Spacer(Modifier.height(8.dp))
         OrnamentalDivider()
@@ -466,7 +446,7 @@ fun MawridTopRule(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp),
+            .height(18.dp),
         contentAlignment = Alignment.Center
     ) {
         HorizontalDivider(
@@ -476,10 +456,9 @@ fun MawridTopRule(modifier: Modifier = Modifier) {
         )
         MawridFloralOrnament(
             modifier = Modifier
-                .size(20.dp)
+                .size(28.dp)
                 .background(MaterialTheme.colorScheme.surface),
-            tint = GoldAntique,
-            alpha = 0.30f
+            alpha = 0.86f
         )
     }
 }
