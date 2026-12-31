@@ -396,7 +396,7 @@ fun AyahSheet(
                 Surface(
                     modifier = Modifier.fillMaxSize().padding(top = maxHeight * 0.15f),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.background,
                     tonalElevation = 6.dp
                 ) {
                     Column(
@@ -568,7 +568,7 @@ fun JumpSheet(
             Surface(
                 modifier = Modifier.fillMaxSize().padding(top = maxHeight * 0.15f),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = MaterialTheme.colorScheme.surface
+                color = MaterialTheme.colorScheme.background
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Box(
