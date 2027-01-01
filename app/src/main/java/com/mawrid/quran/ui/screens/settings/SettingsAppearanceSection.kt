@@ -396,8 +396,8 @@ private data class ThemeSwatch(
 )
 
 private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
-    AppTheme.MANUSCRIPT -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
-    AppTheme.GARDEN_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
-    AppTheme.MIDNIGHT -> ThemeSwatch(Color(0xFF101722), Color(0xFFB8CBE5))
-    AppTheme.OBSIDIAN -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
+    AppTheme.MANUSCRIPT -> ThemeSwatch(ManuscriptBg, ManuscriptPrimary)
+    AppTheme.GARDEN_NIGHT -> ThemeSwatch(GardenNightBg, GardenNightPrimary)
+    AppTheme.MIDNIGHT -> ThemeSwatch(MidnightBg, MidnightPrimary)
+    AppTheme.OBSIDIAN -> ThemeSwatch(ObsidianBg, ObsidianPrimary)
 }
