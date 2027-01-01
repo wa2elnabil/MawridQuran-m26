@@ -296,7 +296,7 @@ fun DownloadsScreen(
                 item(key = "downloads_empty_artwork") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         MawridArtworkPanel(
-                            imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                            imageRes = if (LocalAppTheme.current == AppTheme.SEPIA)
                                 R.drawable.mawrid_empty_downloads_brown
                             else R.drawable.mawrid_empty_downloads,
                             contentDescription = tr("Offline audio downloads illustration", "رسم توضيحي لتنزيلات الصوت"),
