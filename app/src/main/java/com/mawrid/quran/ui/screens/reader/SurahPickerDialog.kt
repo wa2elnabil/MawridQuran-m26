@@ -56,7 +56,7 @@ internal fun SurahPickerDialog(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text(tr("Search by name or number", "ابحث بالاسم أو الرقم")) )
+                    label = { Text(tr("Search by name or number", "ابحث بالاسم أو الرقم")) }
                 )
                 LazyColumn(
                     modifier = Modifier
