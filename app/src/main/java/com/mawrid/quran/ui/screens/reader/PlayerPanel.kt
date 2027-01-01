@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -82,6 +82,8 @@ fun PlayerPanel(
     onPlayPause: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onPreviousSurah: () -> Unit,
+    onNextSurah: () -> Unit,
     onReplay: () -> Unit = {},
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
@@ -111,7 +113,7 @@ fun PlayerPanel(
             border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.30f)),
             color = MaterialTheme.colorScheme.surface
         ) {
-            Column(Modifier.fillMaxWidth()) {
+            Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
                 MawridTopRule()
 
                 // Transport controls stay in a stable visual order:
@@ -258,12 +260,35 @@ fun PlayerPanel(
                 if (expanded) {
                     Column(
                         Modifier
+                            .weight(1f)
                             .fillMaxWidth()
-                            .heightIn(max = 200.dp)
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(onClick = onPreviousSurah, modifier = Modifier.weight(1f)) {
+                                Icon(
+                                    if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(tr("Previous surah", "السورة السابقة"), maxLines = 1)
+                            }
+                            OutlinedButton(onClick = onNextSurah, modifier = Modifier.weight(1f)) {
+                                Icon(
+                                    if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(tr("Next surah", "السورة التالية"), maxLines = 1)
+                            }
+                        }
+
                         ExposedDropdownMenuBox(
                             expanded = menu,
                             onExpandedChange = { menu = it }
