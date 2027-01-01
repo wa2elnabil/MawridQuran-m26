@@ -139,7 +139,7 @@ fun SearchScreen(
 
             if (query.isBlank() && result == null && !busy) {
                 MawridArtworkPanel(
-                    imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                    imageRes = if (LocalAppTheme.current == AppTheme.SEPIA)
                         R.drawable.mawrid_empty_search_brown
                     else R.drawable.mawrid_empty_search,
                     contentDescription = tr("Quran search illustration", "رسم توضيحي للبحث في القرآن"),
