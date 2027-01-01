@@ -565,7 +565,10 @@ internal fun AyahListReader(
         }
 
         if (targetIndex >= 0 && !listState.isScrollInProgress) {
-            listState.animateScrollToItem(targetIndex + 1)
+            // Keep the Surah heading visible while its opening ayah is recited.
+            listState.animateScrollToItem(
+                if (playback.ayahNumber == 1) 0 else targetIndex + 1
+            )
         }
 
         onAnchor(playback.surahId, playback.ayahNumber)
