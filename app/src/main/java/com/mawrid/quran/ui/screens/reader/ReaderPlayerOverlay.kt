@@ -4,6 +4,7 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
@@ -27,6 +28,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onPreviousSurah: () -> Unit,
+    onNextSurah: () -> Unit,
     onReplay: () -> Unit,
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
@@ -58,6 +61,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onPlayPause = onPlayPause,
             onPrev = onPrevious,
             onNext = onNext,
+            onPreviousSurah = onPreviousSurah,
+            onNextSurah = onNextSurah,
             onReplay = onReplay,
             onStop = onStop,
             onToggleExpand = onToggleExpand,
@@ -67,7 +72,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onPlaybackScope = onPlaybackScope,
             onRepeat = onRepeat,
             onFollow = onFollow,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().then(if (expanded) Modifier.fillMaxHeight(0.85f) else Modifier)
         )
     }
 }
