@@ -381,6 +381,10 @@ fun ReaderScreen(
     }
 
     LaunchedEffect(anchorSurah, anchorAyah, index) {
+        // Ayah 0 is an in-memory sentinel for scrolling to the Surah header;
+        // never persist it as a Quran reading position.
+        if (anchorAyah <= 0) return@LaunchedEffect
+
         val currentIndex = index ?: return@LaunchedEffect
         val currentPage = currentIndex.pageOf(anchorSurah, anchorAyah)
 
