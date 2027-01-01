@@ -31,7 +31,7 @@ class QpcLineView(context: Context) : View(context) {
     private var text: CharSequence = ""
     private var textLayout: Layout? = null
     private var includeFontPad: Boolean = false
-    private var onTapOffset: ((Int) -> Unit)? = null
+    private var onTapOffset: ((Int, Float, Layout) -> Boolean)? = null
     private var baseScaleX: Float = 1f
     private var layoutForWidth: Int = -1
 
@@ -58,7 +58,7 @@ class QpcLineView(context: Context) : View(context) {
         textPx: Float,
         scaleX: Float,
         color: Int,
-        onTapOffset: ((Int) -> Unit)?,
+        onTapOffset: ((Int, Float, Layout) -> Boolean)?,
         highlightStart: Int = -1,
         highlightEnd: Int = -1,
         highlightColor: Int = 0,
@@ -238,7 +238,9 @@ class QpcLineView(context: Context) : View(context) {
                     // Do not subtract getLineLeft(): it is only the visual centring
                     // inset inside the Layout, not a canvas translation.
                     onTapOffset?.invoke(
-                        l.getOffsetForHorizontal(0, event.x - drawOriginX(l))
+                        l.getOffsetForHorizontal(0, event.x - drawOriginX(l)),
+                        event.x - drawOriginX(l),
+                        l
                     )
                     performClick()
                 }
