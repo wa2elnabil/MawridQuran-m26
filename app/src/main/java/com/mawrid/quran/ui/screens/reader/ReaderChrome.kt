@@ -71,12 +71,19 @@ internal fun BoxScope.ReaderChrome(
     onImmersive: () -> Unit,
     onHideToolbar: () -> Unit,
     onCycleChromeMode: () -> Unit,
-    onActivity: () -> Unit
+    onActivity: () -> Unit,
+    onMenuHoldChange: (Boolean) -> Unit
 ) {
     if (!visible) return
 
 
     var menuExpanded by remember { mutableStateOf(false) }
+
+    fun closeMenuAfterChoice() {
+        menuExpanded = false
+        onMenuHoldChange(false)
+        onActivity()
+    }
 
     val progress = when (mode) {
         ReaderMode.MUSHAF_PAGE -> page.coerceIn(1, 604) / 604f
@@ -180,6 +187,7 @@ internal fun BoxScope.ReaderChrome(
                         IconButton(onClick = {
                             onActivity()
                             menuExpanded = true
+                            onMenuHoldChange(true)
                         }) {
                             Icon(
                                 Icons.Default.MoreVert,
@@ -193,7 +201,11 @@ internal fun BoxScope.ReaderChrome(
 
                         DropdownMenu(
                             expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
+                            onDismissRequest = {
+                                menuExpanded = false
+                                onMenuHoldChange(false)
+                                onActivity()
+                            },
                             modifier = Modifier.widthIn(max = 240.dp)
                         ) {
 
@@ -205,7 +217,7 @@ internal fun BoxScope.ReaderChrome(
                                     },
                                     onClick = {
                                         onToggleFontSlider()
-                                        menuExpanded = false
+                                        closeMenuAfterChoice()
                                     }
                                 )
                             }
@@ -220,7 +232,7 @@ internal fun BoxScope.ReaderChrome(
                                 },
                                 onClick = {
                                     onToggleTajweed()
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                 }
                             )
 
@@ -231,7 +243,7 @@ internal fun BoxScope.ReaderChrome(
                                 },
                                 onClick = {
                                     onShowLegend()
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                 }
                             )
 
@@ -252,7 +264,7 @@ internal fun BoxScope.ReaderChrome(
                                 },
                                 onClick = {
                                     onToggleTranslation()
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                 }
                             )
 
@@ -266,7 +278,7 @@ internal fun BoxScope.ReaderChrome(
                                 },
                                 onClick = {
                                     onToggleFollow()
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                 }
                             )
 
@@ -283,8 +295,8 @@ internal fun BoxScope.ReaderChrome(
                                     )
                                 },
                                 onClick = {
+                                    closeMenuAfterChoice()
                                     onImmersive()
-                                    menuExpanded = false
                                 }
                             )
 
@@ -301,8 +313,8 @@ internal fun BoxScope.ReaderChrome(
                                     )
                                 },
                                 onClick = {
+                                    closeMenuAfterChoice()
                                     onHideToolbar()
-                                    menuExpanded = false
                                 }
                             )
 
@@ -330,7 +342,7 @@ internal fun BoxScope.ReaderChrome(
                                 },
                                 onClick = {
                                     onCycleChromeMode()
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                 }
                             )
 
@@ -340,7 +352,7 @@ internal fun BoxScope.ReaderChrome(
                                     Text(tr("Settings", "الإعدادات"), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 },
                                 onClick = {
-                                    menuExpanded = false
+                                    closeMenuAfterChoice()
                                     onSettings()
                                 }
                             )
