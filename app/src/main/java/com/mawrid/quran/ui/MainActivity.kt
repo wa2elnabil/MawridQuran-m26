@@ -128,6 +128,9 @@ class MainActivity : ComponentActivity() {
                 val language by app.prefsStore.language.collectAsStateWithLifecycle(
                     initialValue = "ar"
                 )
+                val allowDeviceRotation by app.prefsStore.allowDeviceRotation.collectAsStateWithLifecycle(
+                    initialValue = true
+                )
 
                 val isArabic = language.lowercase().startsWith("ar")
 
@@ -171,6 +174,15 @@ class MainActivity : ComponentActivity() {
 
                             insetsController.isAppearanceLightNavigationBars =
                                 useDarkSystemBarIcons
+
+                            val desiredOrientation = if (allowDeviceRotation) {
+                                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                            } else {
+                                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            }
+                            if (requestedOrientation != desiredOrientation) {
+                                requestedOrientation = desiredOrientation
+                            }
                         }
 
                         crash?.let { crashText ->
