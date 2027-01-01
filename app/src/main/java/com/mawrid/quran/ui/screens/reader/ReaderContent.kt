@@ -394,7 +394,8 @@ internal fun MadinahPager(
                             activeWord0 = activeWordForRendering(playback),
                             ayahHighlightColor = playbackAyahColor,
                             wordHighlightColor = playbackWordColor,
-                            onWordTap = onWordTap
+                            onWordTap = onWordTap,
+                            onEmptyTap = onEmptyTap
                         )
                     }
                 }
