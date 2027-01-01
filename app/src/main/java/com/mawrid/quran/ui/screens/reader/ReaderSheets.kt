@@ -1,8 +1,5 @@
 package com.mawrid.quran.ui.screens.reader
 
-import android.content.res.Configuration
-
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,9 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
@@ -72,14 +66,12 @@ import com.mawrid.quran.data.repository.QuranRepository
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.data.tajweed.TajweedColors
 import com.mawrid.quran.ui.LocalAppLanguage
-import com.mawrid.quran.ui.LocalAppTheme
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
-import com.mawrid.quran.ui.theme.surahListArtwork
 import com.mawrid.quran.ui.theme.surahListRowTokens
 import com.mawrid.quran.ui.theme.SurahListRowTokens
 import kotlinx.coroutines.launch
@@ -615,26 +607,11 @@ fun JumpSheet(
 
             when (tab) {
                 0 -> {
-                    val configuration = LocalConfiguration.current
-                    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val activeTheme = LocalAppTheme.current
-                    val artwork = surahListArtwork(
-                        theme = activeTheme,
-                        landscape = isLandscape
-                    )
+                    val activeTheme = com.mawrid.quran.ui.LocalAppTheme.current
                     val rowTokens = surahListRowTokens(activeTheme)
                     Box(
                         Modifier.weight(1f).fillMaxWidth()
                     ) {
-                        if (artwork != null) {
-                            Image(
-                                painter = painterResource(artwork),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                alignment = androidx.compose.ui.Alignment.CenterEnd
-                            )
-                        }
                         LazyColumn(Modifier.fillMaxSize()) {
                             items(surahs, key = { it.id }) { s ->
                                 NavRow(
