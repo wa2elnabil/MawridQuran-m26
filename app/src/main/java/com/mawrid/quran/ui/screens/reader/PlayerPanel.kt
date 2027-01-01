@@ -127,36 +127,26 @@ fun PlayerPanel(
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
                 if (!expanded) {
                     var dragDistance = 0f
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(18.dp)
-                            .pointerInput(onToggleExpand) {
-                                detectVerticalDragGestures(
-                                    onDragStart = { dragDistance = 0f },
-                                    onVerticalDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragDistance += dragAmount
-                                        if (dragDistance <= -48f) {
-                                            onToggleExpand()
-                                            dragDistance = 0f
-                                        }
-                                    },
-                                    onDragEnd = { dragDistance = 0f },
-                                    onDragCancel = { dragDistance = 0f }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            Modifier
-                                .size(width = 36.dp, height = 4.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
-                        )
-                    }
+                    MawridTopRule(
+                        modifier = Modifier.pointerInput(onToggleExpand) {
+                            detectVerticalDragGestures(
+                                onDragStart = { dragDistance = 0f },
+                                onVerticalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDistance += dragAmount
+                                    if (dragDistance <= -48f) {
+                                        onToggleExpand()
+                                        dragDistance = 0f
+                                    }
+                                },
+                                onDragEnd = { dragDistance = 0f },
+                                onDragCancel = { dragDistance = 0f }
+                            )
+                        }
+                    )
+                } else {
+                    MawridTopRule()
                 }
-                MawridTopRule()
 
                 if (!expanded) {
                 // Transport controls stay in a stable visual order:
