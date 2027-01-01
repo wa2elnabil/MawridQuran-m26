@@ -631,6 +631,7 @@ fun ReaderScreen(
                     if (playerSelectionPending) {
                         playerSelectionStarted = true
                         startPlayback(playerSelectedSurah, 1, repeat)
+                        jumpTo(playerSelectedSurah, 1, flash = false)
                     } else if (playback.hasSession) {
                         audioController.playPause()
                     } else {
