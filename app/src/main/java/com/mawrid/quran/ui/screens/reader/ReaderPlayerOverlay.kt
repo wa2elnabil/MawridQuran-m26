@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
 
@@ -18,6 +19,10 @@ internal fun BoxScope.ReaderPlayerOverlay(
     visible: Boolean,
     state: PlaybackState,
     surahTitle: String,
+    surahList: List<SurahEntity>,
+    selectedSurahId: Int,
+    selectedSurahTitle: String,
+    hasPendingSelection: Boolean,
     ayahCount: Int,
     currentAyah: Int,
     reciterId: String,
@@ -30,6 +35,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
     onNext: () -> Unit,
     onPreviousSurah: () -> Unit,
     onNextSurah: () -> Unit,
+    onSelectSurah: (Int) -> Unit,
     onReplay: () -> Unit,
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
@@ -51,6 +57,10 @@ internal fun BoxScope.ReaderPlayerOverlay(
         PlayerPanel(
             state = state,
             surahTitle = surahTitle,
+            surahList = surahList,
+            selectedSurahId = selectedSurahId,
+            selectedSurahTitle = selectedSurahTitle,
+            hasPendingSelection = hasPendingSelection,
             ayahCount = ayahCount,
             currentAyah = currentAyah,
             reciterId = reciterId,
@@ -63,6 +73,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onNext = onNext,
             onPreviousSurah = onPreviousSurah,
             onNextSurah = onNextSurah,
+            onSelectSurah = onSelectSurah,
             onReplay = onReplay,
             onStop = onStop,
             onToggleExpand = onToggleExpand,
