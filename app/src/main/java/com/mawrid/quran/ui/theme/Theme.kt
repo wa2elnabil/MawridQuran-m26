@@ -37,10 +37,10 @@ private val GardenNightScheme = darkColorScheme(
 
 private val MidnightScheme = darkColorScheme(
     primary = MidnightPrimary, onPrimary = MidnightOnPrimary,
-    primaryContainer = Color(0xFF2A4437), onPrimaryContainer = Color(0xFFD8E8DC),
+    primaryContainer = Color(0xFF2A3C53), onPrimaryContainer = Color(0xFFE0EAF6),
     secondary = MidnightSecondary, onSecondary = Color(0xFF382D18),
     secondaryContainer = Color(0xFF4A402C), onSecondaryContainer = Color(0xFFE9DDBF),
-    tertiary = Color(0xFF9CAB91), onTertiary = Color(0xFF293526),
+    tertiary = Color(0xFFA7B8CE), onTertiary = Color(0xFF26374B),
     background = MidnightBg, onBackground = MidnightOnSurface,
     surface = MidnightSurface, onSurface = MidnightOnSurface,
     surfaceVariant = MidnightSurfaceVariant, onSurfaceVariant = MidnightOnSurfaceVariant,
