@@ -116,7 +116,7 @@ fun SurahHeaderDecoration(
                 text = basmala,
                 fontSize = 26.sp,
                 textAlign = TextAlign.Center,
-                fontFamily = QuranTextFont,
+                fontFamily = QuranTextArtificialBoldFont,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
