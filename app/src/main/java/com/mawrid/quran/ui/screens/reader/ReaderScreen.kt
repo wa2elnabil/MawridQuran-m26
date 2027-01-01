@@ -442,7 +442,11 @@ fun ReaderScreen(
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // A tap on the reading surface reveals the complete reading chrome.
-                        if (down.position.y > 64.dp.toPx()) {
+                        val bottomControlInset = if (playerVisible) 96.dp.toPx() else 24.dp.toPx()
+                        val touchedReadingSurface =
+                            down.position.y > 64.dp.toPx() &&
+                                down.position.y < size.height - bottomControlInset
+                        if (touchedReadingSurface) {
                             chromeMenuHold = false
                             scope.launch { prefsStore.setPlayerVisible(true) }
                         }
