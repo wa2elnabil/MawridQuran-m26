@@ -64,7 +64,6 @@ import com.mawrid.quran.audio.AudioController
 import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
-import com.mawrid.quran.domain.model.AppTheme
 import java.util.Locale
 import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.data.repository.QuranRepository
