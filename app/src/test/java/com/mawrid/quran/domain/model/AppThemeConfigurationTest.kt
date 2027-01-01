@@ -10,9 +10,9 @@ class AppThemeConfigurationTest {
         assertEquals(
             listOf(
                 AppTheme.MANUSCRIPT,
-                AppTheme.EMERALD_NIGHT,
-                AppTheme.SLATE_DARK,
-                AppTheme.AMOLED_BLACK
+                AppTheme.GARDEN_NIGHT,
+                AppTheme.MIDNIGHT,
+                AppTheme.OBSIDIAN
             ),
             AppTheme.entries
         )
