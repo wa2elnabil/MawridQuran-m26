@@ -44,7 +44,7 @@ private val MidnightScheme = darkColorScheme(
     background = MidnightBg, onBackground = MidnightOnSurface,
     surface = MidnightSurface, onSurface = MidnightOnSurface,
     surfaceVariant = MidnightSurfaceVariant, onSurfaceVariant = MidnightOnSurfaceVariant,
-    outline = MidnightOutline, outlineVariant = Color(0xFF3D4A42),
+    outline = MidnightOutline, outlineVariant = Color(0xFF45556B),
     error = MidnightError, onError = Color(0xFF690005),
     surfaceTint = MidnightPrimary
 )
