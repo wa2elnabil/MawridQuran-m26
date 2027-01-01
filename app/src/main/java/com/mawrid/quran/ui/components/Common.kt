@@ -37,6 +37,23 @@ val QuranTextFont: FontFamily
         }
     }
 
+/**
+ * Synthetic bold face for continuous Quran reading.
+ * Scheherazade New is bundled as Regular only, so Android synthesizes the
+ * requested bold style instead of selecting a separate Medium font file.
+ */
+val QuranTextArtificialBoldFont: FontFamily
+    @Composable get() {
+        val context = LocalContext.current
+        return remember(context) {
+            val regular = Typeface.createFromAsset(
+                context.assets,
+                "fonts/ScheherazadeNew-Regular.ttf"
+            )
+            FontFamily(Typeface.create(regular, Typeface.BOLD))
+        }
+    }
+
 /** Arabic UI uses ١٢٣. English UI uses 123. */
 @Composable
 fun num(n: Int): String =
