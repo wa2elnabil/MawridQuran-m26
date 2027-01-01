@@ -12,32 +12,6 @@ val EmeraldDeep = Color(0xFF123C32)
 val EmeraldMid = Color(0xFF245B4A)
 val EmeraldSoft = Color(0xFF5F8C72)
 
-// Madinah Cream — warm manuscript paper, walnut ink and antique bronze.
-val CreamBg = Color(0xFFF3EBDD)
-val CreamSurface = Color(0xFFFAF7F0)
-val CreamPrimary = Color(0xFF493528)
-val CreamOnPrimary = Color(0xFFFAF7F0)
-val CreamSecondary = Color(0xFF927044)
-val CreamHighlight = Color(0x1F927044)
-val CreamSurfaceVariant = Color(0xFFE8DCC8)
-val CreamOnSurface = Color(0xFF30251C)
-val CreamOnSurfaceVariant = Color(0xFF695846)
-val CreamOutline = Color(0xFFB7A58B)
-val CreamError = Color(0xFFB32632)
-
-// Porcelain — crisp neutral paper with dark green ink.
-val WhiteBg = Color(0xFFF5F6F2)
-val WhiteSurface = Color(0xFFFFFFFF)
-val WhitePrimary = Color(0xFF244D42)
-val WhiteOnPrimary = Color(0xFFFFFFFF)
-val WhiteSecondary = Color(0xFF8B7045)
-val WhiteHighlight = Color(0x1F244D42)
-val WhiteSurfaceVariant = Color(0xFFE9ECE6)
-val WhiteOnSurface = Color(0xFF1C2521)
-val WhiteOnSurfaceVariant = Color(0xFF59635D)
-val WhiteOutline = Color(0xFFAAB3AA)
-val WhiteError = Color(0xFFB32632)
-
 // Manuscript — muted olive parchment and walnut ink.
 val SepiaBg = Color(0xFFECE2D0)
 val SepiaSurface = Color(0xFFF8F1E4)
