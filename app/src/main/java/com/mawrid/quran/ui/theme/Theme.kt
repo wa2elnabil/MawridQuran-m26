@@ -7,18 +7,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.mawrid.quran.domain.model.AppTheme
 
-private val SepiaScheme = lightColorScheme(
-    primary = SepiaPrimary, onPrimary = SepiaOnPrimary,
+private val ManuscriptScheme = lightColorScheme(
+    primary = ManuscriptPrimary, onPrimary = ManuscriptOnPrimary,
     primaryContainer = Color(0xFFE3D4BB), onPrimaryContainer = Color(0xFF3A291D),
-    secondary = SepiaSecondary, onSecondary = Color.White,
+    secondary = ManuscriptSecondary, onSecondary = Color.White,
     secondaryContainer = Color(0xFFE8D9C2), onSecondaryContainer = Color(0xFF493622),
     tertiary = Color(0xFF73805B), onTertiary = Color.White,
-    background = SepiaBg, onBackground = SepiaOnSurface,
-    surface = SepiaSurface, onSurface = SepiaOnSurface,
-    surfaceVariant = SepiaSurfaceVariant, onSurfaceVariant = SepiaOnSurfaceVariant,
-    outline = SepiaOutline, outlineVariant = Color(0xFFCFC0A8),
-    error = SepiaError, onError = Color.White,
-    surfaceTint = SepiaPrimary
+    background = ManuscriptBg, onBackground = ManuscriptOnSurface,
+    surface = ManuscriptSurface, onSurface = ManuscriptOnSurface,
+    surfaceVariant = ManuscriptSurfaceVariant, onSurfaceVariant = ManuscriptOnSurfaceVariant,
+    outline = ManuscriptOutline, outlineVariant = Color(0xFFCFC0A8),
+    error = ManuscriptError, onError = Color.White,
+    surfaceTint = ManuscriptPrimary
 )
 
 private val EmeraldNightScheme = darkColorScheme(
@@ -64,7 +64,7 @@ private val AmoledBlackScheme = darkColorScheme(
 )
 
 fun highlightColorFor(theme: AppTheme): Color = when (theme) {
-    AppTheme.SEPIA -> SepiaHighlight
+    AppTheme.MANUSCRIPT -> ManuscriptHighlight
     AppTheme.EMERALD_NIGHT -> EmeraldHighlight
     AppTheme.SLATE_DARK -> SlateHighlight
     AppTheme.AMOLED_BLACK -> AmoledHighlight
@@ -72,11 +72,11 @@ fun highlightColorFor(theme: AppTheme): Color = when (theme) {
 
 @Composable
 fun MawridQuranTheme(
-    appTheme: AppTheme = AppTheme.SEPIA,
+    appTheme: AppTheme = AppTheme.MANUSCRIPT,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (appTheme) {
-        AppTheme.SEPIA -> SepiaScheme
+        AppTheme.MANUSCRIPT -> ManuscriptScheme
         AppTheme.EMERALD_NIGHT -> EmeraldNightScheme
         AppTheme.SLATE_DARK -> SlateDarkScheme
         AppTheme.AMOLED_BLACK -> AmoledBlackScheme
