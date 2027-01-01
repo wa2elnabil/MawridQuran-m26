@@ -645,6 +645,30 @@ fun ReaderScreen(
                         jumpTo(anchorSurah, (anchorAyah - 1).coerceAtLeast(1), flash = false)
                     }
                 },
+                onPreviousSurah = {
+                    val currentSurah = if (playback.hasSession) playback.surahId else anchorSurah
+                    if (currentSurah > 1) {
+                        val updated = repeat.copy(scope = RepeatScope.SURAH)
+                        repeat = updated
+                        scope.launch {
+                            prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
+                        }
+                        startPlayback(currentSurah - 1, 1, updated)
+                        jumpTo(currentSurah - 1, 1, flash = false)
+                    }
+                },
+                onNextSurah = {
+                    val currentSurah = if (playback.hasSession) playback.surahId else anchorSurah
+                    if (currentSurah < 114) {
+                        val updated = repeat.copy(scope = RepeatScope.SURAH)
+                        repeat = updated
+                        scope.launch {
+                            prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
+                        }
+                        startPlayback(currentSurah + 1, 1, updated)
+                        jumpTo(currentSurah + 1, 1, flash = false)
+                    }
+                },
                 onNext = {
                     if (playback.hasSession && repeat.scope == RepeatScope.JUZ) {
                         val all = index?.all.orEmpty()
