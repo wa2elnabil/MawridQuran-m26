@@ -66,6 +66,7 @@ import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
+import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
 import kotlinx.coroutines.launch
 
@@ -576,6 +577,7 @@ fun JumpSheet(
                 color = MaterialTheme.colorScheme.background
             ) {
                 Column(Modifier.fillMaxSize()) {
+                    MawridTopRule()
                     Box(
                         Modifier
                             .align(androidx.compose.ui.Alignment.CenterHorizontally)
