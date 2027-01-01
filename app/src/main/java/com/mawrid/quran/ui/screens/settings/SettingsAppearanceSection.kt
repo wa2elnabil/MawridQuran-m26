@@ -87,8 +87,7 @@ internal fun SettingsAppearanceSection(
             )
         ) {
             AppTheme.entries
-                .filterNot { it == AppTheme.MADINAH_CREAM || it == AppTheme.CLASSIC_WHITE }
-                .chunked(3)
+                .chunked(2)
                 .forEach { rowThemes ->
                 Row(
                     modifier = Modifier
@@ -137,7 +136,7 @@ internal fun SettingsAppearanceSection(
                             )
                         }
                     }
-                    repeat(3 - rowThemes.size) {
+                    repeat(2 - rowThemes.size) {
                         Box(modifier = Modifier.weight(1f))
                     }
                 }
@@ -385,8 +384,6 @@ internal fun SettingsAppearanceSection(
 
 @Composable
 private fun themeLabel(theme: AppTheme): String = when (theme) {
-    AppTheme.MADINAH_CREAM -> tr("Madinah", "المدينة")
-    AppTheme.CLASSIC_WHITE -> tr("Porcelain", "خزفي")
     AppTheme.SEPIA -> tr("Manuscript", "مخطوط")
     AppTheme.EMERALD_NIGHT -> tr("Garden night", "حديقة ليلية")
     AppTheme.SLATE_DARK -> tr("Midnight", "منتصف الليل")
@@ -399,8 +396,6 @@ private data class ThemeSwatch(
 )
 
 private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
-    AppTheme.MADINAH_CREAM -> ThemeSwatch(Color(0xFFF4F0E6), Color(0xFF214E40))
-    AppTheme.CLASSIC_WHITE -> ThemeSwatch(Color(0xFFF5F6F2), Color(0xFF244D42))
     AppTheme.SEPIA -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
     AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
     AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF101722), Color(0xFFB8CBE5))
