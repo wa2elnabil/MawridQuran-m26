@@ -7,34 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.mawrid.quran.domain.model.AppTheme
 
-private val MadinahCreamScheme = lightColorScheme(
-    primary = CreamPrimary, onPrimary = CreamOnPrimary,
-    primaryContainer = Color(0xFFE8DCC8), onPrimaryContainer = Color(0xFF30251C),
-    secondary = CreamSecondary, onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE8DCC8), onSecondaryContainer = Color(0xFF493528),
-    tertiary = Color(0xFF77785B), onTertiary = Color.White,
-    background = CreamBg, onBackground = CreamOnSurface,
-    surface = CreamSurface, onSurface = CreamOnSurface,
-    surfaceVariant = CreamSurfaceVariant, onSurfaceVariant = CreamOnSurfaceVariant,
-    outline = CreamOutline, outlineVariant = Color(0xFFD6C8B3),
-    error = CreamError, onError = Color.White,
-    surfaceTint = CreamPrimary
-)
-
-private val ClassicWhiteScheme = lightColorScheme(
-    primary = WhitePrimary, onPrimary = WhiteOnPrimary,
-    primaryContainer = Color(0xFFDCE9E1), onPrimaryContainer = Color(0xFF183B30),
-    secondary = WhiteSecondary, onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEDE8DC), onSecondaryContainer = Color(0xFF40372A),
-    tertiary = Color(0xFF75866F), onTertiary = Color.White,
-    background = WhiteBg, onBackground = WhiteOnSurface,
-    surface = WhiteSurface, onSurface = WhiteOnSurface,
-    surfaceVariant = WhiteSurfaceVariant, onSurfaceVariant = WhiteOnSurfaceVariant,
-    outline = WhiteOutline, outlineVariant = Color(0xFFD9DED8),
-    error = WhiteError, onError = Color.White,
-    surfaceTint = WhitePrimary
-)
-
 private val SepiaScheme = lightColorScheme(
     primary = SepiaPrimary, onPrimary = SepiaOnPrimary,
     primaryContainer = Color(0xFFE3D4BB), onPrimaryContainer = Color(0xFF3A291D),
@@ -92,8 +64,6 @@ private val AmoledBlackScheme = darkColorScheme(
 )
 
 fun highlightColorFor(theme: AppTheme): Color = when (theme) {
-    AppTheme.MADINAH_CREAM -> CreamHighlight
-    AppTheme.CLASSIC_WHITE -> WhiteHighlight
     AppTheme.SEPIA -> SepiaHighlight
     AppTheme.EMERALD_NIGHT -> EmeraldHighlight
     AppTheme.SLATE_DARK -> SlateHighlight
@@ -102,12 +72,10 @@ fun highlightColorFor(theme: AppTheme): Color = when (theme) {
 
 @Composable
 fun MawridQuranTheme(
-    appTheme: AppTheme = AppTheme.MADINAH_CREAM,
+    appTheme: AppTheme = AppTheme.SEPIA,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (appTheme) {
-        AppTheme.MADINAH_CREAM -> MadinahCreamScheme
-        AppTheme.CLASSIC_WHITE -> ClassicWhiteScheme
         AppTheme.SEPIA -> SepiaScheme
         AppTheme.EMERALD_NIGHT -> EmeraldNightScheme
         AppTheme.SLATE_DARK -> SlateDarkScheme
