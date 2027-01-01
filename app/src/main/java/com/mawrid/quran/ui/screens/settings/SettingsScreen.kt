@@ -111,7 +111,7 @@ fun SettingsScreen(
     val language by prefsStore.language.collectAsStateWithLifecycle(initialValue = "ar")
 
     val theme by prefsStore.theme.collectAsStateWithLifecycle(
-        initialValue = AppTheme.SEPIA
+        initialValue = AppTheme.MANUSCRIPT
     )
 
     val mode by prefsStore.readerMode.collectAsStateWithLifecycle(
