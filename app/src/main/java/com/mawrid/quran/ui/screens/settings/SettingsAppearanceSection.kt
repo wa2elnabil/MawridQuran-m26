@@ -52,7 +52,9 @@ internal fun SettingsAppearanceSection(
     theme: AppTheme,
     mode: ReaderMode,
     tajweed: Boolean,
-    keepOn: Boolean
+    keepOn: Boolean,
+    showAppearance: Boolean = true,
+    showReading: Boolean = true
 ) {
     val scope = rememberCoroutineScope()
     var legend by remember { mutableStateOf(false) }
@@ -66,6 +68,7 @@ internal fun SettingsAppearanceSection(
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (showAppearance) {
         SettingsGroup(
             title = tr("Language", "اللغة"),
             subtitle = tr(
@@ -151,6 +154,8 @@ internal fun SettingsAppearanceSection(
             }
         }
 
+        }
+        if (showReading) {
         SettingsGroup(
             title = tr("Reading mode", "وضع القراءة"),
             subtitle = tr(
@@ -335,6 +340,7 @@ internal fun SettingsAppearanceSection(
                     scope.launch { prefsStore.setDebugOverlay(on) }
                 }
             )
+        }
         }
     }
 

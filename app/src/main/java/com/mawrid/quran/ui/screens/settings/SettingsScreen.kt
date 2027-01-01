@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 
 private enum class SettingsCategory {
     READING,
+    APPEARANCE,
     AUDIO,
     STUDY,
     ABOUT,
@@ -346,7 +347,8 @@ fun SettingsScreen(
                 title = {
                     Text(
                         when (openCategory) {
-                            SettingsCategory.READING -> tr("Reading & display", "القراءة والعرض")
+                            SettingsCategory.READING -> tr("Reading & Mushaf", "القراءة والمصحف")
+                            SettingsCategory.APPEARANCE -> tr("Appearance & personalisation", "المظهر والتخصيص")
                             SettingsCategory.AUDIO -> tr("Audio & recitation", "الصوت والتلاوة")
                             SettingsCategory.STUDY -> tr("Study content", "مواد الدراسة")
                             SettingsCategory.ABOUT -> tr("About", "حول التطبيق")
@@ -418,13 +420,22 @@ fun SettingsScreen(
                     modifier = Modifier.padding(bottom = 8.dp, top = 4.dp)
                 )
                 SettingsHubCard(
-                    title = tr("Reading & appearance", "القراءة والمظهر"),
+                    title = tr("Reading & Mushaf", "القراءة والمصحف"),
                     subtitle = tr(
-                        "Language, theme, mushaf, tajweed, toolbar",
-                        "اللغة، السمة، المصحف، التجويد، الشريط"
+                        "Mushaf layout, page fonts, tajweed and reader controls",
+                        "تخطيط المصحف وخطوط الصفحات والتجويد وأدوات القارئ"
+                    ),
+                    icon = Icons.Default.MenuBook,
+                    onClick = { openCategory = SettingsCategory.READING }
+                )
+                SettingsHubCard(
+                    title = tr("Appearance & personalisation", "المظهر والتخصيص"),
+                    subtitle = tr(
+                        "Interface language and the four reading themes",
+                        "لغة الواجهة وسمات القراءة الأربع"
                     ),
                     icon = Icons.Default.Palette,
-                    onClick = { openCategory = SettingsCategory.READING }
+                    onClick = { openCategory = SettingsCategory.APPEARANCE }
                 )
                 SettingsHubCard(
                     title = tr("Audio & recitation", "الصوت والتلاوة"),
@@ -483,15 +494,13 @@ fun SettingsScreen(
                 Gap()
             }
 
-            // Reading & appearance
+            // Interface language and theme are separate from reader mechanics.
             if (
-                (openCategory == SettingsCategory.READING || searching) &&
+                (openCategory == SettingsCategory.APPEARANCE || searching) &&
                 settingsSectionVisible(
                     settingsQuery,
-                    "theme", "language", "appearance", "tajweed",
-                    "chrome", "toolbar", "page", "font", "unicode", "debug",
-                    "orientation", "rotation", "landscape",
-                    "سمة", "لغة", "مظهر", "تجويد", "شريط", "خط", "يونيكود", "تدوير", "اتجاه"
+                    "theme", "language", "appearance", "colour", "color",
+                    "سمة", "لغة", "مظهر", "لون"
                 )
             ) {
                 SettingsAppearanceSection(
@@ -500,7 +509,31 @@ fun SettingsScreen(
                     theme = theme,
                     mode = mode,
                     tajweed = tajweed,
-                    keepOn = keepOn
+                    keepOn = keepOn,
+                    showAppearance = true,
+                    showReading = false
+                )
+                Gap()
+            }
+
+            if (
+                (openCategory == SettingsCategory.READING || searching) &&
+                settingsSectionVisible(
+                    settingsQuery,
+                    "mushaf", "tajweed", "chrome", "toolbar", "page", "font",
+                    "unicode", "debug", "orientation", "rotation", "landscape",
+                    "مصحف", "تجويد", "شريط", "خط", "يونيكود", "تدوير", "اتجاه", "صفحة"
+                )
+            ) {
+                SettingsAppearanceSection(
+                    prefsStore = prefsStore,
+                    language = language,
+                    theme = theme,
+                    mode = mode,
+                    tajweed = tajweed,
+                    keepOn = keepOn,
+                    showAppearance = false,
+                    showReading = true
                 )
                 Gap()
             }
