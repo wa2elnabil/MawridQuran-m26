@@ -276,6 +276,7 @@ fun ReaderScreen(
     var showFontSlider by remember { mutableStateOf(false) }
     var chromeVisible by remember { mutableStateOf(true) }
     var chromeActivityTick by remember { mutableIntStateOf(0) }
+    var chromeMenuHold by remember { mutableStateOf(false) }
 
     fun bumpChromeActivity() {
         chromeActivityTick++
@@ -349,12 +350,14 @@ fun ReaderScreen(
         chromeHideSeconds,
         chromeVisible,
         chromeActivityTick,
+        chromeMenuHold,
+        playerExpanded,
         showJump,
         showLegend,
         showFontSlider
     ) {
         if (chromeMode == "always" || !chromeVisible) return@LaunchedEffect
-        if (showJump || showLegend || showFontSlider) return@LaunchedEffect
+        if (chromeMenuHold || playerExpanded || showJump || showLegend || showFontSlider) return@LaunchedEffect
 
         delay(chromeHideSeconds.coerceIn(2, 30) * 1000L)
         chromeVisible = false
@@ -437,7 +440,12 @@ fun ReaderScreen(
                 .padding(innerPadding)
                 .pointerInput(chromeVisible) {
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // A tap on the reading surface reveals the complete reading chrome.
+                        if (down.position.y > 64.dp.toPx()) {
+                            chromeMenuHold = false
+                            scope.launch { prefsStore.setPlayerVisible(true) }
+                        }
                         bumpChromeActivity()
                         waitForUpOrCancellation()
                         bumpChromeActivity()
@@ -574,7 +582,11 @@ fun ReaderScreen(
                         prefsStore.setChromeMode(next)
                     }
                 },
-                onActivity = ::bumpChromeActivity
+                onActivity = ::bumpChromeActivity,
+                onMenuHoldChange = { held ->
+                    chromeMenuHold = held
+                    if (!held) bumpChromeActivity()
+                }
             )
 
             ReaderLocationFooter(
