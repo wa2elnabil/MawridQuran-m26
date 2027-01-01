@@ -247,15 +247,15 @@ class UserPrefsStore(private val context: Context) {
     /**
      * How reader chrome behaves:
      * - always: toolbar stays until the user hides it
-     * - auto_toolbar: toolbar hides after idle; player stays if visible
+     * - auto_toolbar: only the toolbar hides after idle
      * - auto_all: toolbar and player both hide after idle
      */
     val chromeMode: Flow<String> =
         data.map {
             when (it[Keys.CHROME_MODE]) {
                 "always", "auto_all" -> it[Keys.CHROME_MODE]!!
-                // Default: auto-hide toolbar after idle.
-                else -> "auto_toolbar"
+                // Default: auto-hide toolbar and player after idle.
+                else -> "auto_all"
             }
         }
 
