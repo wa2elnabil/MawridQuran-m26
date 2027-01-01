@@ -546,12 +546,17 @@ fun JumpSheet(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(tab, repository) {
         try {
-            juz = repository.juzTargets()
-            hizb = repository.hizbTargets()
-            rub = repository.rubTargets()
+            when (tab) {
+                1 -> if (juz.isEmpty()) juz = repository.juzTargets()
+                2 -> if (hizb.isEmpty()) hizb = repository.hizbTargets()
+                3 -> if (rub.isEmpty()) rub = repository.rubTargets()
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
+            // Keep the selected tab usable if an auxiliary index cannot load.
         }
     }
 
