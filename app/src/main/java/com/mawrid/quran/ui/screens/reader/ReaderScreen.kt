@@ -235,6 +235,34 @@ fun ReaderScreen(
     var anchorAyah by remember(surahId, initialAyah) {
         mutableIntStateOf(initialAyah)
     }
+    var playerSelectedSurah by remember {
+        mutableIntStateOf(if (playback.hasSession) playback.surahId else surahId)
+    }
+    var playerSelectionPending by remember { mutableStateOf(false) }
+    var playerSelectionStarted by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playback.hasSession, playback.surahId, anchorSurah) {
+        if (!playerSelectionPending) {
+            playerSelectedSurah = if (playback.hasSession) playback.surahId else anchorSurah
+        }
+    }
+    LaunchedEffect(
+        playback.hasSession,
+        playback.surahId,
+        playback.ayahNumber,
+        playerSelectedSurah,
+        playerSelectionStarted
+    ) {
+        if (
+            playerSelectionStarted &&
+            playback.hasSession &&
+            playback.surahId == playerSelectedSurah &&
+            playback.ayahNumber == 1
+        ) {
+            playerSelectionPending = false
+            playerSelectionStarted = false
+        }
+    }
     var jumpTick by remember { mutableIntStateOf(0) }
     var flashKey by remember {
         mutableIntStateOf(
@@ -573,6 +601,10 @@ fun ReaderScreen(
                 surahTitle = surahTitle(
                     if (playback.hasSession) playback.surahId else anchorSurah
                 ),
+                surahList = surahList,
+                selectedSurahId = playerSelectedSurah,
+                selectedSurahTitle = surahTitle(playerSelectedSurah),
+                hasPendingSelection = playerSelectionPending,
                 ayahCount = surahs[
                     if (playback.hasSession) playback.surahId else anchorSurah
                 ]?.ayahCount ?: 1,
@@ -596,7 +628,10 @@ fun ReaderScreen(
                     }
                 },
                 onPlayPause = {
-                    if (playback.hasSession) {
+                    if (playerSelectionPending) {
+                        playerSelectionStarted = true
+                        startPlayback(playerSelectedSurah, 1, repeat)
+                    } else if (playback.hasSession) {
                         audioController.playPause()
                     } else {
                         startPlayback(anchorSurah, anchorAyah)
@@ -646,27 +681,45 @@ fun ReaderScreen(
                     }
                 },
                 onPreviousSurah = {
-                    val currentSurah = if (playback.hasSession) playback.surahId else anchorSurah
+                    val currentSurah = if (playback.hasSession) playback.surahId else playerSelectedSurah
                     if (currentSurah > 1) {
+                        val target = currentSurah - 1
                         val updated = repeat.copy(scope = RepeatScope.SURAH)
                         repeat = updated
+                        playerSelectedSurah = target
+                        playerSelectionPending = false
+                        playerSelectionStarted = false
                         scope.launch {
                             prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
                         }
-                        startPlayback(currentSurah - 1, 1, updated)
-                        jumpTo(currentSurah - 1, 1, flash = false)
+                        startPlayback(target, 1, updated)
+                        jumpTo(target, 1, flash = false)
                     }
                 },
                 onNextSurah = {
-                    val currentSurah = if (playback.hasSession) playback.surahId else anchorSurah
+                    val currentSurah = if (playback.hasSession) playback.surahId else playerSelectedSurah
                     if (currentSurah < 114) {
+                        val target = currentSurah + 1
                         val updated = repeat.copy(scope = RepeatScope.SURAH)
                         repeat = updated
+                        playerSelectedSurah = target
+                        playerSelectionPending = false
+                        playerSelectionStarted = false
                         scope.launch {
                             prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
                         }
-                        startPlayback(currentSurah + 1, 1, updated)
-                        jumpTo(currentSurah + 1, 1, flash = false)
+                        startPlayback(target, 1, updated)
+                        jumpTo(target, 1, flash = false)
+                    }
+                },
+                onSelectSurah = { selectedId ->
+                    playerSelectedSurah = selectedId
+                    playerSelectionPending = true
+                    playerSelectionStarted = false
+                    val updated = repeat.copy(scope = RepeatScope.SURAH)
+                    repeat = updated
+                    scope.launch {
+                        prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
                     }
                 },
                 onNext = {
@@ -715,17 +768,12 @@ fun ReaderScreen(
                     }
                 },
                 onReplay = {
-                    val surah = if (playback.hasSession) {
-                        playback.surahId
-                    } else {
-                        anchorSurah
-                    }
-                    val ayah = if (playback.hasSession) {
-                        playback.ayahNumber
-                    } else {
-                        anchorAyah
-                    }
-                    startPlayback(surah, ayah)
+                    val surah = if (playerSelectionPending) playerSelectedSurah
+                    else if (playback.hasSession) playback.surahId else anchorSurah
+                    val ayah = if (playerSelectionPending) 1
+                    else if (playback.hasSession) playback.ayahNumber else anchorAyah
+                    if (playerSelectionPending) playerSelectionStarted = true
+                    startPlayback(surah, ayah, if (playerSelectionPending) repeat.copy(scope = RepeatScope.SURAH) else repeat)
                     jumpTo(surah, ayah, flash = false)
                 },
                 onStop = { audioController.stop() },
