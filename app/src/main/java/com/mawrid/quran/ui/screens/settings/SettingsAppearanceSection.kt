@@ -34,6 +34,14 @@ import com.mawrid.quran.data.prefs.UserPrefsStore
 import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.domain.model.ReaderMode
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.theme.ManuscriptBg
+import com.mawrid.quran.ui.theme.ManuscriptPrimary
+import com.mawrid.quran.ui.theme.GardenNightBg
+import com.mawrid.quran.ui.theme.GardenNightPrimary
+import com.mawrid.quran.ui.theme.MidnightBg
+import com.mawrid.quran.ui.theme.MidnightPrimary
+import com.mawrid.quran.ui.theme.ObsidianBg
+import com.mawrid.quran.ui.theme.ObsidianPrimary
 import com.mawrid.quran.ui.screens.reader.TajweedLegendDialog
 import kotlinx.coroutines.launch
 
