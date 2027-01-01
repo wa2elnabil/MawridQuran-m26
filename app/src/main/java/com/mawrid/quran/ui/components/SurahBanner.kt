@@ -39,8 +39,8 @@ fun SurahBanner(
         Image(
             painter = painterResource(R.drawable.mawrid_surah_name_bg),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.CenterEnd,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.Center,
             modifier = Modifier.fillMaxSize()
         )
 
