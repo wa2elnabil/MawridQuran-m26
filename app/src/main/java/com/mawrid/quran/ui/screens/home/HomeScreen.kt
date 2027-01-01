@@ -79,12 +79,15 @@ import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.components.MawridTopAppBar
 import com.mawrid.quran.ui.components.MawridHeroBanner
 import com.mawrid.quran.ui.theme.GoldAntique
+import com.mawrid.quran.ui.theme.homeHeroArtwork
+import com.mawrid.quran.ui.theme.homePatternArtwork
+import com.mawrid.quran.ui.theme.continueReadingArtwork
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 
 @Composable
 private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
     val appTheme = LocalAppTheme.current
-    val isMadinahCream = appTheme == AppTheme.MADINAH_CREAM
+    val isManuscript = appTheme == AppTheme.SEPIA
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -92,15 +95,14 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.verticalGradient(
-                    if (isMadinahCream) listOf(Color(0xFF493528), Color(0xFF30251C))
+                    if (isManuscript) listOf(Color(0xFF493528), Color(0xFF30251C))
                     else listOf(Color(0xFF123C30), Color(0xFF09251D))
                 )
             )
     ) {
         Image(
             painter = painterResource(
-                if (isMadinahCream) R.drawable.mawrid_home_hero_brown
-                else R.drawable.mawrid_home_hero
+                homeHeroArtwork(appTheme)
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
@@ -110,17 +112,16 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0f to if (isMadinahCream) Color(0xAA30251C) else Color(0xAA09251D),
-                        0.48f to if (isMadinahCream) Color(0xB3493528) else Color(0xB309261D),
-                        1f to if (isMadinahCream) Color(0xF030251C) else Color(0xF009261D)
+                        0f to if (isManuscript) Color(0xAA30251C) else Color(0xAA09251D),
+                        0.48f to if (isManuscript) Color(0xB3493528) else Color(0xB309261D),
+                        1f to if (isManuscript) Color(0xF030251C) else Color(0xF009261D)
                     )
                 )
             )
         )
         Image(
             painter = painterResource(
-                if (isMadinahCream) R.drawable.mawrid_geometric_pattern_brown
-                else R.drawable.mawrid_geometric_pattern
+                homePatternArtwork(appTheme)
             ),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().alpha(0.10f),
@@ -425,7 +426,8 @@ private fun ContinueReadingCard(
     page: Int,
     onClick: () -> Unit
 ) {
-    val isMadinahCream = LocalAppTheme.current == AppTheme.MADINAH_CREAM
+    val appTheme = LocalAppTheme.current
+    val isManuscript = appTheme == AppTheme.SEPIA
     val isArabic = LocalAppLanguage.current.lowercase().startsWith("ar")
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
@@ -439,8 +441,7 @@ private fun ContinueReadingCard(
         ) {
             Image(
                 painter = painterResource(
-                    if (isMadinahCream) R.drawable.mawrid_continue_reading_brown
-                    else R.drawable.mawrid_continue_reading
+                    continueReadingArtwork(appTheme)
                 ),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = if (isArabic) -1f else 1f },
@@ -449,7 +450,7 @@ private fun ContinueReadingCard(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
-                        (if (isMadinahCream) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
+                        (if (isManuscript) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
                         else listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))).let { if (isArabic) it.reversed() else it }
                     )
                 )
