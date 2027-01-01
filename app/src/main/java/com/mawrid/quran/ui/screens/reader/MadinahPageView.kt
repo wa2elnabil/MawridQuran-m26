@@ -624,35 +624,36 @@ private fun GlyphPage(
                                     textPosition = end + 1
                                 }
 
-                                val onTap: (Int) -> Unit = { offset ->
-                                    // A touch can resolve to the inter-word space
-                                    // rather than a glyph character. Select the nearest
-                                    // real word; never fall back to the first word on
-                                    // the line, which can open an unrelated study entry.
-                                    val chosenIndex = line.words.indices
-                                        .filter { index ->
-                                            val word = line.words[index]
-                                            val range = ranges.getOrNull(index)
-                                            !word.isMarker &&
-                                                range != null &&
-                                                range.first < range.last + 1
+                                val onTap: (Int, Float, android.text.Layout) -> Boolean = { offset, x, textLayout ->
+                                    // Only taps inside the actual word glyph range select it.
+                                    val chosenIndex = line.words.indices.firstOrNull { index ->
+                                        val word = line.words[index]
+                                        val range = ranges.getOrNull(index)
+                                        if (
+                                            word.isMarker ||
+                                            range == null ||
+                                            range.first >= range.last + 1 ||
+                                            offset !in range.first..range.last
+                                        ) {
+                                            false
+                                        } else {
+                                            val left = minOf(
+                                                textLayout.getPrimaryHorizontal(range.first),
+                                                textLayout.getPrimaryHorizontal(range.last + 1)
+                                            )
+                                            val right = maxOf(
+                                                textLayout.getPrimaryHorizontal(range.first),
+                                                textLayout.getPrimaryHorizontal(range.last + 1)
+                                            )
+                                            x >= left && x <= right
                                         }
-                                        .minByOrNull { index ->
-                                            val range = ranges[index]
-                                            when {
-                                                offset < range.first -> range.first - offset
-                                                offset > range.last -> offset - range.last
-                                                else -> 0
-                                            }
-                                        }
-
+                                    }
                                     val chosen = chosenIndex?.let(line.words::get)
                                     if (chosen != null) {
-                                        onWordTap(
-                                            chosen.surah,
-                                            chosen.ayah,
-                                            chosen.word - 1
-                                        )
+                                        onWordTap(chosen.surah, chosen.ayah, chosen.word - 1)
+                                        true
+                                    } else {
+                                        false
                                     }
                                 }
 
