@@ -5,24 +5,33 @@ import com.mawrid.quran.R
 import com.mawrid.quran.domain.model.AppTheme
 
 /**
- * Resolves artwork assets independently from screen layout code.
- * Add theme-specific variants here rather than branching on themes in each screen.
+ * Central artwork selection for theme-aware screens.
+ * The walnut artwork belongs to Manuscript; the other themes use their
+ * normal theme backgrounds until dedicated artwork is designed.
  */
 @DrawableRes
-fun surahListArtwork(
-    theme: AppTheme,
-    landscape: Boolean
-): Int? = when (theme) {
-    AppTheme.MADINAH_CREAM -> if (landscape) {
-        R.drawable.mawrid_surah_list_landscape_brown
+fun surahListArtwork(theme: AppTheme, landscape: Boolean): Int? =
+    if (theme == AppTheme.SEPIA) {
+        if (landscape) {
+            R.drawable.mawrid_surah_list_landscape_brown
+        } else {
+            R.drawable.mawrid_surah_list_portrait_brown
+        }
     } else {
-        R.drawable.mawrid_surah_list_portrait_brown
+        null
     }
-    // Other themes currently have no matching Surah-list artwork.
-    // Returning null lets the screen use its normal theme background.
-    AppTheme.CLASSIC_WHITE,
-    AppTheme.SEPIA,
-    AppTheme.EMERALD_NIGHT,
-    AppTheme.SLATE_DARK,
-    AppTheme.AMOLED_BLACK -> null
-}
+
+@DrawableRes
+fun homeHeroArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.SEPIA) R.drawable.mawrid_home_hero_brown
+    else R.drawable.mawrid_home_hero
+
+@DrawableRes
+fun homePatternArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.SEPIA) R.drawable.mawrid_geometric_pattern_brown
+    else R.drawable.mawrid_geometric_pattern
+
+@DrawableRes
+fun continueReadingArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.SEPIA) R.drawable.mawrid_continue_reading_brown
+    else R.drawable.mawrid_continue_reading
