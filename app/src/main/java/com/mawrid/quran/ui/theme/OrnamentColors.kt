@@ -19,7 +19,7 @@ data class MushafOrnamentPalette(
 fun mushafOrnamentPalette(theme: AppTheme, scheme: ColorScheme): MushafOrnamentPalette {
     val light = scheme.background.luminance() > 0.4f
     val palette = when (theme) {
-        AppTheme.SEPIA -> MushafOrnamentPalette(
+        AppTheme.MANUSCRIPT -> MushafOrnamentPalette(
             frame = Color(0xFF79634A), frameInner = Color(0xFFB4976D),
             gold = Color(0xFFA77B3D), accent = Color(0xFF6A7650), fill = Color(0x0D79634A)
         )
