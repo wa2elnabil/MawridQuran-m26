@@ -91,7 +91,7 @@ fun SurahHeaderDecoration(
             surahNameAr = arName.ifBlank { name },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(68.dp)
         )
 
         if (basmala != null) {
