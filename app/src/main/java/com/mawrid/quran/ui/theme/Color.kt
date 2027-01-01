@@ -8,9 +8,9 @@ val GoldSoft = Color(0xFFD7BC80)
 val GoldDeep = Color(0xFF795B2A)
 val Ivory = Color(0xFFFAF7F0)
 val Parchment = Color(0xFFF0E7D8)
-val EmeraldDeep = Color(0xFF123C32)
-val EmeraldMid = Color(0xFF245B4A)
-val EmeraldSoft = Color(0xFF5F8C72)
+val GardenNightDeep = Color(0xFF123C32)
+val GardenNightMid = Color(0xFF245B4A)
+val GardenNightSoft = Color(0xFF5F8C72)
 
 // Manuscript — muted olive parchment and walnut ink.
 val ManuscriptBg = Color(0xFFECE2D0)
