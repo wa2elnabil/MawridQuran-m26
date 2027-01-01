@@ -56,6 +56,7 @@ import com.mawrid.quran.data.search.QuranIndex
 import com.mawrid.quran.data.tajweed.TajweedRepository
 import com.mawrid.quran.data.tajweed.readableTajweed
 import com.mawrid.quran.ui.components.QuranTextFont
+import com.mawrid.quran.ui.components.QuranTextArtificialBoldFont
 import com.mawrid.quran.ui.components.UnicodeQuranTypeface
 import com.mawrid.quran.ui.components.MushafPageFrame
 import com.mawrid.quran.ui.components.BasmalaOrnament
@@ -576,7 +577,8 @@ internal fun UnicodeMushafPage(
                                                     textPx = textPx,
                                                     scaleX = 1f,
                                                     color = foreground.toArgb(),
-                                                    onTapOffset = null
+                                                    onTapOffset = null,
+                                                    opticalEmphasis = true
                                                 )
                                             },
                                             modifier = Modifier.fillMaxSize()
@@ -585,7 +587,7 @@ internal fun UnicodeMushafPage(
                                 } else {
                                     Text(
                                         text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                        fontFamily = QuranTextFont,
+                                        fontFamily = QuranTextArtificialBoldFont,
                                         fontSize = with(density) { (pageTextPx * 0.78f).toSp() },
                                         color = foreground,
                                         textAlign = TextAlign.Center,
