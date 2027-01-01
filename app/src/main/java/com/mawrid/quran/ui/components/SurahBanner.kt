@@ -31,7 +31,8 @@ fun SurahBanner(
     textColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onPrimaryContainer,
     headerGlyph: String = "",
     ornamentTypeface: Typeface? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fontSizeScale: Float = 1f
 ) {
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
@@ -72,7 +73,7 @@ fun SurahBanner(
                 Text(
                     text = label,
                     fontFamily = QuranTextArtificialBoldFont,
-                    fontSize = with(density) { (hPx * 0.34f).toSp() },
+                    fontSize = with(density) { (hPx * 0.34f * fontSizeScale).toSp() },
                     color = textColor,
                     maxLines = 1,
                     softWrap = false,

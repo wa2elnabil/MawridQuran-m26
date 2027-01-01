@@ -106,6 +106,7 @@ fun SurahHeaderDecoration(
     ) {
         SurahBanner(
             surahNameAr = arName.ifBlank { name },
+            fontSizeScale = 1.2f,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
