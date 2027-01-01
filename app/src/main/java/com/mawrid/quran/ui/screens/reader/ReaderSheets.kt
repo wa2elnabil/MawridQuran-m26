@@ -4,6 +4,7 @@ import android.content.res.Configuration
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -628,9 +629,6 @@ fun JumpSheet(
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
-                            Box(
-                                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f))
-                            )
                         }
                         LazyColumn(Modifier.fillMaxSize()) {
                             items(surahs, key = { it.id }) { s ->
@@ -794,8 +792,16 @@ private fun NavRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x660B0805))
+            .border(
+                width = 1.dp,
+                color = Color(0x45D0AD70),
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         Text(
