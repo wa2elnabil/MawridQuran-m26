@@ -431,6 +431,18 @@ fun ReaderScreen(
     val currentIndex = index
     val currentLayout = layout
     val anchorPage = currentIndex?.pageOf(anchorSurah, anchorAyah) ?: 1
+
+    // A page turn is fresh reading activity: reveal the toolbar and restart its
+    // normal two-second auto-hide countdown.
+    LaunchedEffect(mode, anchorPage) {
+        if (mode == ReaderMode.MUSHAF_PAGE) {
+            bumpChromeActivity()
+            if (chromeMode == "auto_all") {
+                prefsStore.setPlayerVisible(true)
+            }
+        }
+    }
+
     val playingKey = if (playback.hasSession) {
         playback.surahId * 1000 + playback.ayahNumber
     } else {
@@ -470,11 +482,18 @@ fun ReaderScreen(
                         if (completedTap && touchedReadingSurface) {
                             chromeMenuHold = false
                             if (mode == ReaderMode.MUSHAF_PAGE) {
-                                // Tapping the Mushaf page dismisses the toolbar/player;
-                                // a word opens its own information sheet independently.
-                                chromeVisible = false
-                                if (chromeMode == "auto_all") {
-                                    scope.launch { prefsStore.setPlayerVisible(false) }
+                                // Mushaf page taps toggle the reading chrome. A page tap
+                                // after dismissal brings it back; word details remain independent.
+                                if (chromeVisible) {
+                                    chromeVisible = false
+                                    if (chromeMode == "auto_all") {
+                                        scope.launch { prefsStore.setPlayerVisible(false) }
+                                    }
+                                } else {
+                                    bumpChromeActivity()
+                                    if (chromeMode == "auto_all") {
+                                        scope.launch { prefsStore.setPlayerVisible(true) }
+                                    }
                                 }
                             } else {
                                 scope.launch { prefsStore.setPlayerVisible(true) }
