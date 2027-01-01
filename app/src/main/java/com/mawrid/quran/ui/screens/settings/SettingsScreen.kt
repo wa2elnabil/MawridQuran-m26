@@ -456,7 +456,8 @@ fun SettingsScreen(
                     settingsQuery,
                     "theme", "language", "appearance", "tajweed",
                     "chrome", "toolbar", "page", "font", "unicode", "debug",
-                    "سمة", "لغة", "مظهر", "تجويد", "شريط", "خط", "يونيكود"
+                    "orientation", "rotation", "landscape",
+                    "سمة", "لغة", "مظهر", "تجويد", "شريط", "خط", "يونيكود", "تدوير", "اتجاه"
                 )
             ) {
                 SettingsAppearanceSection(
