@@ -385,9 +385,9 @@ internal fun SettingsAppearanceSection(
 @Composable
 private fun themeLabel(theme: AppTheme): String = when (theme) {
     AppTheme.MANUSCRIPT -> tr("Manuscript", "مخطوط")
-    AppTheme.EMERALD_NIGHT -> tr("Garden night", "حديقة ليلية")
-    AppTheme.SLATE_DARK -> tr("Midnight", "منتصف الليل")
-    AppTheme.AMOLED_BLACK -> tr("Obsidian", "سبج")
+    AppTheme.GARDEN_NIGHT -> tr("Garden night", "حديقة ليلية")
+    AppTheme.MIDNIGHT -> tr("Midnight", "منتصف الليل")
+    AppTheme.OBSIDIAN -> tr("Obsidian", "سبج")
 }
 
 private data class ThemeSwatch(
@@ -397,7 +397,7 @@ private data class ThemeSwatch(
 
 private fun themeSwatch(theme: AppTheme): ThemeSwatch = when (theme) {
     AppTheme.MANUSCRIPT -> ThemeSwatch(Color(0xFFECE2D0), Color(0xFF4D3928))
-    AppTheme.EMERALD_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
-    AppTheme.SLATE_DARK -> ThemeSwatch(Color(0xFF101722), Color(0xFFB8CBE5))
-    AppTheme.AMOLED_BLACK -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
+    AppTheme.GARDEN_NIGHT -> ThemeSwatch(Color(0xFF0B1915), Color(0xFFB4D2B9))
+    AppTheme.MIDNIGHT -> ThemeSwatch(Color(0xFF101722), Color(0xFFB8CBE5))
+    AppTheme.OBSIDIAN -> ThemeSwatch(Color(0xFF000000), Color(0xFF9AD6B4))
 }
