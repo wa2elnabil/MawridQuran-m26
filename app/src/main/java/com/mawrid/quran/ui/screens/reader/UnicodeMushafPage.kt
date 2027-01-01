@@ -605,34 +605,31 @@ internal fun UnicodeMushafPage(
                                     "Missing rendered Unicode line on page $page"
                                 }
 
-                                val tapHandler: (Int) -> Unit = { offset ->
-                                    if (rendered.wordHits.isNotEmpty()) {
-                                        // Empty alignment companions (for rare
-                                        // QPC/Unicode boundary differences) are not
-                                        // tappable targets. Resolve gaps to the nearest
-                                        // visible word instead of a zero-length entry.
-                                        val tappableHits = rendered.wordHits.filter {
-                                            it.start < it.end
-                                        }
-                                        val hit = tappableHits.minByOrNull {
-                                            when {
-                                                offset < it.start ->
-                                                    it.start - offset
-
-                                                offset >= it.end ->
-                                                    offset - it.end + 1
-
-                                                else -> 0
-                                            }
-                                        }
-
-                                        hit?.let {
-                                            onWordTap(
-                                                it.ref.surah,
-                                                it.ref.ayah,
-                                                it.ref.word - 1
+                                val tapHandler: (Int, Float, Layout) -> Boolean = { offset, x, textLayout ->
+                                    // Spaces and empty alignment companions are not word targets.
+                                    val hit = rendered.wordHits.firstOrNull { candidate ->
+                                        if (
+                                            candidate.start >= candidate.end ||
+                                            offset !in candidate.start until candidate.end
+                                        ) {
+                                            false
+                                        } else {
+                                            val left = minOf(
+                                                textLayout.getPrimaryHorizontal(candidate.start),
+                                                textLayout.getPrimaryHorizontal(candidate.end)
                                             )
+                                            val right = maxOf(
+                                                textLayout.getPrimaryHorizontal(candidate.start),
+                                                textLayout.getPrimaryHorizontal(candidate.end)
+                                            )
+                                            x >= left && x <= right
                                         }
+                                    }
+                                    if (hit != null) {
+                                        onWordTap(hit.ref.surah, hit.ref.ayah, hit.ref.word - 1)
+                                        true
+                                    } else {
+                                        false
                                     }
                                 }
 
