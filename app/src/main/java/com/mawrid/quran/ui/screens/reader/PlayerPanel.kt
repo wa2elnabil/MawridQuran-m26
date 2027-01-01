@@ -306,9 +306,10 @@ fun PlayerPanel(
                     }
                 }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
+                if (expanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(onClick = onPreviousSurah) {
@@ -339,8 +340,7 @@ fun PlayerPanel(
                                 Icon(Icons.Default.Replay, contentDescription = tr("Replay", "إعادة"))
                             }
                         }
-
-                        
+                }
 
                 if (expanded) {
                     Column(
