@@ -158,7 +158,7 @@ fun PlayerPanel(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = if (state.isPlaying) {
+                                    imageVector = if (state.isPlaying && !hasPendingSelection) {
                                         Icons.Default.Pause
                                     } else {
                                         Icons.Default.PlayArrow
@@ -209,7 +209,9 @@ fun PlayerPanel(
                                 .fillMaxWidth()
                                 .clickable(
                                     onClick = {
-                                        if (state.hasSession) {
+                                        if (hasPendingSelection) {
+                                            onToggleExpand()
+                                        } else if (state.hasSession) {
                                             onOpenPlayingLocation()
                                         } else {
                                             onToggleExpand()
@@ -218,16 +220,16 @@ fun PlayerPanel(
                                 )
                         ) {
                             Text(
-                                text = if (state.hasSession) {
-                                    "$surahTitle · ${tr("Ayah", "آية")} ${
-                                        digits(state.ayahNumber, ar)
-                                    }"
+                                text = if (hasPendingSelection) {
+                                    selectedSurahTitle
+                                } else if (state.hasSession) {
+                                    "$surahTitle · ${tr("Ayah", "آية")} ${digits(state.ayahNumber, ar)}"
                                 } else {
                                     surahTitle
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                                 maxLines = 1,
-                                color = if (state.isPlaying) {
+                                color = if (state.isPlaying && !hasPendingSelection) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
@@ -235,7 +237,7 @@ fun PlayerPanel(
                             )
 
                             Text(
-                                text = statusLine(state, reciter, ar),
+                                text = if (hasPendingSelection) tr("Selected · open player to start", "تم الاختيار · افتح المشغل للبدء") else statusLine(state, reciter, ar),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1
