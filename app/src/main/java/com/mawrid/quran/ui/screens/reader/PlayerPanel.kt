@@ -306,6 +306,42 @@ fun PlayerPanel(
                     }
                 }
 
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = onPreviousSurah) {
+                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                    contentDescription = tr("Previous Surah", "السورة السابقة"))
+                            }
+                            IconButton(onClick = onPrev) {
+                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                    contentDescription = tr("Previous Ayah", "الآية السابقة"))
+                            }
+                            IconButton(onClick = onPlayPause) {
+                                if (state.isLoading) CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.dp)
+                                else Icon(
+                                    if (state.isPlaying && !hasPendingSelection) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (hasPendingSelection) tr("Play selected Surah", "تشغيل السورة المختارة") else tr("Play or pause", "تشغيل أو إيقاف"),
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
+                            IconButton(onClick = onNext) {
+                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                    contentDescription = tr("Next Ayah", "الآية التالية"))
+                            }
+                            IconButton(onClick = onNextSurah) {
+                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                    contentDescription = tr("Next Surah", "السورة التالية"))
+                            }
+                            IconButton(onClick = onReplay) {
+                                Icon(Icons.Default.Replay, contentDescription = tr("Replay", "إعادة"))
+                            }
+                        }
+
+                        
+
                 if (expanded) {
                     Column(
                         Modifier
@@ -373,41 +409,7 @@ fun PlayerPanel(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = onPreviousSurah) {
-                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
-                                    contentDescription = tr("Previous Surah", "السورة السابقة"))
-                            }
-                            IconButton(onClick = onPrev) {
-                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
-                                    contentDescription = tr("Previous Ayah", "الآية السابقة"))
-                            }
-                            IconButton(onClick = onPlayPause) {
-                                if (state.isLoading) CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.dp)
-                                else Icon(
-                                    if (state.isPlaying && !hasPendingSelection) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = if (hasPendingSelection) tr("Play selected Surah", "تشغيل السورة المختارة") else tr("Play or pause", "تشغيل أو إيقاف"),
-                                    modifier = Modifier.size(38.dp)
-                                )
-                            }
-                            IconButton(onClick = onNext) {
-                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
-                                    contentDescription = tr("Next Ayah", "الآية التالية"))
-                            }
-                            IconButton(onClick = onNextSurah) {
-                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
-                                    contentDescription = tr("Next Surah", "السورة التالية"))
-                            }
-                            IconButton(onClick = onReplay) {
-                                Icon(Icons.Default.Replay, contentDescription = tr("Replay", "إعادة"))
-                            }
-                        }
-
-                        }
+}
 
                         if (playerTab == 1) {
                         ExposedDropdownMenuBox(
