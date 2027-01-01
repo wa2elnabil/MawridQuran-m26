@@ -385,7 +385,7 @@ internal fun SettingsAppearanceSection(
 @Composable
 private fun themeLabel(theme: AppTheme): String = when (theme) {
     AppTheme.MANUSCRIPT -> tr("Manuscript", "مخطوط")
-    AppTheme.GARDEN_NIGHT -> tr("Garden night", "حديقة ليلية")
+    AppTheme.GARDEN_NIGHT -> tr("Garden Night", "حديقة ليلية")
     AppTheme.MIDNIGHT -> tr("Midnight", "منتصف الليل")
     AppTheme.OBSIDIAN -> tr("Obsidian", "سبج")
 }
