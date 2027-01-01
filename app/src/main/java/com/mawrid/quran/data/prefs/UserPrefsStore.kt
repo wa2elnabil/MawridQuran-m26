@@ -114,12 +114,12 @@ class UserPrefsStore(private val context: Context) {
     val theme: Flow<AppTheme> =
         data.map { preferences ->
             when (preferences[Keys.THEME]) {
-                AppTheme.SEPIA.name, "MANUSCRIPT" -> AppTheme.SEPIA
+                AppTheme.MANUSCRIPT.name, "SEPIA" -> AppTheme.MANUSCRIPT
                 AppTheme.EMERALD_NIGHT.name, "GARDEN_NIGHT" -> AppTheme.EMERALD_NIGHT
                 AppTheme.SLATE_DARK.name, "MIDNIGHT" -> AppTheme.SLATE_DARK
                 AppTheme.AMOLED_BLACK.name, "OBSIDIAN" -> AppTheme.AMOLED_BLACK
                 // Retired themes and unknown values safely fall back to Manuscript.
-                else -> AppTheme.SEPIA
+                else -> AppTheme.MANUSCRIPT
             }
         }
 
