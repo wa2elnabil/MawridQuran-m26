@@ -93,3 +93,48 @@ fun themeArtworkTokens(theme: AppTheme): ThemeArtworkTokens = when (theme) {
         continueSubtitle = Color(0xFFE9DDBF)
     )
 }
+
+
+/**
+ * Row styling for the Surah navigation list. Kept separate from Material
+ * surfaces so the list remains legible over decorative artwork and across
+ * all four themes.
+ */
+data class SurahListRowTokens(
+    val container: Color,
+    val border: Color,
+    val number: Color,
+    val title: Color,
+    val subtitle: Color
+)
+
+fun surahListRowTokens(theme: AppTheme): SurahListRowTokens = when (theme) {
+    AppTheme.MANUSCRIPT -> SurahListRowTokens(
+        container = Color(0x990B0805),
+        border = Color(0x66D0AD70),
+        number = Color(0xFFFFE4B3),
+        title = Color(0xFFFFF8EB),
+        subtitle = Color(0xFFE2C99A)
+    )
+    AppTheme.GARDEN_NIGHT -> SurahListRowTokens(
+        container = Color(0xCC142820),
+        border = Color(0x776F987D),
+        number = Color(0xFFE2C58A),
+        title = Color(0xFFF0F4ED),
+        subtitle = Color(0xFFB8C8BB)
+    )
+    AppTheme.MIDNIGHT -> SurahListRowTokens(
+        container = Color(0xCC192333),
+        border = Color(0x77687B96),
+        number = Color(0xFFE0CCA0),
+        title = Color(0xFFF0F3F9),
+        subtitle = Color(0xFFB7C4D6)
+    )
+    AppTheme.OBSIDIAN -> SurahListRowTokens(
+        container = Color(0xE6090D0B),
+        border = Color(0x776B765F),
+        number = Color(0xFFE0C27C),
+        title = Color(0xFFF1F2EE),
+        subtitle = Color(0xFFB3BDB5)
+    )
+}
