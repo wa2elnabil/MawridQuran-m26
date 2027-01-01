@@ -120,6 +120,7 @@ fun AyahArabicText(
         fontSize = fontSize,
         lineHeight = (fontSize.value * 2.05f).sp,
         fontFamily = QuranTextFont,
+        fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onBackground,
         onTextLayout = { layout = it },
