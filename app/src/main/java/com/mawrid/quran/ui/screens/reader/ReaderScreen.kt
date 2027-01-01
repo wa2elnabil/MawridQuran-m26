@@ -302,7 +302,7 @@ fun ReaderScreen(
         flash: Boolean = true
     ) {
         anchorSurah = surah.coerceIn(1, 114)
-        anchorAyah = ayah.coerceAtLeast(1)
+        anchorAyah = if (mode == ReaderMode.AYAH_SCROLL && ayah == 0) 0 else ayah.coerceAtLeast(1)
         jumpTick++
 
         if (flash) {
@@ -755,7 +755,7 @@ fun ReaderScreen(
                             prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
                         }
                         startPlayback(target, 1, updated)
-                        jumpTo(target, 1, flash = false)
+                        jumpTo(target, if (mode == ReaderMode.AYAH_SCROLL) 0 else 1, flash = false)
                     }
                 },
                 onNextSurah = {
@@ -771,7 +771,7 @@ fun ReaderScreen(
                             prefsStore.setPlaybackOptions(updated.scope, updated.mode, updated.count, updated.pauseMs)
                         }
                         startPlayback(target, 1, updated)
-                        jumpTo(target, 1, flash = false)
+                        jumpTo(target, if (mode == ReaderMode.AYAH_SCROLL) 0 else 1, flash = false)
                     }
                 },
                 onSelectSurah = { selectedId ->
