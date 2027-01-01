@@ -37,6 +37,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import com.mawrid.quran.ui.theme.GoldAntique
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -108,6 +111,7 @@ fun PlayerPanel(
 
     var menu by remember { mutableStateOf(false) }
     var showSurahPicker by remember { mutableStateOf(false) }
+    var playerTab by remember { mutableIntStateOf(0) }
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -288,6 +292,21 @@ fun PlayerPanel(
                 }
 
                 if (expanded) {
+                    TabRow(selectedTabIndex = playerTab) {
+                        Tab(
+                            selected = playerTab == 0,
+                            onClick = { playerTab = 0 },
+                            text = { Text(tr("Player", "المشغل")) }
+                        )
+                        Tab(
+                            selected = playerTab == 1,
+                            onClick = { playerTab = 1 },
+                            text = { Text(tr("Settings", "الإعدادات")) }
+                        )
+                    }
+                }
+
+                if (expanded) {
                     Column(
                         Modifier
                             .weight(1f)
@@ -296,6 +315,7 @@ fun PlayerPanel(
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (playerTab == 0) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -387,6 +407,9 @@ fun PlayerPanel(
                             }
                         }
 
+                        }
+
+                        if (playerTab == 1) {
                         ExposedDropdownMenuBox(
                             expanded = menu,
                             onExpandedChange = { menu = it }
@@ -570,6 +593,7 @@ fun PlayerPanel(
                             enabled = state.hasSession
                         ) {
                             Text(tr("Stop and clear", "إيقاف وإنهاء"))
+                        }
                         }
                     }
                 }
