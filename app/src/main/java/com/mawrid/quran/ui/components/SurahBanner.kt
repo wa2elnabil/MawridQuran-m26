@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -101,7 +100,8 @@ fun SurahBanner(
                                 (textColor.green * 255).toInt().coerceIn(0, 255),
                                 (textColor.blue * 255).toInt().coerceIn(0, 255)
                             ),
-                            onTapOffset = null
+                            onTapOffset = null,
+                            opticalEmphasis = true
                         )
                     },
                     // Use a fresh Modifier — reusing the outer [modifier] here
@@ -113,8 +113,7 @@ fun SurahBanner(
                     if (surahNameAr.startsWith("سورة")) surahNameAr else "سورة $surahNameAr"
                 Text(
                     text = label,
-                    fontFamily = QuranTextFont,
-                    fontWeight = FontWeight.Medium,
+                    fontFamily = QuranTextArtificialBoldFont,
                     fontSize = with(density) { (hPx * 0.34f).toSp() },
                     color = textColor,
                     maxLines = 1,
