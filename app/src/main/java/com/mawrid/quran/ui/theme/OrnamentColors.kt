@@ -23,15 +23,15 @@ fun mushafOrnamentPalette(theme: AppTheme, scheme: ColorScheme): MushafOrnamentP
             frame = Color(0xFF79634A), frameInner = Color(0xFFB4976D),
             gold = Color(0xFFA77B3D), accent = Color(0xFF6A7650), fill = Color(0x0D79634A)
         )
-        AppTheme.EMERALD_NIGHT -> MushafOrnamentPalette(
+        AppTheme.GARDEN_NIGHT -> MushafOrnamentPalette(
             frame = Color(0xFF668D76), frameInner = Color(0xFF9B8755),
             gold = Color(0xFFD0B574), accent = Color(0xFF8FB59B), fill = Color(0x0DD0B574)
         )
-        AppTheme.SLATE_DARK -> MushafOrnamentPalette(
+        AppTheme.MIDNIGHT -> MushafOrnamentPalette(
             frame = Color(0xFF78917F), frameInner = Color(0xFF9C895E),
             gold = Color(0xFFC9AD75), accent = Color(0xFF9AB6A0), fill = Color(0x0DC9AD75)
         )
-        AppTheme.AMOLED_BLACK -> MushafOrnamentPalette(
+        AppTheme.OBSIDIAN -> MushafOrnamentPalette(
             frame = Color(0xFF648C73), frameInner = Color(0xFF9C8550),
             gold = Color(0xFFC7A65E), accent = Color(0xFF83AE91), fill = Color(0x0CC7A65E)
         )
