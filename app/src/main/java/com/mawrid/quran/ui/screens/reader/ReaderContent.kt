@@ -513,12 +513,18 @@ internal fun AyahListReader(
             return@LaunchedEffect
         }
 
-        val targetIndex = ayahs.indexOfFirst {
-            it.ayahNumber == anchorAyah
-        }
+        if (anchorAyah == 0) {
+            // A Surah-navigation request targets the header decoration,
+            // which is the first LazyColumn item before the first ayah.
+            listState.scrollToItem(0)
+        } else {
+            val targetIndex = ayahs.indexOfFirst {
+                it.ayahNumber == anchorAyah
+            }
 
-        if (targetIndex >= 0) {
-            listState.scrollToItem(targetIndex + 1)
+            if (targetIndex >= 0) {
+                listState.scrollToItem(targetIndex + 1)
+            }
         }
     }
 
