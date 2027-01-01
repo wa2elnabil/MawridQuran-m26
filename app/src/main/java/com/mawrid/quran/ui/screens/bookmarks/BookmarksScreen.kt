@@ -187,7 +187,7 @@ fun BookmarksScreen(
                 )
                 MawridArtworkDivider(R.drawable.mawrid_divider_01, modifier = Modifier.padding(horizontal = 28.dp), height = 42.dp)
                 MawridArtworkPanel(
-                    imageRes = if (LocalAppTheme.current == AppTheme.MADINAH_CREAM)
+                    imageRes = if (LocalAppTheme.current == AppTheme.SEPIA)
                         R.drawable.mawrid_empty_bookmarks_brown
                     else R.drawable.mawrid_empty_bookmarks,
                     contentDescription = tr("Bookmark collection illustration", "رسم توضيحي للعلامات المرجعية"),
