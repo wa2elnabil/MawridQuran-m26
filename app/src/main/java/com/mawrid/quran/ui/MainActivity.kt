@@ -159,8 +159,7 @@ class MainActivity : ComponentActivity() {
                         // app surfaces as the user switches between themes.
                         SideEffect {
                             val useDarkSystemBarIcons =
-                                theme == AppTheme.SEPIA ||
-                                    theme == AppTheme.SEPIA
+                                theme == AppTheme.SEPIA
 
                             val insetsController =
                                 WindowCompat.getInsetsController(
