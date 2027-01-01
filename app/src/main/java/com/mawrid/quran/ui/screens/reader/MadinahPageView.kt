@@ -150,6 +150,7 @@ fun MadinahPageView(
     wordHighlightColor: Color,
     ayahTints: Map<Int, Color>,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    onEmptyTap: () -> Unit,
     loading: Boolean,
     loadFailed: Boolean,
     onRetry: () -> Unit,
@@ -186,6 +187,7 @@ fun MadinahPageView(
                     ayahHighlightColor = ayahHighlightColor,
                     wordHighlightColor = wordHighlightColor,
                     onWordTap = onWordTap,
+                    onEmptyTap = onEmptyTap,
                     globalWidestLineAtUnit = globalWidestLineAtUnit,
                     modifier = modifier
                 )
@@ -278,6 +280,7 @@ private fun GlyphPage(
     ayahHighlightColor: Color,
     wordHighlightColor: Color,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    onEmptyTap: () -> Unit,
     globalWidestLineAtUnit: Float?,
     modifier: Modifier = Modifier
 ) {
@@ -675,6 +678,7 @@ private fun GlyphPage(
                                             scaleX = 1f,
                                             color = foregroundArgb,
                                             onTapOffset = onTap,
+                                            onEmptyTap = onEmptyTap,
                                             highlightStart = ayahHighlightStart,
                                             highlightEnd = ayahHighlightEnd,
                                             highlightColor = if (

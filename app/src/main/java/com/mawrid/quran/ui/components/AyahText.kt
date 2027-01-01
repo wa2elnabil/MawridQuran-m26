@@ -112,6 +112,7 @@ fun AyahArabicText(
     fontSize: TextUnit,
     onWordTap: (tokenIndex: Int) -> Unit,
     onLongPress: () -> Unit,
+    onEmptyTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -137,8 +138,16 @@ fun AyahArabicText(
                                 pos.x <= glyphBounds.right &&
                                 pos.y >= glyphBounds.top &&
                                 pos.y <= glyphBounds.bottom
-                            if (off in range && hitGlyph) onWordTap(token)
+                            if (off in range && hitGlyph) {
+                                onWordTap(token)
+                            } else {
+                                onEmptyTap()
+                            }
+                        } else {
+                            onEmptyTap()
                         }
+                    } else {
+                        onEmptyTap()
                     }
                 },
                 onLongPress = { onLongPress() }

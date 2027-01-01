@@ -53,7 +53,7 @@ fun SurahBanner(
                         view.bind(
                             text = headerGlyph,
                             face = ornamentTypeface,
-                            textPx = hPx * 0.52f,
+                            textPx = hPx * 0.50f,
                             scaleX = 1f,
                             color = android.graphics.Color.argb(
                                 255,

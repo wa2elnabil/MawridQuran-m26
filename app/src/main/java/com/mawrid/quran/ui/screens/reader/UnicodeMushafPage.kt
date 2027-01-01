@@ -286,6 +286,7 @@ internal fun UnicodeMushafPage(
     ayahHighlightColor: Color,
     wordHighlightColor: Color,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
+    onEmptyTap: () -> Unit,
     ayahTints: Map<Int, Color> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
@@ -649,6 +650,7 @@ internal fun UnicodeMushafPage(
                                             scaleX = 1f,
                                             color = foreground.toArgb(),
                                             onTapOffset = tapHandler,
+                                            onEmptyTap = onEmptyTap,
                                             includeFontPad = false,
                                             opticalEmphasis = true
                                         )

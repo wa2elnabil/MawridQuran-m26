@@ -133,7 +133,8 @@ internal fun MadinahPager(
     playbackWordColor: Color,
     tints: Map<Int, Color>,
     onAnchor: (Int, Int) -> Unit,
-    onWordTap: (Int, Int, Int) -> Unit
+    onWordTap: (Int, Int, Int) -> Unit,
+    onEmptyTap: () -> Unit
 ) {
     val total = layout.pageCount
     val configuration = LocalConfiguration.current
@@ -377,7 +378,8 @@ internal fun MadinahPager(
                                 retryCount++
                             },
                             globalWidestLineAtUnit = globalWidestLineAtUnit,
-                            onWordTap = onWordTap
+                            onWordTap = onWordTap,
+                            onEmptyTap = onEmptyTap
                         )
                     } else {
                         UnicodeMushafPage(
@@ -475,7 +477,8 @@ internal fun AyahListReader(
     translationOn: Boolean,
     onAnchor: (Int, Int) -> Unit,
     onGoSurah: (Int) -> Unit,
-    onTap: (surah: Int, ayah: Int, token: Int) -> Unit
+    onTap: (surah: Int, ayah: Int, token: Int) -> Unit,
+    onEmptyTap: () -> Unit
 ) {
     var ayahs by remember {
         mutableStateOf<List<AyahEntity>>(emptyList())
@@ -670,6 +673,7 @@ internal fun AyahListReader(
                             -1
                         )
                     },
+                    onEmptyTap = onEmptyTap,
                     modifier = Modifier.fillMaxWidth()
                 )
 

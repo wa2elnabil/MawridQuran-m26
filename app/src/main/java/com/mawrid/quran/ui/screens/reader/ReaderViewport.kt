@@ -69,6 +69,7 @@ internal fun ReaderViewport(
     translationOn: Boolean,
     onAnchor: (Int, Int) -> Unit,
     onWordTap: (Int, Int, Int) -> Unit,
+    onEmptyTap: () -> Unit,
     onGoSurah: (Int) -> Unit
 ) {
     var readingTouchTick by remember { mutableIntStateOf(0) }
@@ -172,7 +173,8 @@ internal fun ReaderViewport(
                         playbackWordColor = playbackWordColor,
                         tints = tints,
                         onAnchor = onAnchor,
-                        onWordTap = onWordTap
+                        onWordTap = onWordTap,
+                        onEmptyTap = onEmptyTap
                     )
                 }
             }
@@ -210,7 +212,8 @@ internal fun ReaderViewport(
                         translationOn = translationOn,
                         onAnchor = onAnchor,
                         onGoSurah = onGoSurah,
-                        onTap = onWordTap
+                        onTap = onWordTap,
+                        onEmptyTap = onEmptyTap
                     )
 
                     if (fontControlVisible || fontControlAlpha > 0.01f) {

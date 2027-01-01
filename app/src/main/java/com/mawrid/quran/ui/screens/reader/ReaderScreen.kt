@@ -285,6 +285,17 @@ fun ReaderScreen(
         chromeVisible = true
     }
 
+    fun toggleChromeFromReadingTap() {
+        chromeMenuHold = false
+        if (chromeVisible) {
+            chromeVisible = false
+            if (chromeMode == "auto_all") scope.launch { prefsStore.setPlayerVisible(false) }
+        } else {
+            bumpChromeActivity()
+            if (chromeMode == "auto_all") scope.launch { prefsStore.setPlayerVisible(true) }
+        }
+    }
+
     fun jumpTo(
         surah: Int,
         ayah: Int,
@@ -482,21 +493,7 @@ fun ReaderScreen(
                             }
                         }
                         if (completedTap && touchedReadingSurface) {
-                            chromeMenuHold = false
-                            // Empty-space taps toggle the chrome in both reader modes.
-                            // Exact word taps are consumed by the text gesture and never
-                            // reach this branch.
-                            if (chromeVisible) {
-                                chromeVisible = false
-                                if (chromeMode == "auto_all") {
-                                    scope.launch { prefsStore.setPlayerVisible(false) }
-                                }
-                            } else {
-                                bumpChromeActivity()
-                                if (chromeMode == "auto_all") {
-                                    scope.launch { prefsStore.setPlayerVisible(true) }
-                                }
-                            }
+                            toggleChromeFromReadingTap()
                         }
                     }
                 }
@@ -539,6 +536,7 @@ fun ReaderScreen(
                 onWordTap = { surah, ayah, word ->
                     sheet = ReaderSheetTarget(surah, ayah, word)
                 },
+                onEmptyTap = ::toggleChromeFromReadingTap,
                 onGoSurah = { surah ->
                     jumpTo(surah, 1, flash = false)
                 }
