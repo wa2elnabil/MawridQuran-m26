@@ -52,6 +52,7 @@ internal fun SettingsAppearanceSection(
     val chromeHideSeconds by prefsStore.chromeHideSeconds.collectAsState(initial = 2)
     val pageFontOn by prefsStore.pageFontOn.collectAsState(initial = false)
     val debugOverlay by prefsStore.debugOverlay.collectAsState(initial = false)
+    val allowDeviceRotation by prefsStore.allowDeviceRotation.collectAsState(initial = true)
     var showQpcDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -275,6 +276,17 @@ internal fun SettingsAppearanceSection(
                 checked = keepOn,
                 onCheckedChange = { enabled ->
                     scope.launch { prefsStore.setKeepScreenOn(enabled) }
+                }
+            )
+            SettingsSwitch(
+                title = tr("Allow screen rotation", "السماح بتدوير الشاشة"),
+                subtitle = tr(
+                    "Follow device orientation, including landscape and upside-down rotation.",
+                    "اتباع اتجاه الجهاز، بما في ذلك الوضع الأفقي والدوران ١٨٠ درجة."
+                ),
+                checked = allowDeviceRotation,
+                onCheckedChange = { enabled ->
+                    scope.launch { prefsStore.setAllowDeviceRotation(enabled) }
                 }
             )
         }
