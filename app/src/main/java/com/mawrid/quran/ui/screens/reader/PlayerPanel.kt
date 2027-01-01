@@ -51,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -234,7 +233,6 @@ fun PlayerPanel(
                     }
 
                     // Primary tap: go to the playing ayah in the reader.
-                    // Expand control remains a separate icon.
                     Box(
                         modifier = Modifier
                             .weight(1f)
