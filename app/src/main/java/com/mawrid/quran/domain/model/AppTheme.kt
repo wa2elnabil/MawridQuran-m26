@@ -1,8 +1,7 @@
 package com.mawrid.quran.domain.model
 
+/** The four supported reading themes. */
 enum class AppTheme {
-    MADINAH_CREAM,
-    CLASSIC_WHITE,
     SEPIA,
     EMERALD_NIGHT,
     SLATE_DARK,
