@@ -80,6 +80,8 @@ import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
 import com.mawrid.quran.ui.theme.surahListArtwork
+import com.mawrid.quran.ui.theme.surahListRowTokens
+import com.mawrid.quran.ui.theme.SurahListRowTokens
 import kotlinx.coroutines.launch
 
 data class WordInfo(
@@ -615,10 +617,12 @@ fun JumpSheet(
                 0 -> {
                     val configuration = LocalConfiguration.current
                     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    val activeTheme = LocalAppTheme.current
                     val artwork = surahListArtwork(
-                        theme = LocalAppTheme.current,
+                        theme = activeTheme,
                         landscape = isLandscape
                     )
+                    val rowTokens = surahListRowTokens(activeTheme)
                     Box(
                         Modifier.weight(1f).fillMaxWidth()
                     ) {
@@ -627,7 +631,8 @@ fun JumpSheet(
                                 painter = painterResource(artwork),
                                 contentDescription = null,
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Crop,
+                                alignment = androidx.compose.ui.Alignment.CenterEnd
                             )
                         }
                         LazyColumn(Modifier.fillMaxSize()) {
@@ -637,7 +642,7 @@ fun JumpSheet(
                                     if (ar) s.nameAr else s.nameEn,
                                     "${num(s.ayahCount)} ${tr("ayahs", "آية")} · " +
                                         revelationLabel(s.revelationType),
-                                    onImageBackground = artwork != null
+                                    style = rowTokens
                                 ) {
                                     onPick(s.id, 1)
                                 }
@@ -783,23 +788,24 @@ private fun NavRow(
     num: String,
     title: String,
     sub: String,
-    onImageBackground: Boolean = false,
+    style: SurahListRowTokens? = null,
     onClick: () -> Unit
 ) {
-    val primaryText = if (onImageBackground) Color(0xFFFFF4DF) else MaterialTheme.colorScheme.primary
-    val titleText = if (onImageBackground) Color(0xFFFFF8EB) else MaterialTheme.colorScheme.onSurface
-    val secondaryText = if (onImageBackground) Color(0xFFE2C99A) else MaterialTheme.colorScheme.secondary
+    val container = style?.container
+        ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+    val outline = style?.border
+        ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val numberColor = style?.number ?: MaterialTheme.colorScheme.primary
+    val titleColor = style?.title ?: MaterialTheme.colorScheme.onSurface
+    val subtitleColor = style?.subtitle ?: MaterialTheme.colorScheme.onSurfaceVariant
+
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0x660B0805))
-            .border(
-                width = 1.dp,
-                color = Color(0x45D0AD70),
-                shape = RoundedCornerShape(12.dp)
-            )
+            .background(container)
+            .border(1.dp, outline, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -807,21 +813,21 @@ private fun NavRow(
         Text(
             num,
             Modifier.width(44.dp),
-            color = primaryText,
+            color = numberColor,
             style = MaterialTheme.typography.titleMedium
         )
 
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                color = titleText,
+                color = titleColor,
                 style = MaterialTheme.typography.titleMedium
             )
 
             Text(
                 sub,
                 style = MaterialTheme.typography.labelMedium,
-                color = secondaryText
+                color = subtitleColor
             )
         }
     }
