@@ -466,11 +466,13 @@ fun ReaderScreen(
                         // handled by the embedded Android text views are still seen.
                         var completedTap = false
                         while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val event = awaitPointerEvent(PointerEventPass.Final)
                             val change = event.changes.firstOrNull { it.id == down.id }
                                 ?: break
                             if (!change.pressed) {
-                                completedTap = true
+                                // Child word gestures consume their tap. Only an
+                                // unhandled tap on empty reading space changes chrome.
+                                completedTap = !change.isConsumed
                                 break
                             }
                             val delta = change.position - down.position
@@ -481,23 +483,19 @@ fun ReaderScreen(
                         }
                         if (completedTap && touchedReadingSurface) {
                             chromeMenuHold = false
-                            if (mode == ReaderMode.MUSHAF_PAGE) {
-                                // Mushaf page taps toggle the reading chrome. A page tap
-                                // after dismissal brings it back; word details remain independent.
-                                if (chromeVisible) {
-                                    chromeVisible = false
-                                    if (chromeMode == "auto_all") {
-                                        scope.launch { prefsStore.setPlayerVisible(false) }
-                                    }
-                                } else {
-                                    bumpChromeActivity()
-                                    if (chromeMode == "auto_all") {
-                                        scope.launch { prefsStore.setPlayerVisible(true) }
-                                    }
+                            // Empty-space taps toggle the chrome in both reader modes.
+                            // Exact word taps are consumed by the text gesture and never
+                            // reach this branch.
+                            if (chromeVisible) {
+                                chromeVisible = false
+                                if (chromeMode == "auto_all") {
+                                    scope.launch { prefsStore.setPlayerVisible(false) }
                                 }
                             } else {
-                                scope.launch { prefsStore.setPlayerVisible(true) }
                                 bumpChromeActivity()
+                                if (chromeMode == "auto_all") {
+                                    scope.launch { prefsStore.setPlayerVisible(true) }
+                                }
                             }
                         }
                     }

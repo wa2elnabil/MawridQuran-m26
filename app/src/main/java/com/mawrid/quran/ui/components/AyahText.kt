@@ -129,8 +129,17 @@ fun AyahArabicText(
                     val l = layout
                     if (l != null) {
                         val off = l.getOffsetForPosition(pos)
-                        onWordTap(words.tokenAtOffset(off))
-                    } else onWordTap(-1)
+                        val token = words.tokenAtOffset(off)
+                        if (token >= 0) {
+                            val range = words.tokenRanges[token]
+                            val glyphBounds = l.getBoundingBox(off)
+                            val hitGlyph = pos.x >= glyphBounds.left &&
+                                pos.x <= glyphBounds.right &&
+                                pos.y >= glyphBounds.top &&
+                                pos.y <= glyphBounds.bottom
+                            if (off in range && hitGlyph) onWordTap(token)
+                        }
+                    }
                 },
                 onLongPress = { onLongPress() }
             )
