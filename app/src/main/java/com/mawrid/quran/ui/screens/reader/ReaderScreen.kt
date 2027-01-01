@@ -446,13 +446,37 @@ fun ReaderScreen(
                         val touchedReadingSurface =
                             down.position.y > 64.dp.toPx() &&
                                 down.position.y < size.height - bottomControlInset
-                        if (touchedReadingSurface) {
-                            chromeMenuHold = false
-                            scope.launch { prefsStore.setPlayerVisible(true) }
+                        // Observe the full gesture in the Initial pass so taps
+                        // handled by the embedded Android text views are still seen.
+                        var completedTap = false
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                                ?: break
+                            if (!change.pressed) {
+                                completedTap = true
+                                break
+                            }
+                            val delta = change.position - down.position
+                            val slop = viewConfiguration.touchSlop
+                            if (delta.x * delta.x + delta.y * delta.y > slop * slop) {
+                                break
+                            }
                         }
-                        bumpChromeActivity()
-                        waitForUpOrCancellation()
-                        bumpChromeActivity()
+                        if (completedTap && touchedReadingSurface) {
+                            chromeMenuHold = false
+                            if (mode == ReaderMode.MUSHAF_PAGE) {
+                                // Tapping the Mushaf page dismisses the toolbar/player;
+                                // a word opens its own information sheet independently.
+                                chromeVisible = false
+                                if (chromeMode == "auto_all") {
+                                    scope.launch { prefsStore.setPlayerVisible(false) }
+                                }
+                            } else {
+                                scope.launch { prefsStore.setPlayerVisible(true) }
+                                bumpChromeActivity()
+                            }
+                        }
                     }
                 }
         ) {
