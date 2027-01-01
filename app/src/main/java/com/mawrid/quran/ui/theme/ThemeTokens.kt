@@ -24,7 +24,7 @@ data class ThemeArtworkTokens(
 )
 
 fun themeArtworkTokens(theme: AppTheme): ThemeArtworkTokens = when (theme) {
-    AppTheme.SEPIA -> ThemeArtworkTokens(
+    AppTheme.MANUSCRIPT -> ThemeArtworkTokens(
         heroGradientStart = Color(0xFF493528),
         heroGradientEnd = Color(0xFF30251C),
         heroScrimTop = Color(0xAA30251C),
