@@ -21,10 +21,8 @@ import com.mawrid.quran.R
 import com.mawrid.quran.ui.screens.reader.QpcLineView
 
 /**
- * Uses the supplied walnut Surah-list artwork as the actual Surah-name
- * background. The matching portrait/landscape asset is selected from the
- * available banner bounds; the artwork is cropped proportionally, never
- * stretched. Shared by Unicode Mushaf and continuous reading.
+ * Uses one shared Surah-name background across all themes and orientations.
+ * Shared by Unicode Mushaf and continuous reading.
  */
 @Composable
 fun SurahBanner(
@@ -38,15 +36,8 @@ fun SurahBanner(
     BoxWithConstraints(modifier) {
         val density = LocalDensity.current
         val hPx = with(density) { maxHeight.toPx() }
-        val landscape = maxWidth > maxHeight
-        val artwork = if (landscape) {
-            R.drawable.mawrid_surah_list_landscape_brown
-        } else {
-            R.drawable.mawrid_surah_list_portrait_brown
-        }
-
         Image(
-            painter = painterResource(artwork),
+            painter = painterResource(R.drawable.mawrid_surah_name_bg),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             alignment = Alignment.CenterEnd,
