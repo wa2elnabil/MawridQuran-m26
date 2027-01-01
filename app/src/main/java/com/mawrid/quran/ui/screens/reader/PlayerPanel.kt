@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.domain.model.PlaybackState
+import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.Reciter
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
@@ -73,6 +74,10 @@ import com.mawrid.quran.ui.components.tr
 fun PlayerPanel(
     state: PlaybackState,
     surahTitle: String,
+    surahList: List<SurahEntity>,
+    selectedSurahId: Int,
+    selectedSurahTitle: String,
+    hasPendingSelection: Boolean,
     ayahCount: Int,
     currentAyah: Int,
     reciterId: String,
@@ -84,6 +89,7 @@ fun PlayerPanel(
     onNext: () -> Unit,
     onPreviousSurah: () -> Unit,
     onNextSurah: () -> Unit,
+    onSelectSurah: (Int) -> Unit,
     onReplay: () -> Unit = {},
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
@@ -101,6 +107,7 @@ fun PlayerPanel(
     val reciter = Reciter.byId(reciterId)
 
     var menu by remember { mutableStateOf(false) }
+    var showSurahPicker by remember { mutableStateOf(false) }
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -116,6 +123,7 @@ fun PlayerPanel(
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
                 MawridTopRule()
 
+                if (!expanded) {
                 // Transport controls stay in a stable visual order:
                 // previous | play | next.
                 // Arabic uses the opposite skip-arrow artwork.
@@ -257,6 +265,26 @@ fun PlayerPanel(
                     }
                 }
 
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tr("Audio player", "مشغل الصوتيات"), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("Recitation controls and settings", "التحكم في التلاوة وإعداداتها"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = onToggleExpand) {
+                            Icon(Icons.Default.ExpandMore, contentDescription = tr("Minimize player", "تصغير المشغل"))
+                        }
+                        IconButton(onClick = onHide) {
+                            Icon(Icons.Default.Close, contentDescription = tr("Hide player", "إخفاء المشغل"))
+                        }
+                    }
+                }
+
                 if (expanded) {
                     Column(
                         Modifier
@@ -266,26 +294,94 @@ fun PlayerPanel(
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(tr("Now playing", "يُشغّل الآن"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(
+                                    if (state.hasSession) surahTitle else tr("Nothing is playing", "لا يوجد تشغيل حالي"),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    if (state.hasSession) "${tr("Ayah", "آية")} ${digits(state.ayahNumber, ar)} · ${statusLine(state, reciter, ar)}"
+                                    else tr("Choose a Surah below to prepare playback.", "اختر سورة بالأسفل لتجهيز التشغيل."),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                if (state.hasSession) {
+                                    Text(tr("Go to playing ayah", "الانتقال إلى الآية الحالية"),
+                                        modifier = Modifier.clickable(onClick = onOpenPlayingLocation).padding(top = 4.dp),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                }
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(tr("Selected for playback", "السورة المختارة للتشغيل"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(selectedSurahTitle, style = MaterialTheme.typography.titleLarge)
+                                        Text(tr("Starts from Ayah 1 · Selection does not start audio", "تبدأ من الآية ١ · الاختيار لا يبدأ الصوت"),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    OutlinedButton(onClick = { showSurahPicker = true }) {
+                                        Text(tr("Choose Surah", "اختيار سورة"))
+                                    }
+                                }
+                                if (hasPendingSelection && state.hasSession) {
+                                    Text(tr("The current recitation continues until you press Play.", "تستمر التلاوة الحالية حتى تضغط تشغيل."),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(onClick = onPreviousSurah, modifier = Modifier.weight(1f)) {
-                                Icon(
-                                    if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(tr("Previous surah", "السورة السابقة"), maxLines = 1)
+                            IconButton(onClick = onPreviousSurah) {
+                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                    contentDescription = tr("Previous Surah", "السورة السابقة"))
                             }
-                            OutlinedButton(onClick = onNextSurah, modifier = Modifier.weight(1f)) {
-                                Icon(
-                                    if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                            IconButton(onClick = onPrev) {
+                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
+                                    contentDescription = tr("Previous Ayah", "الآية السابقة"))
+                            }
+                            IconButton(onClick = onPlayPause) {
+                                if (state.isLoading) CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.dp)
+                                else Icon(
+                                    if (state.isPlaying && !hasPendingSelection) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (hasPendingSelection) tr("Play selected Surah", "تشغيل السورة المختارة") else tr("Play or pause", "تشغيل أو إيقاف"),
+                                    modifier = Modifier.size(38.dp)
                                 )
-                                Text(tr("Next surah", "السورة التالية"), maxLines = 1)
+                            }
+                            IconButton(onClick = onNext) {
+                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                    contentDescription = tr("Next Ayah", "الآية التالية"))
+                            }
+                            IconButton(onClick = onNextSurah) {
+                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
+                                    contentDescription = tr("Next Surah", "السورة التالية"))
+                            }
+                            IconButton(onClick = onReplay) {
+                                Icon(Icons.Default.Replay, contentDescription = tr("Replay", "إعادة"))
                             }
                         }
 
@@ -476,6 +572,17 @@ fun PlayerPanel(
                     }
                 }
             }
+        }
+        if (showSurahPicker) {
+            SurahPickerDialog(
+                surahs = surahList,
+                selectedSurahId = selectedSurahId,
+                onDismiss = { showSurahPicker = false },
+                onSelect = { id ->
+                    onSelectSurah(id)
+                    showSurahPicker = false
+                }
+            )
         }
     }
 }
