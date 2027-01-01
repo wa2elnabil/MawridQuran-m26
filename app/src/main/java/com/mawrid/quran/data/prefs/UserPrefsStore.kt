@@ -112,12 +112,15 @@ class UserPrefsStore(private val context: Context) {
         data.map { it[Keys.LANGUAGE] ?: "ar" }
 
     val theme: Flow<AppTheme> =
-        data.map {
-            runCatching {
-                AppTheme.valueOf(
-                    it[Keys.THEME] ?: AppTheme.MADINAH_CREAM.name
-                )
-            }.getOrDefault(AppTheme.MADINAH_CREAM)
+        data.map { preferences ->
+            when (preferences[Keys.THEME]) {
+                AppTheme.SEPIA.name, "MANUSCRIPT" -> AppTheme.SEPIA
+                AppTheme.EMERALD_NIGHT.name, "GARDEN_NIGHT" -> AppTheme.EMERALD_NIGHT
+                AppTheme.SLATE_DARK.name, "MIDNIGHT" -> AppTheme.SLATE_DARK
+                AppTheme.AMOLED_BLACK.name, "OBSIDIAN" -> AppTheme.AMOLED_BLACK
+                // Retired themes and unknown values safely fall back to Manuscript.
+                else -> AppTheme.SEPIA
+            }
         }
 
     val readerMode: Flow<ReaderMode> =
