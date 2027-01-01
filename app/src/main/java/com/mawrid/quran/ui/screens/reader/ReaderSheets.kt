@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -67,8 +68,10 @@ import com.mawrid.quran.data.entity.BookmarkEntity
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.data.repository.NavTarget
 import com.mawrid.quran.data.repository.QuranRepository
+import com.mawrid.quran.domain.model.AppTheme
 import com.mawrid.quran.data.tajweed.TajweedColors
 import com.mawrid.quran.ui.LocalAppLanguage
+import com.mawrid.quran.ui.LocalAppTheme
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.QuranTextFont
 import com.mawrid.quran.ui.components.digits
@@ -607,17 +610,39 @@ fun JumpSheet(
             }
 
             when (tab) {
-                0 -> LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth()
-                ) {
-                    items(surahs, key = { it.id }) { s ->
-                        NavRow(
-                            num(s.id),
-                            if (ar) s.nameAr else s.nameEn,
-                            "${num(s.ayahCount)} ${tr("ayahs", "آية")} · " +
-                                revelationLabel(s.revelationType)
-                        ) {
-                            onPick(s.id, 1)
+                0 -> {
+                    val configuration = LocalConfiguration.current
+                    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    val artwork = surahListArtwork(
+                        theme = LocalAppTheme.current,
+                        landscape = isLandscape
+                    )
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth()
+                    ) {
+                        if (artwork != null) {
+                            Image(
+                                painter = painterResource(artwork),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                            Box(
+                                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f))
+                            )
+                        }
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(surahs, key = { it.id }) { s ->
+                                NavRow(
+                                    num(s.id),
+                                    if (ar) s.nameAr else s.nameEn,
+                                    "${num(s.ayahCount)} ${tr("ayahs", "آية")} · " +
+                                        revelationLabel(s.revelationType),
+                                    onImageBackground = artwork != null
+                                ) {
+                                    onPick(s.id, 1)
+                                }
+                            }
                         }
                     }
                 }
@@ -759,8 +784,12 @@ private fun NavRow(
     num: String,
     title: String,
     sub: String,
+    onImageBackground: Boolean = false,
     onClick: () -> Unit
 ) {
+    val primaryText = if (onImageBackground) Color(0xFFFFF4DF) else MaterialTheme.colorScheme.primary
+    val titleText = if (onImageBackground) Color(0xFFFFF8EB) else MaterialTheme.colorScheme.onSurface
+    val secondaryText = if (onImageBackground) Color(0xFFE2C99A) else MaterialTheme.colorScheme.secondary
     Row(
         Modifier
             .fillMaxWidth()
@@ -771,20 +800,21 @@ private fun NavRow(
         Text(
             num,
             Modifier.width(44.dp),
-            color = MaterialTheme.colorScheme.primary,
+            color = primaryText,
             style = MaterialTheme.typography.titleMedium
         )
 
         Column(Modifier.weight(1f)) {
             Text(
                 title,
+                color = titleText,
                 style = MaterialTheme.typography.titleMedium
             )
 
             Text(
                 sub,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary
+                color = secondaryText
             )
         }
     }
