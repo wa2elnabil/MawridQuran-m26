@@ -40,7 +40,7 @@ import com.mawrid.quran.ui.navigation.MawridNavGraph
 import com.mawrid.quran.ui.theme.MawridQuranTheme
 
 val LocalAppLanguage = staticCompositionLocalOf { "ar" }
-val LocalAppTheme = staticCompositionLocalOf { AppTheme.SEPIA }
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.MANUSCRIPT }
 
 class MainActivity : ComponentActivity() {
 
@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val theme by app.prefsStore.theme.collectAsStateWithLifecycle(
-                    initialValue = AppTheme.SEPIA
+                    initialValue = AppTheme.MANUSCRIPT
                 )
 
                 val language by app.prefsStore.language.collectAsStateWithLifecycle(
@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                         // app surfaces as the user switches between themes.
                         SideEffect {
                             val useDarkSystemBarIcons =
-                                theme == AppTheme.SEPIA
+                                theme == AppTheme.MANUSCRIPT
 
                             val insetsController =
                                 WindowCompat.getInsetsController(
