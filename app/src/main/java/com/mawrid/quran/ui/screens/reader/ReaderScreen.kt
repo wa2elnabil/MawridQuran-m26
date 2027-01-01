@@ -438,7 +438,7 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .pointerInput(chromeVisible) {
+                .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // A tap on the reading surface reveals the complete reading chrome.
@@ -796,7 +796,10 @@ fun ReaderScreen(
                     }
                 },
                 onHide = {
-                    scope.launch { prefsStore.setPlayerVisible(false) }
+                    scope.launch {
+                        prefsStore.setPlayerVisible(false)
+                        prefsStore.setPlayerExpanded(false)
+                    }
                 },
                 onReciter = { id ->
                     scope.launch { prefsStore.setReciterId(id) }
