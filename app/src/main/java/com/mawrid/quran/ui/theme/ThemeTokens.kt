@@ -41,7 +41,7 @@ fun themeArtworkTokens(theme: AppTheme): ThemeArtworkTokens = when (theme) {
         continueTitle = Color(0xFFFFF6E4),
         continueSubtitle = Color(0xFFE9DDBF)
     )
-    AppTheme.EMERALD_NIGHT -> ThemeArtworkTokens(
+    AppTheme.GARDEN_NIGHT -> ThemeArtworkTokens(
         heroGradientStart = Color(0xFF123C30),
         heroGradientEnd = Color(0xFF09251D),
         heroScrimTop = Color(0xAA09251D),
@@ -58,7 +58,7 @@ fun themeArtworkTokens(theme: AppTheme): ThemeArtworkTokens = when (theme) {
         continueTitle = Color(0xFFFFF6E4),
         continueSubtitle = Color(0xFFE9DDBF)
     )
-    AppTheme.SLATE_DARK -> ThemeArtworkTokens(
+    AppTheme.MIDNIGHT -> ThemeArtworkTokens(
         heroGradientStart = Color(0xFF26364A),
         heroGradientEnd = Color(0xFF101722),
         heroScrimTop = Color(0xAA101722),
@@ -75,7 +75,7 @@ fun themeArtworkTokens(theme: AppTheme): ThemeArtworkTokens = when (theme) {
         continueTitle = Color(0xFFFFF6E4),
         continueSubtitle = Color(0xFFE9DDBF)
     )
-    AppTheme.AMOLED_BLACK -> ThemeArtworkTokens(
+    AppTheme.OBSIDIAN -> ThemeArtworkTokens(
         heroGradientStart = Color(0xFF090D0B),
         heroGradientEnd = Color(0xFF000000),
         heroScrimTop = Color(0xAA000000),
