@@ -288,19 +288,33 @@ fun PlayerPanel(
                 }
 
                 if (expanded) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(onClick = onPreviousSurah) {
-                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
-                                    contentDescription = tr("Previous Surah", "السورة السابقة"))
+                            if (ar) {
+                                // In Arabic, the next-Surah control is physically leftmost.
+                                IconButton(onClick = onNextSurah) {
+                                    Icon(Icons.Default.SkipPrevious,
+                                        contentDescription = tr("Next Surah", "السورة التالية"))
+                                }
+                                IconButton(onClick = onNext) {
+                                    Icon(Icons.Default.SkipPrevious,
+                                        contentDescription = tr("Next Ayah", "الآية التالية"))
+                                }
+                            } else {
+                                IconButton(onClick = onPreviousSurah) {
+                                    Icon(Icons.Default.SkipPrevious,
+                                        contentDescription = tr("Previous Surah", "السورة السابقة"))
+                                }
+                                IconButton(onClick = onPrev) {
+                                    Icon(Icons.Default.SkipPrevious,
+                                        contentDescription = tr("Previous Ayah", "الآية السابقة"))
+                                }
                             }
-                            IconButton(onClick = onPrev) {
-                                Icon(if (ar) Icons.Default.SkipNext else Icons.Default.SkipPrevious,
-                                    contentDescription = tr("Previous Ayah", "الآية السابقة"))
-                            }
+
                             IconButton(onClick = onPlayPause) {
                                 if (state.isLoading) CircularProgressIndicator(Modifier.size(30.dp), strokeWidth = 2.dp)
                                 else Icon(
@@ -309,18 +323,32 @@ fun PlayerPanel(
                                     modifier = Modifier.size(38.dp)
                                 )
                             }
-                            IconButton(onClick = onNext) {
-                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
-                                    contentDescription = tr("Next Ayah", "الآية التالية"))
+
+                            if (ar) {
+                                IconButton(onClick = onPrev) {
+                                    Icon(Icons.Default.SkipNext,
+                                        contentDescription = tr("Previous Ayah", "الآية السابقة"))
+                                }
+                                IconButton(onClick = onPreviousSurah) {
+                                    Icon(Icons.Default.SkipNext,
+                                        contentDescription = tr("Previous Surah", "السورة السابقة"))
+                                }
+                            } else {
+                                IconButton(onClick = onNext) {
+                                    Icon(Icons.Default.SkipNext,
+                                        contentDescription = tr("Next Ayah", "الآية التالية"))
+                                }
+                                IconButton(onClick = onNextSurah) {
+                                    Icon(Icons.Default.SkipNext,
+                                        contentDescription = tr("Next Surah", "السورة التالية"))
+                                }
                             }
-                            IconButton(onClick = onNextSurah) {
-                                Icon(if (ar) Icons.Default.SkipPrevious else Icons.Default.SkipNext,
-                                    contentDescription = tr("Next Surah", "السورة التالية"))
-                            }
+
                             IconButton(onClick = onReplay) {
                                 Icon(Icons.Default.Replay, contentDescription = tr("Replay", "إعادة"))
                             }
                         }
+                    }
                 }
 
                 if (expanded) {
