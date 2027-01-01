@@ -70,6 +70,21 @@ fun highlightColorFor(theme: AppTheme): Color = when (theme) {
     AppTheme.OBSIDIAN -> ObsidianHighlight
 }
 
+/** Base hues for the two distinct playback indicators in the Mushaf page. */
+fun playbackAyahColorFor(theme: AppTheme): Color = when (theme) {
+    AppTheme.MANUSCRIPT -> Color(0xFF745735)
+    AppTheme.GARDEN_NIGHT -> Color(0xFFB4D2B9)
+    AppTheme.MIDNIGHT -> Color(0xFFB8CBE5)
+    AppTheme.OBSIDIAN -> Color(0xFF9AD6B4)
+}
+
+fun playbackWordColorFor(theme: AppTheme): Color = when (theme) {
+    AppTheme.MANUSCRIPT -> Color(0xFFB18A43)
+    AppTheme.GARDEN_NIGHT -> Color(0xFFD4B779)
+    AppTheme.MIDNIGHT -> Color(0xFFC6A66A)
+    AppTheme.OBSIDIAN -> Color(0xFFC7A65E)
+}
+
 @Composable
 fun MawridQuranTheme(
     appTheme: AppTheme = AppTheme.MANUSCRIPT,

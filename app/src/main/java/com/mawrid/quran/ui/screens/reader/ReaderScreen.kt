@@ -50,6 +50,8 @@ import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.BookmarkColors
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.theme.highlightColorFor
+import com.mawrid.quran.ui.theme.playbackAyahColorFor
+import com.mawrid.quran.ui.theme.playbackWordColorFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -387,6 +389,8 @@ fun ReaderScreen(
     }
 
     val highlight = highlightColorFor(theme).copy(alpha = 0.28f)
+    val playbackAyahColor = playbackAyahColorFor(theme)
+    val playbackWordColor = playbackWordColorFor(theme)
 
     val tints = remember(bookmarks, flashKey, highlight) {
         HashMap<Int, Color>().also { result ->
@@ -505,6 +509,8 @@ fun ReaderScreen(
                 playingKey = playingKey,
                 follow = follow,
                 highlight = highlight,
+                playbackAyahColor = playbackAyahColor,
+                playbackWordColor = playbackWordColor,
                 tints = tints,
                 repository = repository,
                 translations = translations,

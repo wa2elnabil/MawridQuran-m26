@@ -146,7 +146,8 @@ fun MadinahPageView(
     tajweedRepo: TajweedRepository,
     playingAyahKey: Int,
     activeWord0: Int,
-    activeColor: Color,
+    ayahHighlightColor: Color,
+    wordHighlightColor: Color,
     ayahTints: Map<Int, Color>,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
     loading: Boolean,
@@ -182,7 +183,8 @@ fun MadinahPageView(
                     language = language,
                     playingAyahKey = playingAyahKey,
                     activeWord0 = activeWord0,
-                    activeColor = activeColor,
+                    ayahHighlightColor = ayahHighlightColor,
+                    wordHighlightColor = wordHighlightColor,
                     onWordTap = onWordTap,
                     globalWidestLineAtUnit = globalWidestLineAtUnit,
                     modifier = modifier
@@ -273,7 +275,8 @@ private fun GlyphPage(
     language: String,
     playingAyahKey: Int,
     activeWord0: Int,
-    activeColor: Color,
+    ayahHighlightColor: Color,
+    wordHighlightColor: Color,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
     globalWidestLineAtUnit: Float?,
     modifier: Modifier = Modifier
@@ -314,11 +317,16 @@ private fun GlyphPage(
 
     // Continuous ayah wash is faint; the active word uses a darker wash on top.
     // Markers stay unhighlighted.
-    val r = (activeColor.red * 255).toInt().coerceIn(0, 255)
-    val g = (activeColor.green * 255).toInt().coerceIn(0, 255)
-    val b = (activeColor.blue * 255).toInt().coerceIn(0, 255)
-    val highlightArgb = android.graphics.Color.argb(32, r, g, b)       // faint ayah
-    val wordHighlightArgb = android.graphics.Color.argb(150, r, g, b)  // darker word
+    fun colorWithAlpha(color: Color, alpha: Int): Int =
+        android.graphics.Color.argb(
+            alpha,
+            (color.red * 255).toInt().coerceIn(0, 255),
+            (color.green * 255).toInt().coerceIn(0, 255),
+            (color.blue * 255).toInt().coerceIn(0, 255)
+        )
+
+    val highlightArgb = colorWithAlpha(ayahHighlightColor, 26) // 10% ayah wash
+    val wordHighlightArgb = colorWithAlpha(wordHighlightColor, 97) // 38% word wash
 
     val slotCount = 15
     val isOpening = pack.page <= 2

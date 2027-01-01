@@ -129,6 +129,8 @@ internal fun MadinahPager(
     playingKey: Int,
     follow: Boolean,
     highlight: Color,
+    playbackAyahColor: Color,
+    playbackWordColor: Color,
     tints: Map<Int, Color>,
     onAnchor: (Int, Int) -> Unit,
     onWordTap: (Int, Int, Int) -> Unit
@@ -366,7 +368,8 @@ internal fun MadinahPager(
                             tajweedRepo = tajweedRepo,
                             playingAyahKey = playingKey,
                             activeWord0 = activeWordForRendering(playback),
-                            activeColor = highlight,
+                            ayahHighlightColor = playbackAyahColor,
+                            wordHighlightColor = playbackWordColor,
                             ayahTints = tints,
                             loading = loadingPack,
                             loadFailed = pageLoadFailed,
@@ -387,7 +390,8 @@ internal fun MadinahPager(
                             tajweedRepo = tajweedRepo,
                             playingAyahKey = playingKey,
                             activeWord0 = activeWordForRendering(playback),
-                            activeColor = highlight,
+                            ayahHighlightColor = playbackAyahColor,
+                            wordHighlightColor = playbackWordColor,
                             onWordTap = onWordTap
                         )
                     }

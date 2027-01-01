@@ -83,7 +83,8 @@ private fun buildUnicodeLine(
     pageBackground: Color,
     foreground: Color,
     playingAyahKey: Int,
-    activeColor: Color,
+    ayahHighlightColor: Color,
+    wordHighlightColor: Color,
     ayahTints: Map<Int, Color>,
     activeWord0: Int
 ): UnicodeRenderedLine {
@@ -118,8 +119,8 @@ private fun buildUnicodeLine(
 
     line.leadingMarker?.let(::appendMarker)
 
-    val highlightArgb = activeColor.copy(alpha = 32f / 255f).toArgb()
-    val wordHighlightArgb = activeColor.copy(alpha = 150f / 255f).toArgb()
+    val highlightArgb = ayahHighlightColor.copy(alpha = 26f / 255f).toArgb()
+    val wordHighlightArgb = wordHighlightColor.copy(alpha = 97f / 255f).toArgb()
     val ayahRanges = LinkedHashMap<Int, IntRange>()
     val activeWordRanges = ArrayList<IntRange>()
 
@@ -282,7 +283,8 @@ internal fun UnicodeMushafPage(
     tajweedRepo: TajweedRepository,
     playingAyahKey: Int,
     activeWord0: Int,
-    activeColor: Color,
+    ayahHighlightColor: Color,
+    wordHighlightColor: Color,
     onWordTap: (surah: Int, ayah: Int, word0: Int) -> Unit,
     ayahTints: Map<Int, Color> = emptyMap(),
     modifier: Modifier = Modifier
@@ -315,7 +317,8 @@ internal fun UnicodeMushafPage(
         foreground,
         playingAyahKey,
         activeWord0,
-        activeColor,
+        ayahHighlightColor,
+        wordHighlightColor,
         ayahTints
     ) {
         pageLines.map { line ->
@@ -328,7 +331,8 @@ internal fun UnicodeMushafPage(
                     pageBackground = pageBackground,
                     foreground = foreground,
                     playingAyahKey = playingAyahKey,
-                    activeColor = activeColor,
+                    ayahHighlightColor = ayahHighlightColor,
+                    wordHighlightColor = wordHighlightColor,
                     ayahTints = ayahTints,
                     activeWord0 = activeWord0
                 )

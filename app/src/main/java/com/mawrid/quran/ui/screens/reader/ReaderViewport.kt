@@ -61,6 +61,8 @@ internal fun ReaderViewport(
     playingKey: Int,
     follow: Boolean,
     highlight: Color,
+    playbackAyahColor: Color,
+    playbackWordColor: Color,
     tints: Map<Int, Color>,
     repository: QuranRepository,
     translations: Map<Int, String>,
@@ -166,6 +168,8 @@ internal fun ReaderViewport(
                         playingKey = playingKey,
                         follow = follow,
                         highlight = highlight,
+                        playbackAyahColor = playbackAyahColor,
+                        playbackWordColor = playbackWordColor,
                         tints = tints,
                         onAnchor = onAnchor,
                         onWordTap = onWordTap
