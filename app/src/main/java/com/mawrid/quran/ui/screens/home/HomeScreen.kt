@@ -82,12 +82,13 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.homeHeroArtwork
 import com.mawrid.quran.ui.theme.homePatternArtwork
 import com.mawrid.quran.ui.theme.continueReadingArtwork
+import com.mawrid.quran.ui.theme.themeArtworkTokens
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 
 @Composable
 private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
     val appTheme = LocalAppTheme.current
-    val isManuscript = appTheme == AppTheme.SEPIA
+    val artworkTokens = themeArtworkTokens(appTheme)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -95,8 +96,7 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.verticalGradient(
-                    if (isManuscript) listOf(Color(0xFF493528), Color(0xFF30251C))
-                    else listOf(Color(0xFF123C30), Color(0xFF09251D))
+                    listOf(artworkTokens.heroGradientStart, artworkTokens.heroGradientEnd)
                 )
             )
     ) {
@@ -112,9 +112,9 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0f to if (isManuscript) Color(0xAA30251C) else Color(0xAA09251D),
-                        0.48f to if (isManuscript) Color(0xB3493528) else Color(0xB309261D),
-                        1f to if (isManuscript) Color(0xF030251C) else Color(0xF009261D)
+                        0f to artworkTokens.heroScrimTop,
+                        0.48f to artworkTokens.heroScrimMiddle,
+                        1f to artworkTokens.heroScrimBottom
                     )
                 )
             )
@@ -134,7 +134,7 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
             Icon(
                 Icons.Default.Settings,
                 contentDescription = tr("Settings", "الإعدادات"),
-                tint = Color(0xFFE8D5A6)
+                tint = artworkTokens.settingsIcon
             )
         }
         Column(
@@ -144,27 +144,27 @@ private fun HomeDashboardHeader(onOpenSettings: () -> Unit) {
         ) {
             Text(
                 "مَوْرِد",
-                color = Color(0xFFE5C783),
+                color = artworkTokens.brandTitle,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 3.sp
             )
             Text(
                 "Q U R A N",
-                color = Color(0xFFD7BC80),
+                color = artworkTokens.brandSubtitle,
                 style = MaterialTheme.typography.labelMedium,
                 letterSpacing = 4.sp
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 tr("Assalamu Alaikum", "السلام عليكم"),
-                color = Color(0xFFFFF8E9),
+                color = artworkTokens.greetingTitle,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 tr("May Allah accept your good deeds.", "تقبّل الله صالح أعمالكم"),
-                color = Color(0xFFE2D9C4),
+                color = artworkTokens.greetingBody,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
@@ -427,7 +427,7 @@ private fun ContinueReadingCard(
     onClick: () -> Unit
 ) {
     val appTheme = LocalAppTheme.current
-    val isManuscript = appTheme == AppTheme.SEPIA
+    val artworkTokens = themeArtworkTokens(appTheme)
     val isArabic = LocalAppLanguage.current.lowercase().startsWith("ar")
     val fraction = (ayah.toFloat() / ayahCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     Card(
@@ -450,8 +450,7 @@ private fun ContinueReadingCard(
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.horizontalGradient(
-                        (if (isManuscript) listOf(Color(0xE830251C), Color(0xB3493528), Color(0x55533D2B))
-                        else listOf(Color(0xE809261D), Color(0xB309261D), Color(0x552D2414))).let { if (isArabic) it.reversed() else it }
+                        artworkTokens.continueReadingGradient.let { if (isArabic) it.reversed() else it }
                     )
                 )
             )
@@ -465,13 +464,13 @@ private fun ContinueReadingCard(
                 ) {
                     Text(
                         tr("Continue Reading", "متابعة القراءة"),
-                        color = Color(0xFFFFF6E4),
+                        color = artworkTokens.continueTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         "$surahName  ·  ${tr("Page", "صفحة")} ${num(page)}",
-                        color = Color(0xFFE9DDBF),
+                        color = artworkTokens.continueSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1
                     )
