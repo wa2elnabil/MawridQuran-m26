@@ -1,23 +1,25 @@
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
@@ -48,6 +50,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -121,6 +126,37 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
+                if (!expanded) {
+                    var dragDistance = 0f
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(18.dp)
+                            .pointerInput(onToggleExpand) {
+                                detectVerticalDragGestures(
+                                    onDragStart = { dragDistance = 0f },
+                                    onVerticalDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragDistance += dragAmount
+                                        if (dragDistance <= -48f) {
+                                            onToggleExpand()
+                                            dragDistance = 0f
+                                        }
+                                    },
+                                    onDragEnd = { dragDistance = 0f },
+                                    onDragCancel = { dragDistance = 0f }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier
+                                .size(width = 36.dp, height = 4.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
+                        )
+                    }
+                }
                 MawridTopRule()
 
                 if (!expanded) {
@@ -245,17 +281,6 @@ fun PlayerPanel(
                         }
                     }
 
-                    IconButton(onClick = onToggleExpand) {
-                        Icon(
-                            imageVector = if (expanded) {
-                                Icons.Default.ExpandMore
-                            } else {
-                                Icons.Default.ExpandLess
-                            },
-                            contentDescription = tr("More", "المزيد")
-                        )
-                    }
-
                     IconButton(onClick = onHide) {
                         Icon(
                             Icons.Default.Close,
@@ -277,9 +302,6 @@ fun PlayerPanel(
                             Text(tr("Recitation controls and settings", "التحكم في التلاوة وإعداداتها"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = onToggleExpand) {
-                            Icon(Icons.Default.ExpandMore, contentDescription = tr("Minimize player", "تصغير المشغل"))
                         }
                         IconButton(onClick = onHide) {
                             Icon(Icons.Default.Close, contentDescription = tr("Hide player", "إخفاء المشغل"))

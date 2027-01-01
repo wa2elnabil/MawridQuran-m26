@@ -71,6 +71,7 @@ internal fun ReaderScreenOverlays(
     onOpenOccurrence: (Int, Int) -> Unit,
     onNavigateToAyah: (Int, Int) -> Unit,
     onStartPlayback: (Int, Int, RepeatSettings) -> Unit,
+    onOpenAudioPlayer: () -> Unit,
     onSaveBookmark: (Int, Int, Int, String) -> Unit,
     onRemoveBookmark: (Int, Int) -> Unit,
     onJumpPick: (Int, Int) -> Unit,
@@ -276,14 +277,8 @@ internal fun ReaderScreenOverlays(
                 tafsir = sheetTafsir,
                 bookmark = bookmark,
 
-                onPlayFromHere = {
-                    val settings = repeat
-
-                    onStartPlayback(
-                        selected.surah,
-                        selected.ayah,
-                        settings
-                    )
+                onOpenAudioPlayer = {
+                    onOpenAudioPlayer()
                     onDismissSheet()
                 },
 

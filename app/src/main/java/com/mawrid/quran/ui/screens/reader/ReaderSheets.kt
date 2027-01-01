@@ -104,9 +104,9 @@ fun AyahSheet(
     translation: String?,
     tafsir: String?,
     bookmark: BookmarkEntity?,
-    onPlayFromHere: () -> Unit,
     onPlayOnly: () -> Unit,
     onPlayWord: () -> Unit,
+    onOpenAudioPlayer: () -> Unit,
     onSaveBookmark: (color: Int, note: String) -> Unit,
     onRemoveBookmark: () -> Unit,
     onCopy: () -> Unit,
@@ -201,10 +201,14 @@ fun AyahSheet(
             }
 
             Button(
-                onClick = onPlayFromHere,
+                onClick = onOpenAudioPlayer,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(tr("Start listening from here", "ابدأ الاستماع من هنا"))
+                Text(tr("Open audio player", "فتح مشغل الصوتيات"))
+            }
+
+            TextButton(onClick = onCopy) {
+                Text(tr("Copy ayah text", "نسخ نص الآية"))
             }
 
             if (word != null) {
@@ -385,9 +389,6 @@ fun AyahSheet(
                 }
             }
 
-            TextButton(onClick = onCopy) {
-                Text(tr("Copy ayah text", "نسخ نص الآية"))
-            }
         }
     }
 

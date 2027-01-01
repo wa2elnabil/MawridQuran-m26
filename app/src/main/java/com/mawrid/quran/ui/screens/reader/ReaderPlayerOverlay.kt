@@ -1,6 +1,5 @@
 package com.mawrid.quran.ui.screens.reader
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,18 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
@@ -70,7 +64,6 @@ internal fun BoxScope.ReaderPlayerOverlay(
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(),
             containerColor = Color.Transparent,
-            dragHandle = null
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 Column(
@@ -78,19 +71,6 @@ internal fun BoxScope.ReaderPlayerOverlay(
                         .fillMaxSize()
                         .padding(top = maxHeight * 0.15f)
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            Modifier
-                                .size(width = 32.dp, height = 4.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        )
-                    }
                     PlayerPanel(
                         state = state,
                         surahTitle = surahTitle,

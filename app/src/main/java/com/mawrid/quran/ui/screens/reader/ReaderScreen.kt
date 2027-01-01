@@ -988,6 +988,12 @@ fun ReaderScreen(
         onStartPlayback = { surah, ayah, settings ->
             startPlayback(surah, ayah, settings)
         },
+        onOpenAudioPlayer = {
+            scope.launch {
+                prefsStore.setPlayerVisible(true)
+                prefsStore.setPlayerExpanded(true)
+            }
+        },
         onSaveBookmark = { surah, ayah, color, note ->
             scope.launch {
                 repository.saveBookmark(surah, ayah, color, note)
