@@ -51,6 +51,7 @@ class UserPrefsStore(private val context: Context) {
         val LAST_AYAH = intPreferencesKey("last_ayah")
         val FONT_SIZE_SP = floatPreferencesKey("font_size_sp")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val ALLOW_DEVICE_ROTATION = booleanPreferencesKey("allow_device_rotation")
         val TAJWEED = booleanPreferencesKey("tajweed_enabled")
         val FOLLOW_ALONG = booleanPreferencesKey("follow_along")
         val PLAYER_VISIBLE = booleanPreferencesKey("player_visible")
@@ -173,6 +174,9 @@ class UserPrefsStore(private val context: Context) {
 
     val keepScreenOn: Flow<Boolean> =
         data.map { it[Keys.KEEP_SCREEN_ON] ?: false }
+
+    val allowDeviceRotation: Flow<Boolean> =
+        data.map { it[Keys.ALLOW_DEVICE_ROTATION] ?: true }
 
     val tajweedEnabled: Flow<Boolean> =
         data.map { it[Keys.TAJWEED] ?: true }
@@ -403,6 +407,12 @@ class UserPrefsStore(private val context: Context) {
     suspend fun setKeepScreenOn(enabled: Boolean) {
         context.dataStore.edit {
             it[Keys.KEEP_SCREEN_ON] = enabled
+        }
+    }
+
+    suspend fun setAllowDeviceRotation(enabled: Boolean) {
+        context.dataStore.edit {
+            it[Keys.ALLOW_DEVICE_ROTATION] = enabled
         }
     }
 
