@@ -78,6 +78,7 @@ import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.num
 import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
+import com.mawrid.quran.ui.theme.surahListArtwork
 import kotlinx.coroutines.launch
 
 data class WordInfo(
