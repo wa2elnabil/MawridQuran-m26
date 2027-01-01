@@ -101,7 +101,7 @@ fun ReaderScreen(
     )
     val speed by prefsStore.playbackSpeed.collectAsStateWithLifecycle(initialValue = 1f)
     val theme by prefsStore.theme.collectAsStateWithLifecycle(
-        initialValue = AppTheme.SEPIA
+        initialValue = AppTheme.MANUSCRIPT
     )
     val tajweed by prefsStore.tajweedEnabled.collectAsStateWithLifecycle(initialValue = true)
     val pageFontOn by prefsStore.pageFontOn.collectAsStateWithLifecycle(initialValue = false)
