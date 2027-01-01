@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 
@@ -452,7 +454,7 @@ fun SettingsScreen(
                         "Manage Quran audio and offline resources",
                         "إدارة تلاوات القرآن والموارد المتاحة دون اتصال"
                     ),
-                    icon = Icons.Default.Info,
+                    icon = Icons.Default.Download,
                     onClick = onOpenDownloads
                 )
                 SettingsHubCard(
