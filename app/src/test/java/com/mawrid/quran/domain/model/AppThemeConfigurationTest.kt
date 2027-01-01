@@ -9,7 +9,7 @@ class AppThemeConfigurationTest {
     fun onlyFourSupportedThemesAreExposed() {
         assertEquals(
             listOf(
-                AppTheme.SEPIA,
+                AppTheme.MANUSCRIPT,
                 AppTheme.EMERALD_NIGHT,
                 AppTheme.SLATE_DARK,
                 AppTheme.AMOLED_BLACK
