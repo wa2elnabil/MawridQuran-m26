@@ -189,6 +189,7 @@ fun MawridNavGraph(
                 prefsStore = prefsStore,
                 repository = repository,
                 madinahPack = madinahPack,
+                onOpenDownloads = { navigateToTopLevel(Routes.DOWNLOADS) },
                 onBack = { navController.popBackStack() }
             )
         }

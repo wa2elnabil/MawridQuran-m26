@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 
 private enum class SettingsCategory {
     READING,
+    AUDIO,
     STUDY,
     ABOUT,
     DIAGNOSTICS
@@ -102,6 +103,7 @@ fun SettingsScreen(
     prefsStore: UserPrefsStore,
     repository: QuranRepository,
     madinahPack: MadinahPack,
+    onOpenDownloads: () -> Unit,
     onBack: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -345,6 +347,7 @@ fun SettingsScreen(
                     Text(
                         when (openCategory) {
                             SettingsCategory.READING -> tr("Reading & display", "القراءة والعرض")
+                            SettingsCategory.AUDIO -> tr("Audio & recitation", "الصوت والتلاوة")
                             SettingsCategory.STUDY -> tr("Study content", "مواد الدراسة")
                             SettingsCategory.ABOUT -> tr("About", "حول التطبيق")
                             SettingsCategory.DIAGNOSTICS -> tr("Diagnostics", "التشخيص")
@@ -424,6 +427,24 @@ fun SettingsScreen(
                     onClick = { openCategory = SettingsCategory.READING }
                 )
                 SettingsHubCard(
+                    title = tr("Audio & recitation", "الصوت والتلاوة"),
+                    subtitle = tr(
+                        "Reciter, playback speed, repeat and pause",
+                        "القارئ، سرعة التشغيل، التكرار والفاصل"
+                    ),
+                    icon = Icons.Default.PlayArrow,
+                    onClick = { openCategory = SettingsCategory.AUDIO }
+                )
+                SettingsHubCard(
+                    title = tr("Downloads & storage", "التنزيلات والتخزين"),
+                    subtitle = tr(
+                        "Manage Quran audio and offline resources",
+                        "إدارة تلاوات القرآن والموارد المتاحة دون اتصال"
+                    ),
+                    icon = Icons.Default.Info,
+                    onClick = onOpenDownloads
+                )
+                SettingsHubCard(
                     title = tr("Study content", "مواد الدراسة"),
                     subtitle = tr(
                         "Translations, tafsir, word meanings",
@@ -447,6 +468,19 @@ fun SettingsScreen(
                     icon = Icons.Default.Info,
                     onClick = { openCategory = SettingsCategory.ABOUT }
                 )
+            }
+
+            // Audio preferences are persisted in the same DataStore used by the player.
+            if (
+                (openCategory == SettingsCategory.AUDIO || searching) &&
+                settingsSectionVisible(
+                    settingsQuery,
+                    "audio", "reciter", "playback", "speed", "repeat", "pause", "listen",
+                    "صوت", "قارئ", "تلاوة", "سرعة", "تكرار", "فاصل", "استماع"
+                )
+            ) {
+                SettingsAudioSection(prefsStore = prefsStore, language = language)
+                Gap()
             }
 
             // Reading & appearance
