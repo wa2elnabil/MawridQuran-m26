@@ -6,7 +6,7 @@ enum class RepeatMode { OFF, EACH_AYAH, CURRENT_SCOPE }
 data class RepeatSettings(
     val scope: RepeatScope = RepeatScope.SURAH,
     val mode: RepeatMode = RepeatMode.OFF,
-    val count: Int = 3,
+    val count: Int = 1,
     val pauseMs: Int = 0,
     val rangeStart: Int = 1,
     val rangeEnd: Int = 1
