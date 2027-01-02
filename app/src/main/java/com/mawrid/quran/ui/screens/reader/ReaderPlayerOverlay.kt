@@ -2,9 +2,8 @@ package com.mawrid.quran.ui.screens.reader
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.RepeatScope
@@ -83,14 +80,12 @@ internal fun BoxScope.ReaderPlayerOverlay(
         var draggedHeightPx by remember { mutableFloatStateOf(with(density) { animatedHeight.toPx() }) }
         val visibleHeight = if (dragging) with(density) { draggedHeightPx.toDp() } else animatedHeight
 
-        // Consume taps in the uncovered area without dismissing or collapsing
-        // the player, and without forwarding them to the Quran reader.
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) { detectTapGestures { /* intentionally keep player open */ } }
-        )
-
+                .fillMaxWidth()
+                .height(visibleHeight)
+                .align(Alignment.BottomCenter)
+        ) {
         PlayerPanel(
             state = state,
             surahTitle = surahTitle,
@@ -139,9 +134,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onPlaybackScope = onPlaybackScope,
             onRepeat = onRepeat,
             onFollow = onFollow,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(visibleHeight)
+            modifier = Modifier.fillMaxSize()
         )
+        }
     }
 }
