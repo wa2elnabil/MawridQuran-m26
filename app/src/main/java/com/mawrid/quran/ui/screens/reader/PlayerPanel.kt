@@ -135,8 +135,8 @@ fun PlayerPanel(
                         .draggable(
                             orientation = Orientation.Vertical,
                             state = rememberDraggableState { delta -> onDrag(delta) },
-                            onDragStarted = onDragStart,
-                            onDragStopped = onDragEnd
+                            onDragStarted = { _, _ -> onDragStart() },
+                            onDragStopped = { _, velocity -> onDragEnd(velocity) }
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
