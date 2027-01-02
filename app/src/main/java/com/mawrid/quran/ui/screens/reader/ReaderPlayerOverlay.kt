@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -14,15 +15,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.unit.dp
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
-import androidx.compose.foundation.shape.RoundedCornerShape
 
+/**
+ * Docked mini-player stays composed while [visible] so collapsing the expanded
+ * sheet does not flash an empty gap before the dock returns.
+ *
+ * Expanded mode is a sheet on top; swipe-down / back docks it again.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BoxScope.ReaderPlayerOverlay(
@@ -54,14 +59,62 @@ internal fun BoxScope.ReaderPlayerOverlay(
     onSpeed: (Float) -> Unit,
     onPlaybackScope: (RepeatScope) -> Unit,
     onRepeat: (RepeatSettings) -> Unit,
-    onFollow: (Boolean) -> Unit
+    onFollow: (Boolean) -> Unit,
+    onPlayerInteraction: (Boolean) -> Unit = {}
 ) {
     if (!visible) return
 
     BackHandler(enabled = expanded, onBack = onToggleExpand)
 
+    // Always keep the dock under the sheet so docking does not vanish first.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .align(Alignment.BottomCenter)
+            .zIndex(8f)
+            // Stay in composition while expanded (invisible) so docking
+            // does not unmount/remount and flash empty space.
+            .alpha(if (expanded) 0f else 1f)
+    ) {
+        PlayerPanel(
+            state = state,
+            surahTitle = surahTitle,
+            surahList = surahList,
+            selectedSurahId = selectedSurahId,
+            selectedSurahTitle = selectedSurahTitle,
+            hasPendingSelection = hasPendingSelection,
+            ayahCount = ayahCount,
+            currentAyah = currentAyah,
+            reciterId = reciterId,
+            expanded = false,
+            repeat = repeat,
+            followAlong = followAlong,
+            onOpenPlayingLocation = onOpenPlayingLocation,
+            onPlayPause = onPlayPause,
+            onPrev = onPrevious,
+            onNext = onNext,
+            onPreviousSurah = onPreviousSurah,
+            onNextSurah = onNextSurah,
+            onSelectSurah = onSelectSurah,
+            onReplay = onReplay,
+            onStop = onStop,
+            onToggleExpand = onToggleExpand,
+            onDragStart = { onPlayerInteraction(true) },
+            onDrag = { onPlayerInteraction(true) },
+            onDragEnd = { onPlayerInteraction(false) },
+            onHide = onHide,
+            onReciter = onReciter,
+            onSpeed = onSpeed,
+            onPlaybackScope = onPlaybackScope,
+            onRepeat = onRepeat,
+            onFollow = onFollow,
+            expandAsSoonAsThreshold = true,
+            showGrabHandle = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
     if (expanded) {
-        // Full player is a modal sheet: pull down (or back) docks it again.
         val sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true
         )
@@ -72,10 +125,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             modifier = Modifier.fillMaxHeight(),
             containerColor = MaterialTheme.colorScheme.background,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            // System drag handle: swipe down to dock (collapse).
-            dragHandle = {
-                androidx.compose.material3.BottomSheetDefaults.DragHandle()
-            },
+            dragHandle = { BottomSheetDefaults.DragHandle() },
             properties = ModalBottomSheetProperties(
                 shouldDismissOnBackPress = true
             )
@@ -112,51 +162,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 onPlaybackScope = onPlaybackScope,
                 onRepeat = onRepeat,
                 onFollow = onFollow,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.92f)
-            )
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .zIndex(8f)
-        ) {
-            PlayerPanel(
-                state = state,
-                surahTitle = surahTitle,
-                surahList = surahList,
-                selectedSurahId = selectedSurahId,
-                selectedSurahTitle = selectedSurahTitle,
-                hasPendingSelection = hasPendingSelection,
-                ayahCount = ayahCount,
-                currentAyah = currentAyah,
-                reciterId = reciterId,
-                expanded = false,
-                repeat = repeat,
-                followAlong = followAlong,
-                onOpenPlayingLocation = onOpenPlayingLocation,
-                onPlayPause = onPlayPause,
-                onPrev = onPrevious,
-                onNext = onNext,
-                onPreviousSurah = onPreviousSurah,
-                onNextSurah = onNextSurah,
-                onSelectSurah = onSelectSurah,
-                onReplay = onReplay,
-                onStop = onStop,
-                onToggleExpand = onToggleExpand,
-                onDragStart = {},
-                onDrag = {},
-                onDragEnd = {},
-                onHide = onHide,
-                onReciter = onReciter,
-                onSpeed = onSpeed,
-                onPlaybackScope = onPlaybackScope,
-                onRepeat = onRepeat,
-                onFollow = onFollow,
-                modifier = Modifier.fillMaxWidth()
+                showGrabHandle = false,
+                modifier = Modifier.fillMaxSize()
             )
         }
     }

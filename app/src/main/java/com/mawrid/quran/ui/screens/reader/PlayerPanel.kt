@@ -114,12 +114,17 @@ fun PlayerPanel(
     onPlaybackScope: (RepeatScope) -> Unit,
     onRepeat: (RepeatSettings) -> Unit,
     onFollow: (Boolean) -> Unit,
+    /** When false (expanded sheet), hide the local pill — sheet has its own handle. */
+    showGrabHandle: Boolean = true,
+    /** Expand as soon as the upward threshold is crossed, not only on finger-up. */
+    expandAsSoonAsThreshold: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val ar = LocalAppLanguage.current == "ar"
     val reciter = Reciter.byId(reciterId)
     val density = LocalDensity.current
     var handleDragDistance by remember { mutableFloatStateOf(0f) }
+    var expandTriggered by remember { mutableStateOf(false) }
 
     var menu by remember { mutableStateOf(false) }
     var showSurahPicker by remember { mutableStateOf(false) }
@@ -168,20 +173,35 @@ fun PlayerPanel(
                                 Modifier.draggable(
                                     orientation = Orientation.Vertical,
                                     state = rememberDraggableState { delta ->
-                                        // delta > 0 = finger moves down
                                         handleDragDistance = (handleDragDistance + delta)
                                             .coerceIn(-maxPullUpPx, maxPushDownPx)
                                         onDrag(delta)
+                                        if (
+                                            expandAsSoonAsThreshold &&
+                                            !expandTriggered &&
+                                            handleDragDistance <= -expandPullPx
+                                        ) {
+                                            expandTriggered = true
+                                            handleDragDistance = 0f
+                                            onToggleExpand()
+                                        }
                                     },
                                     onDragStarted = {
                                         handleDragDistance = 0f
+                                        expandTriggered = false
                                         onDragStart()
                                     },
                                     onDragStopped = { velocity ->
-                                        val pulledUp = handleDragDistance <= -expandPullPx ||
-                                            velocity <= -900f
-                                        val pushedDown = handleDragDistance >= hidePushPx ||
-                                            velocity >= 900f
+                                        val pulledUp =
+                                            !expandTriggered && (
+                                                handleDragDistance <= -expandPullPx ||
+                                                    velocity <= -900f
+                                            )
+                                        val pushedDown =
+                                            !expandTriggered && (
+                                                handleDragDistance >= hidePushPx ||
+                                                    velocity >= 900f
+                                            )
                                         when {
                                             pulledUp -> onToggleExpand()
                                             pushedDown -> onHide()
@@ -189,6 +209,7 @@ fun PlayerPanel(
                                         }
                                         onDragEnd(velocity)
                                         handleDragDistance = 0f
+                                        expandTriggered = false
                                     }
                                 )
                             } else {
@@ -201,24 +222,30 @@ fun PlayerPanel(
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    MawridTopRule()
-                    // Larger grab target (was 32×4 and hard to pull).
-                    Box(
-                        Modifier
-                            .padding(top = 12.dp, bottom = 10.dp)
-                            .size(width = 48.dp, height = 5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                            )
-                    )
-                    if (!expanded) {
-                        Text(
-                            tr("Pull up for more · push down to hide", "اسحب للأعلى للمزيد · للأسفل للإخفاء"),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                            modifier = Modifier.padding(bottom = 4.dp)
+                    if (showGrabHandle) {
+                        MawridTopRule()
+                        Box(
+                            Modifier
+                                .padding(top = 12.dp, bottom = 10.dp)
+                                .size(width = 48.dp, height = 5.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                )
                         )
+                        if (!expanded) {
+                            Text(
+                                tr(
+                                    "Pull up for more · push down to hide",
+                                    "اسحب للأعلى للمزيد · للأسفل للإخفاء"
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = 0.75f
+                                ),
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
                     }
                 }
 

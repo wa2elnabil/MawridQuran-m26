@@ -279,6 +279,7 @@ fun ReaderScreen(
     var chromeVisible by remember { mutableStateOf(true) }
     var chromeActivityTick by remember { mutableIntStateOf(0) }
     var chromeMenuHold by remember { mutableStateOf(false) }
+    var playerInteractionHold by remember { mutableStateOf(false) }
 
     fun bumpChromeActivity() {
         chromeActivityTick++
@@ -365,12 +366,21 @@ fun ReaderScreen(
         chromeActivityTick,
         chromeMenuHold,
         playerExpanded,
+        playerInteractionHold,
         showJump,
         showLegend,
         showFontSlider
     ) {
         if (chromeMode == "always" || !chromeVisible) return@LaunchedEffect
-        if (chromeMenuHold || playerExpanded || showJump || showLegend || showFontSlider) return@LaunchedEffect
+        // Touching / dragging the player must not auto-hide it.
+        if (
+            chromeMenuHold ||
+            playerExpanded ||
+            playerInteractionHold ||
+            showJump ||
+            showLegend ||
+            showFontSlider
+        ) return@LaunchedEffect
 
         delay(chromeHideSeconds.coerceIn(2, 30) * 1000L)
         chromeVisible = false
@@ -910,7 +920,14 @@ fun ReaderScreen(
                     }
                 },
                 onFollow = { value ->
-                    scope.launch { prefsStore.setFollowAlong(value) }
+                    scope.launch { prefsStore.setFollowAlong(value) },
+                onPlayerInteraction = { active ->
+                    playerInteractionHold = active
+                    if (active) {
+                        chromeVisible = true
+                        bumpChromeActivity()
+                    }
+                }
                 }
             )
 
