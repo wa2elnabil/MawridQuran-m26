@@ -507,7 +507,7 @@ class AudioController(
                 chapterMode = true
                 clipStart = segment.startMs
 
-                connectedController.repeatMode = if (wordRequest.repeat.mode == RepeatMode.CURRENT_SCOPE && repeatCounter.shouldRepeat && wordRequest.repeat.pauseMs <= 0) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                connectedController.repeatMode = Player.REPEAT_MODE_OFF
                 connectedController.setMediaItem(item)
                 connectedController.setPlaybackSpeed(activeRequest.speed)
                 connectedController.prepare()
@@ -772,6 +772,68 @@ class AudioController(
         _state.value = _state.value.copy(speed = safeSpeed)
     }
 
+    /**
+     * Update repeat count/settings without starting a new playback request.
+     * The current media position is preserved. For finite EACH_AYAH playlists,
+     * rebuild only the unplayed tail, retaining the current ayah and timestamp.
+     */
+    fun updateRepeatSettings(settings: RepeatSettings) {
+        val currentRequest = req ?: return
+        val updatedRequest = currentRequest.copy(repeat = settings).resolved()
+        req = updatedRequest
+        repeatCounter = RepeatCounter.forPlays(updatedRequest.plays)
+
+        val mediaController = controller
+        if (
+            mediaController != null &&
+            !chapterMode &&
+            currentRequest.repeat.mode == RepeatMode.EACH_AYAH &&
+            settings.mode == RepeatMode.EACH_AYAH &&
+            !repeatCounter.isInfinite &&
+            playlistAyahs.isNotEmpty()
+        ) {
+            val currentIndex = mediaController.currentMediaItemIndex
+                .coerceIn(0, playlistAyahs.lastIndex)
+            val currentPosition = mediaController.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = mediaController.isPlaying
+            val tail = playlistAyahs.drop(currentIndex)
+            val distinctTail = tail.fold(mutableListOf<PlaybackAyah>()) { acc, ayah ->
+                if (acc.lastOrNull()?.let { it.surah == ayah.surah && it.ayah == ayah.ayah } != true) {
+                    acc += ayah
+                }
+                acc
+            }
+            val currentMediaItems = distinctTail.mapIndexed { index, ayah ->
+                val sourceIndex = (currentIndex + tail.indexOfFirst {
+                    it.surah == ayah.surah && it.ayah == ayah.ayah
+                }).coerceIn(0, mediaController.mediaItemCount - 1)
+                ayah to mediaController.getMediaItemAt(sourceIndex)
+            }
+            playlistAyahs = currentMediaItems.flatMapIndexed { index, pair ->
+                List(repeatCounter.remaining) { pair.first }
+            }
+            val rebuiltItems = currentMediaItems.flatMapIndexed { index, pair ->
+                List(repeatCounter.remaining) { pair.second }
+            }
+            mediaController.repeatMode = Player.REPEAT_MODE_OFF
+            mediaController.setMediaItems(rebuiltItems, 0, currentPosition)
+            mediaController.prepare()
+            if (wasPlaying) mediaController.play() else mediaController.pause()
+        } else if (mediaController != null) {
+            // CURRENT_SCOPE loops are driven by onEnded(); EACH_AYAH infinite
+            // remains delegated to Media3's per-item repeat mode.
+            mediaController.repeatMode = if (
+                settings.mode == RepeatMode.EACH_AYAH && repeatCounter.isInfinite
+            ) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        }
+
+        _state.value = _state.value.copy(
+            repeatCount = if (repeatCounter.isInfinite) RepeatSettings.INFINITE else updatedRequest.plays,
+            repeatRemaining = repeatCounter.remaining
+        )
+    }
+
+
     /** Move one Ayah forward/backward (notification, headset and on-screen buttons). */
     fun skipAyah(delta: Int) {
         val currentRequest = req ?: return
@@ -878,15 +940,10 @@ class AudioController(
             )
         }
 
-        val gaplessRepeat =
-            request.repeat.mode == RepeatMode.CURRENT_SCOPE &&
-                repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
-
-        mediaController.repeatMode = if (gaplessRepeat) {
-            Player.REPEAT_MODE_ONE
-        } else {
-            Player.REPEAT_MODE_OFF
-        }
+        // CURRENT_SCOPE repetition is handled by onEnded(), including finite
+        // counts and configured pauses. Media3's REPEAT_MODE_ONE bypasses the
+        // end-of-item callback and can leave finite repeats running forever.
+        mediaController.repeatMode = Player.REPEAT_MODE_OFF
 
         mediaController.setMediaItem(mediaItemBuilder.build())
         mediaController.setPlaybackSpeed(request.speed)
@@ -977,9 +1034,9 @@ class AudioController(
         }
         val infiniteEachAyahRepeat =
             request.repeat.mode == RepeatMode.EACH_AYAH && repeatCounter.isInfinite
-        val currentScopeRepeat = request.repeat.mode == RepeatMode.CURRENT_SCOPE &&
-            items.size == 1 && repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
-        mediaController.repeatMode = if (infiniteEachAyahRepeat || currentScopeRepeat) {
+        // EACH_AYAH infinite repeat is per-item; CURRENT_SCOPE is looped by
+        // onEnded() so finite and infinite scope repeats share one code path.
+        mediaController.repeatMode = if (infiniteEachAyahRepeat) {
             Player.REPEAT_MODE_ONE
         } else {
             Player.REPEAT_MODE_OFF
