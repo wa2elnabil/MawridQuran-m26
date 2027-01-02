@@ -360,7 +360,7 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                             title = tr("Read", "اقرأ"),
                             subtitle = tr("Open the Mushaf", "افتح المصحف"),
-                            artwork = homeBookmarksArtwork(LocalAppTheme.current),
+                            icon = Icons.Default.FormatListNumbered,
                             onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )
                         HomeActionCard(
@@ -509,7 +509,8 @@ private fun HomeActionCard(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String,
-    artwork: Int,
+    artwork: Int? = null,
+    icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
     Card(
@@ -523,12 +524,26 @@ private fun HomeActionCard(
             Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Image(
-                painter = painterResource(artwork),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().height(68.dp),
-                contentScale = ContentScale.Fit
-            )
+            if (artwork != null) {
+                Image(
+                    painter = painterResource(artwork),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().height(68.dp),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().height(68.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        icon ?: Icons.Default.FormatListNumbered,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     title,
