@@ -1,29 +1,31 @@
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
-import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.data.entity.SurahEntity
+import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
+import androidx.compose.foundation.shape.RoundedCornerShape
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BoxScope.ReaderPlayerOverlay(
     visible: Boolean,
@@ -60,82 +62,111 @@ internal fun BoxScope.ReaderPlayerOverlay(
 
     BackHandler(enabled = expanded, onBack = onToggleExpand)
 
-    // The overlay owns the drag geometry. The panel follows the finger while
-    // dragging, then animates to its expanded/collapsed resting height.
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .align(Alignment.BottomCenter)
-            .zIndex(8f)
-    ) {
-        val density = LocalDensity.current
-        val collapsedHeightPx = with(density) { 88.dp.toPx() }
-        val expandedHeightPx = with(density) { (maxHeight * 0.88f).toPx() }
-        val targetHeight = if (expanded) maxHeight * 0.88f else 88.dp
-        val animatedHeight by animateDpAsState(
-            targetValue = targetHeight,
-            label = "audio-player-height"
+    if (expanded) {
+        val sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true
         )
-        var dragging by remember { mutableStateOf(false) }
-        var draggedHeightPx by remember { mutableFloatStateOf(with(density) { animatedHeight.toPx() }) }
-        val visibleHeight = if (dragging) with(density) { draggedHeightPx.toDp() } else animatedHeight
 
+        ModalBottomSheet(
+            onDismissRequest = onToggleExpand,
+            sheetState = sheetState,
+            modifier = Modifier.fillMaxHeight(),
+            containerColor = Color.Transparent,
+            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
+            dragHandle = null,
+            properties = ModalBottomSheetProperties(
+                shouldDismissOnBackPress = false,
+                shouldDismissOnClickOutside = false
+            )
+        ) {
+            // Match the Surah/Jump sheet: a transparent top clearance and
+            // a rounded sheet surface occupying the remaining screen height.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = maxHeight * 0.15f),
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    PlayerPanel(
+                        state = state,
+                        surahTitle = surahTitle,
+                        surahList = surahList,
+                        selectedSurahId = selectedSurahId,
+                        selectedSurahTitle = selectedSurahTitle,
+                        hasPendingSelection = hasPendingSelection,
+                        ayahCount = ayahCount,
+                        currentAyah = currentAyah,
+                        reciterId = reciterId,
+                        expanded = true,
+                        repeat = repeat,
+                        followAlong = followAlong,
+                        onOpenPlayingLocation = onOpenPlayingLocation,
+                        onPlayPause = onPlayPause,
+                        onPrev = onPrevious,
+                        onNext = onNext,
+                        onPreviousSurah = onPreviousSurah,
+                        onNextSurah = onNextSurah,
+                        onSelectSurah = onSelectSurah,
+                        onReplay = onReplay,
+                        onStop = onStop,
+                        onToggleExpand = onToggleExpand,
+                        onDragStart = {},
+                        onDrag = {},
+                        onDragEnd = {},
+                        onHide = onHide,
+                        onReciter = onReciter,
+                        onSpeed = onSpeed,
+                        onPlaybackScope = onPlaybackScope,
+                        onRepeat = onRepeat,
+                        onFollow = onFollow,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    } else {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(visibleHeight)
                 .align(Alignment.BottomCenter)
+                .zIndex(8f)
         ) {
-        PlayerPanel(
-            state = state,
-            surahTitle = surahTitle,
-            surahList = surahList,
-            selectedSurahId = selectedSurahId,
-            selectedSurahTitle = selectedSurahTitle,
-            hasPendingSelection = hasPendingSelection,
-            ayahCount = ayahCount,
-            currentAyah = currentAyah,
-            reciterId = reciterId,
-            expanded = expanded,
-            repeat = repeat,
-            followAlong = followAlong,
-            onOpenPlayingLocation = onOpenPlayingLocation,
-            onPlayPause = onPlayPause,
-            onPrev = onPrevious,
-            onNext = onNext,
-            onPreviousSurah = onPreviousSurah,
-            onNextSurah = onNextSurah,
-            onSelectSurah = onSelectSurah,
-            onReplay = onReplay,
-            onStop = onStop,
-            onToggleExpand = onToggleExpand,
-            onDragStart = {
-                draggedHeightPx = with(density) { visibleHeight.toPx() }
-                dragging = true
-            },
-            onDrag = { deltaY ->
-                // Finger moving up (negative delta) makes the panel taller.
-                draggedHeightPx = (draggedHeightPx - deltaY)
-                    .coerceIn(collapsedHeightPx, expandedHeightPx)
-            },
-            onDragEnd = { velocityY ->
-                val midpoint = (collapsedHeightPx + expandedHeightPx) / 2f
-                val shouldExpand = when {
-                    velocityY < -900f -> true
-                    velocityY > 900f -> false
-                    else -> draggedHeightPx >= midpoint
-                }
-                dragging = false
-                if (shouldExpand != expanded) onToggleExpand()
-            },
-            onHide = onHide,
-            onReciter = onReciter,
-            onSpeed = onSpeed,
-            onPlaybackScope = onPlaybackScope,
-            onRepeat = onRepeat,
-            onFollow = onFollow,
-            modifier = Modifier.fillMaxSize()
-        )
+            PlayerPanel(
+                state = state,
+                surahTitle = surahTitle,
+                surahList = surahList,
+                selectedSurahId = selectedSurahId,
+                selectedSurahTitle = selectedSurahTitle,
+                hasPendingSelection = hasPendingSelection,
+                ayahCount = ayahCount,
+                currentAyah = currentAyah,
+                reciterId = reciterId,
+                expanded = false,
+                repeat = repeat,
+                followAlong = followAlong,
+                onOpenPlayingLocation = onOpenPlayingLocation,
+                onPlayPause = onPlayPause,
+                onPrev = onPrevious,
+                onNext = onNext,
+                onPreviousSurah = onPreviousSurah,
+                onNextSurah = onNextSurah,
+                onSelectSurah = onSelectSurah,
+                onReplay = onReplay,
+                onStop = onStop,
+                onToggleExpand = onToggleExpand,
+                onDragStart = {},
+                onDrag = {},
+                onDragEnd = {},
+                onHide = onHide,
+                onReciter = onReciter,
+                onSpeed = onSpeed,
+                onPlaybackScope = onPlaybackScope,
+                onRepeat = onRepeat,
+                onFollow = onFollow,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
