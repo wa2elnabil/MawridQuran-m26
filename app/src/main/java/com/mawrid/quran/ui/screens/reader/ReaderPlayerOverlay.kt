@@ -207,6 +207,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                // Keep the compact dock physically attached to the rising sheet.
+                .offset { IntOffset(0, (sheetOffsetPx - collapsedTopPx).roundToInt()) }
                 .alpha(1f - reveal)
                 .zIndex(8f)
         ) {
