@@ -904,6 +904,7 @@ fun ReaderScreen(
                     } else startPlayback(currentSurah, currentAyah, updated)
                 },
                 onRepeat = { settings ->
+                    val previousSettings = repeat
                     repeat = settings
                     scope.launch { prefsStore.setPlaybackOptions(settings.scope, settings.mode, settings.count, settings.pauseMs) }
                     if (playback.hasSession) {
@@ -915,7 +916,14 @@ fun ReaderScreen(
                                 playback.activeWord + 1
                             )
                         } else if (settings.scope != RepeatScope.WORD) {
-                            startPlayback(playback.surahId, playback.ayahNumber, settings)
+                            val onlyCountChanged = settings.scope == previousSettings.scope &&
+                                settings.mode == previousSettings.mode &&
+                                settings.pauseMs == previousSettings.pauseMs
+                            if (onlyCountChanged) {
+                                audioController.updateRepeatSettings(settings)
+                            } else {
+                                startPlayback(playback.surahId, playback.ayahNumber, settings)
+                            }
                         }
                     }
                 },
