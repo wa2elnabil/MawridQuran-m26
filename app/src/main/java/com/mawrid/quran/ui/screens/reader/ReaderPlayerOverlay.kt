@@ -94,15 +94,22 @@ internal fun BoxScope.ReaderPlayerOverlay(
         var dragging by remember { mutableStateOf(false) }
         var dragStartedExpanded by remember { mutableStateOf(false) }
         var dragOffsetPx by remember { mutableFloatStateOf(collapsedTopPx) }
+        var animationStartPx by remember { mutableFloatStateOf(collapsedTopPx) }
+        var settleAnimationKey by remember { mutableStateOf(0) }
 
         LaunchedEffect(expanded) {
             sheetExpanded = expanded
         }
 
-        val animatedOffsetPx by animateFloatAsState(
-            targetValue = if (sheetExpanded) expandedTopPx else collapsedTopPx,
-            label = "player-sheet-position"
-        )
+        // Re-key the settling animation on release so it starts at the exact
+        // finger position instead of jumping back to the previous endpoint.
+        val animatedOffsetPx = androidx.compose.runtime.key(settleAnimationKey) {
+            animateFloatAsState(
+                initialValue = animationStartPx,
+                targetValue = if (sheetExpanded) expandedTopPx else collapsedTopPx,
+                label = "player-sheet-position"
+            ).value
+        }
         val sheetOffsetPx = if (dragging) dragOffsetPx else animatedOffsetPx
         val reveal = ((collapsedTopPx - sheetOffsetPx) / travelPx).coerceIn(0f, 1f)
 
@@ -115,6 +122,8 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 // a decisive fling completes the expansion.
                 dragOffsetPx < collapsedTopPx - dragThresholdPx || velocity < -900f
             }
+            animationStartPx = dragOffsetPx
+            settleAnimationKey += 1
             dragging = false
             if (targetExpanded != sheetExpanded) {
                 sheetExpanded = targetExpanded
