@@ -131,27 +131,26 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (!expanded) {
-                                var dragDistance = 0f
-                                Modifier.draggable(
-                                    orientation = Orientation.Vertical,
-                                    state = rememberDraggableState { delta ->
-                                        dragDistance += delta
-                                    },
-                                    onDragStarted = { dragDistance = 0f },
-                                    onDragStopped = { velocity ->
-                                        // Distance catches deliberate drags; velocity catches quick flicks.
-                                        if (dragDistance <= -36f || velocity <= -900f) {
-                                            onToggleExpand()
-                                        }
-                                        dragDistance = 0f
+                        .then {
+                            var dragDistance = 0f
+                            Modifier.draggable(
+                                orientation = Orientation.Vertical,
+                                state = rememberDraggableState { delta ->
+                                    dragDistance += delta
+                                },
+                                onDragStarted = { dragDistance = 0f },
+                                onDragStopped = { velocity ->
+                                    // The header is the single drag handle in both states.
+                                    val shouldToggle = if (expanded) {
+                                        dragDistance >= 36f || velocity >= 900f
+                                    } else {
+                                        dragDistance <= -36f || velocity <= -900f
                                     }
-                                )
-                            } else {
-                                Modifier
-                            }
-                        ),
+                                    if (shouldToggle) onToggleExpand()
+                                    dragDistance = 0f
+                                }
+                            )
+                        },
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()
