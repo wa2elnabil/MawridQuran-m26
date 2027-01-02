@@ -122,32 +122,17 @@ fun PlayerPanel(
 ) {
     val ar = LocalAppLanguage.current == "ar"
     val reciter = Reciter.byId(reciterId)
-    val density = LocalDensity.current
-    var handleDragDistance by remember { mutableFloatStateOf(0f) }
-
     var menu by remember { mutableStateOf(false) }
     var showSurahPicker by remember { mutableStateOf(false) }
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    // Drag (docked only): pull UP on the handle to expand on release.
-    // Downward drag is a light rubber-band only — it does NOT hide the player.
-    // No tap-to-expand on the handle (drag or explicit controls only).
-    val expandPullPx = with(density) { 56.dp.toPx() }
-    val maxPullUpPx = with(density) { 96.dp.toPx() }
-    val maxPushDownPx = with(density) { 24.dp.toPx() }
+    // The overlay owns the shared drag offset so the dock and full player
+    // move as one continuous sheet. The handle is drag-only; never tap-to-expand.
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                // Small rubber-band only; layout stays bottom-docked (no large free float).
-                .offset {
-                    IntOffset(
-                        0,
-                        if (expanded) 0 else handleDragDistance.roundToInt()
-                    )
-                },
+            modifier = modifier.fillMaxWidth(),
             tonalElevation = 4.dp,
             shadowElevation = 6.dp,
             shape = if (expanded) {
@@ -165,35 +150,13 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (!expanded) {
-                                Modifier.draggable(
-                                    orientation = Orientation.Vertical,
-                                    state = rememberDraggableState { delta ->
-                                        // Rubber-band follow; expand only after release.
-                                        handleDragDistance = (handleDragDistance + delta)
-                                            .coerceIn(-maxPullUpPx, maxPushDownPx)
-                                        onDrag(delta)
-                                    },
-                                    onDragStarted = {
-                                        handleDragDistance = 0f
-                                        onDragStart()
-                                    },
-                                    onDragStopped = { velocity ->
-                                        val pulledUp =
-                                            handleDragDistance <= -expandPullPx ||
-                                                velocity <= -900f
-                                        if (pulledUp) {
-                                            onToggleExpand()
-                                        }
-                                        // Downward drag never hides — use the close control.
-                                        onDragEnd(velocity)
-                                        handleDragDistance = 0f
-                                    }
-                                )
-                            } else {
-                                Modifier
-                            }
+                        .draggable(
+                            orientation = Orientation.Vertical,
+                            state = rememberDraggableState { delta ->
+                                onDrag(delta)
+                            },
+                            onDragStarted = onDragStart,
+                            onDragStopped = onDragEnd
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
