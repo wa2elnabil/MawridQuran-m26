@@ -150,18 +150,13 @@ class AudioController(
                     currentRequest.repeat.mode == RepeatMode.EACH_AYAH &&
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
                 ) {
-                    val currentIndex = controller?.currentMediaItemIndex ?: C.INDEX_UNSET
+                    val currentIndex = controller?.currentMediaItemIndex ?: -1
                     val current = playlistAyahs.getOrNull(currentIndex)
-                    val previous = playlistAyahs.getOrNull(currentIndex - 1)
-                    val remaining = if (
-                        current != null && previous != null &&
-                        current.surah == previous.surah && current.ayah == previous.ayah
-                    ) {
-                        (currentRequest.repeat.count - 1 -
-                            (0 until currentIndex).count { index ->
-                                val item = playlistAyahs[index]
-                                item.surah == current.surah && item.ayah == current.ayah
-                            }).coerceAtLeast(1)
+                    val remaining = if (current != null) {
+                        (currentIndex until playlistAyahs.size).takeWhile { index ->
+                            val item = playlistAyahs[index]
+                            item.surah == current.surah && item.ayah == current.ayah
+                        }.size.coerceAtLeast(1)
                     } else {
                         currentRequest.repeat.count
                     }
