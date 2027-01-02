@@ -58,14 +58,16 @@ internal fun BoxScope.ReaderPlayerOverlay(
     if (!visible) return
 
     if (expanded) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetState = rememberModalBottomSheetState(
+            skipPartiallyExpanded = true,
+            confirmValueChange = { it != androidx.compose.material3.SheetValue.Hidden }
+        )
         ModalBottomSheet(
             onDismissRequest = onToggleExpand,
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(),
             containerColor = Color.Transparent,
-            dragHandle = null,
-            sheetGesturesEnabled = false
+            dragHandle = null
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 Column(
