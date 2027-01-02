@@ -4,7 +4,7 @@ enum class RepeatScope { WORD, AYAH, RANGE, SURAH, JUZ, OFF }
 /** Repetition policy for the selected target. */
 enum class RepeatMode { OFF, EACH_AYAH, CURRENT_SCOPE }
 data class RepeatSettings(
-    val scope: RepeatScope = RepeatScope.AYAH,
+    val scope: RepeatScope = RepeatScope.SURAH,
     val mode: RepeatMode = RepeatMode.OFF,
     val count: Int = 3,
     val pauseMs: Int = 0,
