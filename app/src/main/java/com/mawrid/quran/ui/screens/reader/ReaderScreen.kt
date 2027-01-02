@@ -920,14 +920,14 @@ fun ReaderScreen(
                     }
                 },
                 onFollow = { value ->
-                    scope.launch { prefsStore.setFollowAlong(value) },
+                    scope.launch { prefsStore.setFollowAlong(value) }
+                },
                 onPlayerInteraction = { active ->
                     playerInteractionHold = active
                     if (active) {
                         chromeVisible = true
                         bumpChromeActivity()
                     }
-                }
                 }
             )
 
