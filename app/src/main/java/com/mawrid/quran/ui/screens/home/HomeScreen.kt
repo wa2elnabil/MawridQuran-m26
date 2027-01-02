@@ -81,6 +81,9 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.homeHeroArtwork
 import com.mawrid.quran.ui.theme.homePatternArtwork
 import com.mawrid.quran.ui.theme.continueReadingArtwork
+import com.mawrid.quran.ui.theme.homeSearchArtwork
+import com.mawrid.quran.ui.theme.homeListenArtwork
+import com.mawrid.quran.ui.theme.homeBookmarksArtwork
 import com.mawrid.quran.ui.theme.themeArtworkTokens
 import com.mawrid.quran.ui.screens.reader.JumpSheet
 
@@ -357,14 +360,14 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                             title = tr("Read", "اقرأ"),
                             subtitle = tr("Open the Mushaf", "افتح المصحف"),
-                            icon = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) },
+                            artwork = homeBookmarksArtwork(LocalAppTheme.current),
                             onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Listen", "استمع"),
                             subtitle = tr("Quran audio", "تلاوة القرآن"),
-                            icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                            artwork = homeListenArtwork(LocalAppTheme.current),
                             onClick = onOpenDownloads
                         )
                     }
@@ -376,14 +379,14 @@ fun HomeScreen(
                             modifier = Modifier.weight(1f),
                             title = tr("Bookmarks", "العلامات"),
                             subtitle = tr("Your saved pages", "مواضعك المحفوظة"),
-                            icon = { Icon(Icons.Default.Bookmark, contentDescription = null) },
+                            artwork = homeBookmarksArtwork(LocalAppTheme.current),
                             onClick = onOpenBookmarks
                         )
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Study", "تدبّر"),
                             subtitle = tr("Search and explore", "ابحث واستكشف"),
-                            icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            artwork = homeSearchArtwork(LocalAppTheme.current),
                             onClick = onOpenSearch
                         )
                     }
@@ -506,28 +509,26 @@ private fun HomeActionCard(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String,
-    icon: @Composable () -> Unit,
+    artwork: Int,
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(104.dp).clickable(onClick = onClick),
+        modifier = modifier.height(132.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(19.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.82f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp),
+            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                shape = RoundedCornerShape(11.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(36.dp)
-            ) {
-                BoxIconContent(icon = icon)
-            }
+            Image(
+                painter = painterResource(artwork),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(68.dp),
+                contentScale = ContentScale.Fit
+            )
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     title,
@@ -544,18 +545,6 @@ private fun HomeActionCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BoxIconContent(
-    icon: @Composable () -> Unit
-) {
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        icon()
     }
 }
 

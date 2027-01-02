@@ -19,3 +19,18 @@ fun homePatternArtwork(theme: AppTheme): Int =
 fun continueReadingArtwork(theme: AppTheme): Int =
     if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_continue_reading_brown
     else R.drawable.mawrid_continue_reading
+
+@DrawableRes
+fun homeSearchArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_empty_search_brown
+    else R.drawable.mawrid_empty_search
+
+@DrawableRes
+fun homeListenArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_empty_downloads_brown
+    else R.drawable.mawrid_empty_downloads
+
+@DrawableRes
+fun homeBookmarksArtwork(theme: AppTheme): Int =
+    if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_empty_bookmarks_brown
+    else R.drawable.mawrid_empty_bookmarks

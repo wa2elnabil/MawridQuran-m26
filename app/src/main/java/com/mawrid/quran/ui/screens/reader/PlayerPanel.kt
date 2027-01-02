@@ -125,27 +125,40 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-                if (!expanded) {
-                    var dragDistance = 0f
-                    MawridTopRule(
-                        modifier = Modifier.pointerInput(onToggleExpand) {
+                var headerDragDistance = 0f
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(expanded, onToggleExpand) {
                             detectVerticalDragGestures(
-                                onDragStart = { dragDistance = 0f },
+                                onDragStart = { headerDragDistance = 0f },
                                 onVerticalDrag = { change, dragAmount ->
                                     change.consume()
-                                    dragDistance += dragAmount
-                                    if (dragDistance <= -48f) {
+                                    headerDragDistance += dragAmount
+                                    val shouldToggle = if (expanded) {
+                                        headerDragDistance >= 48f
+                                    } else {
+                                        headerDragDistance <= -48f
+                                    }
+                                    if (shouldToggle) {
                                         onToggleExpand()
-                                        dragDistance = 0f
+                                        headerDragDistance = 0f
                                     }
                                 },
-                                onDragEnd = { dragDistance = 0f },
-                                onDragCancel = { dragDistance = 0f }
+                                onDragEnd = { headerDragDistance = 0f },
+                                onDragCancel = { headerDragDistance = 0f }
                             )
-                        }
-                    )
-                } else {
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     MawridTopRule()
+                    Box(
+                        Modifier
+                            .padding(top = 10.dp, bottom = 8.dp)
+                            .size(width = 32.dp, height = 4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                    )
                 }
 
                 if (!expanded) {
