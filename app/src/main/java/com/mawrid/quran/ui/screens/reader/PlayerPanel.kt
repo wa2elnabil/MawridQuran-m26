@@ -2,9 +2,6 @@ package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -132,12 +129,7 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .draggable(
-                            orientation = Orientation.Vertical,
-                            state = rememberDraggableState { delta -> onDrag(delta) },
-                            onDragStarted = { _ -> onDragStart() },
-                            onDragStopped = { velocity -> onDragEnd(velocity) }
-                        ),
+                        .clickable(enabled = !expanded, onClick = onToggleExpand),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()
