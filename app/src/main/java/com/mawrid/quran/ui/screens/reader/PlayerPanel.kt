@@ -126,14 +126,36 @@ fun PlayerPanel(
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
+    // Vertical drag:
+    //  - negative Y (pull up) → expand full player
+    //  - positive Y (push down) past threshold → hide/dock away
+    // Drag is attached to a tall full-width handle so it is easy to grab;
+    // transport buttons stay outside the drag zone so taps stay reliable.
+    val expandPullPx = with(density) { 56.dp.toPx() }
+    val hidePushPx = with(density) { 72.dp.toPx() }
+    val maxPullUpPx = with(density) { 280.dp.toPx() }
+    val maxPushDownPx = with(density) { 160.dp.toPx() }
+
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         Surface(
             modifier = modifier
                 .fillMaxWidth()
-                .offset { IntOffset(0, if (expanded) 0 else handleDragDistance.roundToInt()) },
+                .offset {
+                    IntOffset(
+                        0,
+                        if (expanded) 0 else handleDragDistance.roundToInt()
+                    )
+                },
             tonalElevation = 4.dp,
             shadowElevation = 6.dp,
-            shape = if (expanded) androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else MaterialTheme.shapes.large,
+            shape = if (expanded) {
+                androidx.compose.foundation.shape.RoundedCornerShape(
+                    topStart = 24.dp,
+                    topEnd = 24.dp
+                )
+            } else {
+                MaterialTheme.shapes.large
+            },
             border = BorderStroke(1.dp, GoldAntique.copy(alpha = 0.30f)),
             color = MaterialTheme.colorScheme.surface
         ) {
@@ -141,43 +163,63 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (!expanded) Modifier.draggable(
-                            orientation = Orientation.Vertical,
-                            state = rememberDraggableState { delta ->
-                                handleDragDistance = (handleDragDistance + delta).coerceIn(
-                                    -with(density) { 240.dp.toPx() },
-                                    0f
+                        .then(
+                            if (!expanded) {
+                                Modifier.draggable(
+                                    orientation = Orientation.Vertical,
+                                    state = rememberDraggableState { delta ->
+                                        // delta > 0 = finger moves down
+                                        handleDragDistance = (handleDragDistance + delta)
+                                            .coerceIn(-maxPullUpPx, maxPushDownPx)
+                                        onDrag(delta)
+                                    },
+                                    onDragStarted = {
+                                        handleDragDistance = 0f
+                                        onDragStart()
+                                    },
+                                    onDragStopped = { velocity ->
+                                        val pulledUp = handleDragDistance <= -expandPullPx ||
+                                            velocity <= -900f
+                                        val pushedDown = handleDragDistance >= hidePushPx ||
+                                            velocity >= 900f
+                                        when {
+                                            pulledUp -> onToggleExpand()
+                                            pushedDown -> onHide()
+                                            else -> Unit
+                                        }
+                                        onDragEnd(velocity)
+                                        handleDragDistance = 0f
+                                    }
                                 )
-                                onDrag(delta)
-                            },
-                            onDragStarted = {
-                                handleDragDistance = 0f
-                                onDragStart()
-                            },
-                            onDragStopped = { velocity ->
-                                val upwardDistance = with(density) { 48.dp.toPx() }
-                                // A short upward flick or a deliberate upward pull expands.
-                                // A tap or a downward gesture never opens the player.
-                                if (
-                                    handleDragDistance <= -upwardDistance ||
-                                    velocity <= -700f
-                                ) {
-                                    onToggleExpand()
-                                }
-                                onDragEnd(velocity)
-                                handleDragDistance = 0f
+                            } else {
+                                Modifier
                             }
-                        ) else Modifier),
+                        )
+                        .clickable(
+                            enabled = !expanded,
+                            onClick = onToggleExpand
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()
+                    // Larger grab target (was 32×4 and hard to pull).
                     Box(
                         Modifier
-                            .padding(top = 10.dp, bottom = 8.dp)
-                            .size(width = 32.dp, height = 4.dp)
+                            .padding(top = 12.dp, bottom = 10.dp)
+                            .size(width = 48.dp, height = 5.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            )
                     )
+                    if (!expanded) {
+                        Text(
+                            tr("Pull up for more · push down to hide", "اسحب للأعلى للمزيد · للأسفل للإخفاء"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
                 }
 
                 if (!expanded) {
@@ -322,6 +364,12 @@ fun PlayerPanel(
                             Text(tr("Recitation controls and settings", "التحكم في التلاوة وإعداداتها"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = onToggleExpand) {
+                            Icon(
+                                Icons.Default.Remove,
+                                contentDescription = tr("Dock player", "طيّ المشغّل")
+                            )
                         }
                         IconButton(onClick = onHide) {
                             Icon(Icons.Default.Close, contentDescription = tr("Hide player", "إخفاء المشغل"))

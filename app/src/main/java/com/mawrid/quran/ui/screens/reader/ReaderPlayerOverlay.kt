@@ -3,16 +3,13 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -64,6 +61,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
     BackHandler(enabled = expanded, onBack = onToggleExpand)
 
     if (expanded) {
+        // Full player is a modal sheet: pull down (or back) docks it again.
         val sheetState = rememberModalBottomSheetState(
             skipPartiallyExpanded = true
         )
@@ -72,59 +70,52 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onDismissRequest = onToggleExpand,
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(),
-            containerColor = Color.Transparent,
+            containerColor = MaterialTheme.colorScheme.background,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            dragHandle = null,
+            // System drag handle: swipe down to dock (collapse).
+            dragHandle = {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle()
+            },
             properties = ModalBottomSheetProperties(
-                shouldDismissOnBackPress = false
+                shouldDismissOnBackPress = true
             )
         ) {
-            // Match the Surah/Jump sheet: a transparent top clearance and
-            // a rounded sheet surface occupying the remaining screen height.
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = maxHeight * 0.15f),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    PlayerPanel(
-                        state = state,
-                        surahTitle = surahTitle,
-                        surahList = surahList,
-                        selectedSurahId = selectedSurahId,
-                        selectedSurahTitle = selectedSurahTitle,
-                        hasPendingSelection = hasPendingSelection,
-                        ayahCount = ayahCount,
-                        currentAyah = currentAyah,
-                        reciterId = reciterId,
-                        expanded = true,
-                        repeat = repeat,
-                        followAlong = followAlong,
-                        onOpenPlayingLocation = onOpenPlayingLocation,
-                        onPlayPause = onPlayPause,
-                        onPrev = onPrevious,
-                        onNext = onNext,
-                        onPreviousSurah = onPreviousSurah,
-                        onNextSurah = onNextSurah,
-                        onSelectSurah = onSelectSurah,
-                        onReplay = onReplay,
-                        onStop = onStop,
-                        onToggleExpand = onToggleExpand,
-                        onDragStart = {},
-                        onDrag = {},
-                        onDragEnd = {},
-                        onHide = onHide,
-                        onReciter = onReciter,
-                        onSpeed = onSpeed,
-                        onPlaybackScope = onPlaybackScope,
-                        onRepeat = onRepeat,
-                        onFollow = onFollow,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
+            PlayerPanel(
+                state = state,
+                surahTitle = surahTitle,
+                surahList = surahList,
+                selectedSurahId = selectedSurahId,
+                selectedSurahTitle = selectedSurahTitle,
+                hasPendingSelection = hasPendingSelection,
+                ayahCount = ayahCount,
+                currentAyah = currentAyah,
+                reciterId = reciterId,
+                expanded = true,
+                repeat = repeat,
+                followAlong = followAlong,
+                onOpenPlayingLocation = onOpenPlayingLocation,
+                onPlayPause = onPlayPause,
+                onPrev = onPrevious,
+                onNext = onNext,
+                onPreviousSurah = onPreviousSurah,
+                onNextSurah = onNextSurah,
+                onSelectSurah = onSelectSurah,
+                onReplay = onReplay,
+                onStop = onStop,
+                onToggleExpand = onToggleExpand,
+                onDragStart = {},
+                onDrag = {},
+                onDragEnd = {},
+                onHide = onHide,
+                onReciter = onReciter,
+                onSpeed = onSpeed,
+                onPlaybackScope = onPlaybackScope,
+                onRepeat = onRepeat,
+                onFollow = onFollow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.92f)
+            )
         }
     } else {
         Box(
