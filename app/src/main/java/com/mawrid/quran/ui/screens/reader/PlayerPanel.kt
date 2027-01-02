@@ -3,6 +3,9 @@ package com.mawrid.quran.ui.screens.reader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -130,22 +133,21 @@ fun PlayerPanel(
                         .fillMaxWidth()
                         .then(
                             if (!expanded) {
-                                Modifier.pointerInput(onToggleExpand) {
-                                    var dragDistance = 0f
-                                    detectVerticalDragGestures(
-                                        onDragStart = { dragDistance = 0f },
-                                        onVerticalDrag = { change, dragAmount ->
-                                            change.consume()
-                                            dragDistance += dragAmount
-                                            if (dragDistance <= -48f) {
-                                                onToggleExpand()
-                                                dragDistance = 0f
-                                            }
-                                        },
-                                        onDragEnd = { dragDistance = 0f },
-                                        onDragCancel = { dragDistance = 0f }
-                                    )
-                                }
+                                var dragDistance = 0f
+                                Modifier.draggable(
+                                    orientation = Orientation.Vertical,
+                                    state = rememberDraggableState { delta ->
+                                        dragDistance += delta
+                                    },
+                                    onDragStarted = { dragDistance = 0f },
+                                    onDragStopped = { velocity ->
+                                        // Distance catches deliberate drags; velocity catches quick flicks.
+                                        if (dragDistance <= -36f || velocity <= -900f) {
+                                            onToggleExpand()
+                                        }
+                                        dragDistance = 0f
+                                    }
+                                )
                             } else {
                                 Modifier
                             }
