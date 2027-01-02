@@ -1,6 +1,5 @@
 package com.mawrid.quran.ui.screens.reader
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.zIndex
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
@@ -23,9 +23,13 @@ import com.mawrid.quran.domain.model.RepeatSettings
 
 /**
  * Docked mini-player stays composed while [visible] so collapsing the expanded
- * sheet does not flash an empty gap before the dock returns.
+ * sheet does not flash empty space.
  *
- * Expanded mode is a sheet on top; swipe-down / back docks it again.
+ * Expanded mode is a modal sheet (~85% height). Dismissal docks the player
+ * (keeps it visible, collapsed) via [onToggleExpand] — not hide.
+ *
+ * Back: handled only by the sheet ([shouldDismissOnBackPress]). No second BackHandler.
+ * Outside-tap dismiss is left to ModalBottomSheet defaults (not disabled here).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,16 +67,14 @@ internal fun BoxScope.ReaderPlayerOverlay(
 ) {
     if (!visible) return
 
-    BackHandler(enabled = expanded, onBack = onToggleExpand)
-
-    // Always keep the dock under the sheet so docking does not vanish first.
+    // Dock always in composition (invisible while expanded) so sheet dismiss
+    // lands on a stable contracted player without remount flash.
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .align(Alignment.BottomCenter)
             .zIndex(8f)
-            // Stay in composition while expanded (invisible) so docking
-            // does not unmount/remount and flash empty space.
+            .clipToBounds()
             .alpha(if (expanded) 0f else 1f)
     ) {
         PlayerPanel(
@@ -119,14 +121,15 @@ internal fun BoxScope.ReaderPlayerOverlay(
         )
 
         ModalBottomSheet(
+            // Dock (collapse), never hide the player entirely.
             onDismissRequest = onToggleExpand,
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(0.85f),
             containerColor = MaterialTheme.colorScheme.background,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            // No Material drag handle — panel draws MawridTopRule + pill (single ornament).
             dragHandle = null,
             properties = ModalBottomSheetProperties(
+                // Single back path (no extra BackHandler in this overlay).
                 shouldDismissOnBackPress = true
             )
         ) {
@@ -162,7 +165,6 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 onPlaybackScope = onPlaybackScope,
                 onRepeat = onRepeat,
                 onFollow = onFollow,
-                // Restore top ornament (MawridTopRule + handle) when expanded.
                 showGrabHandle = true,
                 expandAsSoonAsThreshold = false,
                 modifier = Modifier.fillMaxSize()

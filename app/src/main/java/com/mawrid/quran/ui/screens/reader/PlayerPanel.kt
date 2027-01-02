@@ -130,20 +130,18 @@ fun PlayerPanel(
 
     val layoutDir = if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-    // Vertical drag:
-    //  - negative Y (pull up) → expand full player
-    //  - positive Y (push down) past threshold → hide/dock away
-    // Drag is attached to a tall full-width handle so it is easy to grab;
-    // transport buttons stay outside the drag zone so taps stay reliable.
+    // Drag (docked only): pull UP on the handle to expand on release.
+    // Downward drag is a light rubber-band only — it does NOT hide the player.
+    // No tap-to-expand on the handle (drag or explicit controls only).
     val expandPullPx = with(density) { 56.dp.toPx() }
-    val hidePushPx = with(density) { 72.dp.toPx() }
-    val maxPullUpPx = with(density) { 280.dp.toPx() }
-    val maxPushDownPx = with(density) { 160.dp.toPx() }
+    val maxPullUpPx = with(density) { 96.dp.toPx() }
+    val maxPushDownPx = with(density) { 24.dp.toPx() }
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         Surface(
             modifier = modifier
                 .fillMaxWidth()
+                // Small rubber-band only; layout stays bottom-docked (no large free float).
                 .offset {
                     IntOffset(
                         0,
@@ -172,7 +170,7 @@ fun PlayerPanel(
                                 Modifier.draggable(
                                     orientation = Orientation.Vertical,
                                     state = rememberDraggableState { delta ->
-                                        // Follow the finger only. Expand/hide runs on release.
+                                        // Rubber-band follow; expand only after release.
                                         handleDragDistance = (handleDragDistance + delta)
                                             .coerceIn(-maxPullUpPx, maxPushDownPx)
                                         onDrag(delta)
@@ -185,14 +183,10 @@ fun PlayerPanel(
                                         val pulledUp =
                                             handleDragDistance <= -expandPullPx ||
                                                 velocity <= -900f
-                                        val pushedDown =
-                                            handleDragDistance >= hidePushPx ||
-                                                velocity >= 900f
-                                        when {
-                                            pulledUp -> onToggleExpand()
-                                            pushedDown -> onHide()
-                                            else -> Unit
+                                        if (pulledUp) {
+                                            onToggleExpand()
                                         }
+                                        // Downward drag never hides — use the close control.
                                         onDragEnd(velocity)
                                         handleDragDistance = 0f
                                     }
@@ -200,10 +194,6 @@ fun PlayerPanel(
                             } else {
                                 Modifier
                             }
-                        )
-                        .clickable(
-                            enabled = !expanded,
-                            onClick = onToggleExpand
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -221,8 +211,8 @@ fun PlayerPanel(
                         if (!expanded) {
                             Text(
                                 tr(
-                                    "Pull up for more · push down to hide",
-                                    "اسحب للأعلى للمزيد · للأسفل للإخفاء"
+                                    "Pull up for more controls",
+                                    "اسحب للأعلى للمزيد من التحكم"
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
