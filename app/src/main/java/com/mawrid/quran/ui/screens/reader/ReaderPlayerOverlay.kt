@@ -150,7 +150,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(sheetHeight)
-                .offset { IntOffset(0, sheetOffsetPx.roundToInt()) }
+                .offset { IntOffset(0, (sheetOffsetPx - expandedTopPx).roundToInt()) }
                 .zIndex(9f)
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
         ) {
