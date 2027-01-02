@@ -81,6 +81,7 @@ import com.mawrid.quran.ui.theme.GoldAntique
 import com.mawrid.quran.ui.theme.homeHeroArtwork
 import com.mawrid.quran.ui.theme.homePatternArtwork
 import com.mawrid.quran.ui.theme.continueReadingArtwork
+import com.mawrid.quran.ui.theme.homeReadArtwork
 import com.mawrid.quran.ui.theme.homeSearchArtwork
 import com.mawrid.quran.ui.theme.homeListenArtwork
 import com.mawrid.quran.ui.theme.homeBookmarksArtwork
@@ -359,6 +360,7 @@ fun HomeScreen(
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Read", "اقرأ"),
+                            artwork = homeReadArtwork(LocalAppTheme.current),
                             icon = Icons.Default.FormatListNumbered,
                             onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )

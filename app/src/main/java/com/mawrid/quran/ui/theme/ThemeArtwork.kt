@@ -21,6 +21,10 @@ fun continueReadingArtwork(theme: AppTheme): Int =
     else R.drawable.mawrid_continue_reading
 
 @DrawableRes
+fun homeReadArtwork(theme: AppTheme): Int? =
+    if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_empty_read_brown else null
+
+@DrawableRes
 fun homeSearchArtwork(theme: AppTheme): Int =
     if (theme == AppTheme.MANUSCRIPT) R.drawable.mawrid_empty_search_brown
     else R.drawable.mawrid_empty_search
