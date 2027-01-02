@@ -1,6 +1,9 @@
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,12 +48,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.domain.model.PlaybackState
@@ -67,7 +72,7 @@ import com.mawrid.quran.ui.components.tr
 /**
  * Player docked on the Quran page.
  *
- * Tapping the now-playing context or expand control opens the full player.
+ * Dragging the dock handle upward opens the full player.
  * Expanded controls include reciter selection, speed, repeat settings,
  * and follow-along.
  */
@@ -110,6 +115,8 @@ fun PlayerPanel(
 ) {
     val ar = LocalAppLanguage.current == "ar"
     val reciter = Reciter.byId(reciterId)
+    val density = LocalDensity.current
+    var handleDragDistance by remember { mutableFloatStateOf(0f) }
 
     var menu by remember { mutableStateOf(false) }
     var showSurahPicker by remember { mutableStateOf(false) }
@@ -129,7 +136,30 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !expanded, onClick = onToggleExpand),
+                        .draggable(
+                            orientation = Orientation.Vertical,
+                            state = rememberDraggableState { delta ->
+                                handleDragDistance += delta
+                                onDrag(delta)
+                            },
+                            onDragStarted = {
+                                handleDragDistance = 0f
+                                onDragStart()
+                            },
+                            onDragStopped = { velocity ->
+                                val upwardDistance = with(density) { 48.dp.toPx() }
+                                // A short upward flick or a deliberate upward pull expands.
+                                // A tap or a downward gesture never opens the player.
+                                if (
+                                    handleDragDistance <= -upwardDistance ||
+                                    velocity <= -700f
+                                ) {
+                                    onToggleExpand()
+                                }
+                                onDragEnd(velocity)
+                                handleDragDistance = 0f
+                            }
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()
