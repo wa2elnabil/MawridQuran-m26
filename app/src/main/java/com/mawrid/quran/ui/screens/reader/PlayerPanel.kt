@@ -2,7 +2,6 @@ package com.mawrid.quran.ui.screens.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -49,15 +48,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.domain.model.PlaybackState
@@ -102,6 +98,9 @@ fun PlayerPanel(
     onReplay: () -> Unit = {},
     onStop: () -> Unit,
     onToggleExpand: () -> Unit,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: (Float) -> Unit,
     onHide: () -> Unit,
     /** Jump the reader to the ayah currently in the player session. */
     onOpenPlayingLocation: () -> Unit = {},
@@ -130,31 +129,14 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-                val dragDistance = remember { mutableFloatStateOf(0f) }
-                val density = LocalDensity.current
-                val dragDistanceThreshold = with(density) { 36.dp.toPx() }
-                val dragVelocityThreshold = with(density) { 900.dp.toPx() }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .draggable(
                             orientation = Orientation.Vertical,
-                            state = rememberDraggableState { delta ->
-                                dragDistance.floatValue += delta
-                            },
-                            onDragStarted = { dragDistance.floatValue = 0f },
-                            onDragStopped = { velocity ->
-                                // A single remembered header gesture controls both states.
-                                val shouldToggle = if (expanded) {
-                                    dragDistance.floatValue >= dragDistanceThreshold ||
-                                        velocity >= dragVelocityThreshold
-                                } else {
-                                    dragDistance.floatValue <= -dragDistanceThreshold ||
-                                        velocity <= -dragVelocityThreshold
-                                }
-                                if (shouldToggle) onToggleExpand()
-                                dragDistance.floatValue = 0f
-                            }
+                            state = rememberDraggableState { delta -> onDrag(delta) },
+                            onDragStarted = onDragStart,
+                            onDragStopped = onDragEnd
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
