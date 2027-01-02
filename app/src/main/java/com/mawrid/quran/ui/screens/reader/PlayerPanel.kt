@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mawrid.quran.domain.model.PlaybackState
@@ -128,25 +130,30 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-                var dragDistance = 0f
+                val dragDistance = remember { mutableFloatStateOf(0f) }
+                val density = LocalDensity.current
+                val dragDistanceThreshold = with(density) { 36.dp.toPx() }
+                val dragVelocityThreshold = with(density) { 900.dp.toPx() }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .draggable(
                             orientation = Orientation.Vertical,
                             state = rememberDraggableState { delta ->
-                                dragDistance += delta
+                                dragDistance.floatValue += delta
                             },
-                            onDragStarted = { dragDistance = 0f },
+                            onDragStarted = { dragDistance.floatValue = 0f },
                             onDragStopped = { velocity ->
-                                // The header is the single drag handle in both states.
+                                // A single remembered header gesture controls both states.
                                 val shouldToggle = if (expanded) {
-                                    dragDistance >= 36f || velocity >= 900f
+                                    dragDistance.floatValue >= dragDistanceThreshold ||
+                                        velocity >= dragVelocityThreshold
                                 } else {
-                                    dragDistance <= -36f || velocity <= -900f
+                                    dragDistance.floatValue <= -dragDistanceThreshold ||
+                                        velocity <= -dragVelocityThreshold
                                 }
                                 if (shouldToggle) onToggleExpand()
-                                dragDistance = 0f
+                                dragDistance.floatValue = 0f
                             }
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
