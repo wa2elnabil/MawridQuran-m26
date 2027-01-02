@@ -146,12 +146,26 @@ class AudioController(
             }
             if (!chapterMode) {
                 val currentRequest = req ?: return
-                if (currentRequest.repeat.mode == RepeatMode.EACH_AYAH &&
+                if (
+                    currentRequest.repeat.mode == RepeatMode.EACH_AYAH &&
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
                 ) {
-                    repeatCounter = RepeatCounter.forPlays(currentRequest.repeat.count)
-                    controller?.repeatMode = if (repeatCounter.shouldRepeat) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                    _state.value = _state.value.copy(repeatRemaining = repeatCounter.remaining)
+                    val currentIndex = controller?.currentMediaItemIndex ?: C.INDEX_UNSET
+                    val current = playlistAyahs.getOrNull(currentIndex)
+                    val previous = playlistAyahs.getOrNull(currentIndex - 1)
+                    val remaining = if (
+                        current != null && previous != null &&
+                        current.surah == previous.surah && current.ayah == previous.ayah
+                    ) {
+                        (currentRequest.repeat.count - 1 -
+                            (0 until currentIndex).count { index ->
+                                val item = playlistAyahs[index]
+                                item.surah == current.surah && item.ayah == current.ayah
+                            }).coerceAtLeast(1)
+                    } else {
+                        currentRequest.repeat.count
+                    }
+                    _state.value = _state.value.copy(repeatRemaining = remaining)
                 }
                 publishPlaylistLocation(mediaItem)
             }
@@ -771,7 +785,18 @@ class AudioController(
 
         if (!chapterMode && playlistAyahs.isNotEmpty()) {
             val mediaController = controller ?: return
-            val nextIndex = (mediaController.currentMediaItemIndex + delta).coerceIn(0, playlistAyahs.lastIndex)
+            val currentIndex = mediaController.currentMediaItemIndex.coerceIn(0, playlistAyahs.lastIndex)
+            val current = playlistAyahs[currentIndex]
+            val distinctAyahIndices = playlistAyahs.indices.filter { index ->
+                val item = playlistAyahs[index]
+                item.surah != current.surah || item.ayah != current.ayah
+            }
+            val nextDistinctIndex = if (delta > 0) {
+                distinctAyahIndices.firstOrNull { it > currentIndex }
+            } else {
+                distinctAyahIndices.lastOrNull { it < currentIndex }
+            }
+            val nextIndex = nextDistinctIndex ?: return
             mediaController.seekTo(nextIndex, 0L)
             val target = playlistAyahs[nextIndex]
             _state.value = _state.value.copy(surahId = target.surah, ayahNumber = target.ayah, activeWord = -1)
@@ -930,10 +955,23 @@ class AudioController(
         request: PlayRequest,
         reciter: Reciter
     ) {
-        playlistAyahs = request.playlist.ifEmpty {
+        val requestedAyahs = request.playlist.ifEmpty {
             (request.startAyah..request.endAyah).map {
                 PlaybackAyah(request.surah, it, request.surahTitle, request.ayahCount)
             }
+        }
+        val finiteEachAyahRepeat =
+            request.repeat.mode == RepeatMode.EACH_AYAH &&
+                !repeatCounter.isInfinite
+        // Expand finite per-ayah repeats into consecutive playlist entries.
+        // This avoids toggling Media3 REPEAT_MODE_ONE during its repeat callback,
+        // which can race the player's transition/end lifecycle.
+        playlistAyahs = if (finiteEachAyahRepeat) {
+            requestedAyahs.flatMap { ayah ->
+                List(repeatCounter.remaining) { ayah }
+            }
+        } else {
+            requestedAyahs
         }
         val items = playlistAyahs.map { target ->
             val file = AudioStorage.localAyah(context, reciter.id, target.surah, target.ayah)
@@ -942,11 +980,15 @@ class AudioController(
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(target.surahTitle)
                     .setArtist(reciter.nameEn).build()).build()
         }
-        val eachAyahRepeat = request.repeat.mode == RepeatMode.EACH_AYAH && repeatCounter.shouldRepeat
+        val infiniteEachAyahRepeat =
+            request.repeat.mode == RepeatMode.EACH_AYAH && repeatCounter.isInfinite
         val currentScopeRepeat = request.repeat.mode == RepeatMode.CURRENT_SCOPE &&
             items.size == 1 && repeatCounter.shouldRepeat && request.repeat.pauseMs <= 0
-        mediaController.repeatMode = if (eachAyahRepeat || currentScopeRepeat) Player.REPEAT_MODE_ONE
-            else Player.REPEAT_MODE_OFF
+        mediaController.repeatMode = if (infiniteEachAyahRepeat || currentScopeRepeat) {
+            Player.REPEAT_MODE_ONE
+        } else {
+            Player.REPEAT_MODE_OFF
+        }
 
         mediaController.setMediaItems(items, 0, 0L)
         mediaController.setPlaybackSpeed(request.speed)
