@@ -9,6 +9,11 @@ class PlayRequestTest {
         tapped: Int=4, ayahCount: Int=10, from: Int=2, to: Int=6, speed: Float=1f) =
         PlayRequest(2,"Al-Baqarah",ayahCount,"test",tapped,
             RepeatSettings(scope,mode,count,0,from,to),speed)
+    @Test fun defaultPlaybackScopeIsCurrentSurah() {
+        val r = PlayRequest(2, "Al-Baqarah", 10, "test", 4).resolved()
+        assertEquals(1, r.startAyah)
+        assertEquals(10, r.endAyah)
+    }
     @Test fun ayahScopeUsesTappedAyah() {
         val r=req(RepeatScope.AYAH).resolved()
         assertEquals(4,r.startAyah); assertEquals(4,r.endAyah); assertEquals(1,r.plays)
