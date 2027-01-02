@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +53,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -125,7 +127,9 @@ fun PlayerPanel(
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
         Surface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .offset { IntOffset(0, if (expanded) 0 else handleDragDistance.roundToInt()) },
             tonalElevation = 4.dp,
             shadowElevation = 6.dp,
             shape = if (expanded) androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else MaterialTheme.shapes.large,
@@ -136,10 +140,13 @@ fun PlayerPanel(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .draggable(
+                        .then(if (!expanded) Modifier.draggable(
                             orientation = Orientation.Vertical,
                             state = rememberDraggableState { delta ->
-                                handleDragDistance += delta
+                                handleDragDistance = (handleDragDistance + delta).coerceIn(
+                                    -with(density) { 240.dp.toPx() },
+                                    0f
+                                )
                                 onDrag(delta)
                             },
                             onDragStarted = {
@@ -159,7 +166,7 @@ fun PlayerPanel(
                                 onDragEnd(velocity)
                                 handleDragDistance = 0f
                             }
-                        ),
+                        ) else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()
