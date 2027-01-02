@@ -76,8 +76,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
             dragHandle = null,
             properties = ModalBottomSheetProperties(
-                shouldDismissOnBackPress = false,
-                shouldDismissOnClickOutside = false
+                shouldDismissOnBackPress = false
             )
         ) {
             // Match the Surah/Jump sheet: a transparent top clearance and
