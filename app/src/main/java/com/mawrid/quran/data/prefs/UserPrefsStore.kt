@@ -267,9 +267,9 @@ class UserPrefsStore(private val context: Context) {
 
     val repeatScope: Flow<RepeatScope> =
         data.map {
-            runCatching { RepeatScope.valueOf(it[Keys.REPEAT_SCOPE] ?: "AYAH") }
-                .getOrDefault(RepeatScope.AYAH).let {
-                    if (it == RepeatScope.OFF) RepeatScope.AYAH else it
+            runCatching { RepeatScope.valueOf(it[Keys.REPEAT_SCOPE] ?: "SURAH") }
+                .getOrDefault(RepeatScope.SURAH).let {
+                    if (it == RepeatScope.OFF) RepeatScope.SURAH else it
                 }
         }
 
