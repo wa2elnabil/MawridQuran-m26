@@ -1,7 +1,7 @@
 package com.mawrid.quran.ui.screens.reader
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -94,22 +94,23 @@ internal fun BoxScope.ReaderPlayerOverlay(
         var dragging by remember { mutableStateOf(false) }
         var dragStartedExpanded by remember { mutableStateOf(false) }
         var dragOffsetPx by remember { mutableFloatStateOf(collapsedTopPx) }
-        var animationStartPx by remember { mutableFloatStateOf(collapsedTopPx) }
-        var settleAnimationKey by remember { mutableStateOf(0) }
+        val sheetOffset = remember { Animatable(collapsedTopPx) }
 
         LaunchedEffect(expanded) {
             sheetExpanded = expanded
         }
 
-        // Re-key the settling animation on release so it starts at the exact
-        // finger position instead of jumping back to the previous endpoint.
-        val animatedOffsetPx = androidx.compose.runtime.key(settleAnimationKey) {
-            animateFloatAsState(
-                initialValue = animationStartPx,
-                targetValue = if (sheetExpanded) expandedTopPx else collapsedTopPx,
-                label = "player-sheet-position"
-            ).value
+        // Cancel settling while the finger is down. On release, snap the
+        // animation to the exact drag position, then animate to the chosen end.
+        LaunchedEffect(dragging, sheetExpanded, expandedTopPx, collapsedTopPx) {
+            if (!dragging) {
+                sheetOffset.snapTo(dragOffsetPx)
+                sheetOffset.animateTo(
+                    if (sheetExpanded) expandedTopPx else collapsedTopPx
+                )
+            }
         }
+        val animatedOffsetPx = sheetOffset.value
         val sheetOffsetPx = if (dragging) dragOffsetPx else animatedOffsetPx
         val reveal = ((collapsedTopPx - sheetOffsetPx) / travelPx).coerceIn(0f, 1f)
 
@@ -122,8 +123,6 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 // a decisive fling completes the expansion.
                 dragOffsetPx < collapsedTopPx - dragThresholdPx || velocity < -900f
             }
-            animationStartPx = dragOffsetPx
-            settleAnimationKey += 1
             dragging = false
             if (targetExpanded != sheetExpanded) {
                 sheetExpanded = targetExpanded
