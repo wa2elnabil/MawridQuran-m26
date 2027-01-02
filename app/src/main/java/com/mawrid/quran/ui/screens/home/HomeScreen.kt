@@ -359,7 +359,6 @@ fun HomeScreen(
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Read", "اقرأ"),
-                            subtitle = tr("Open the Mushaf", "افتح المصحف"),
                             icon = Icons.Default.FormatListNumbered,
                             onClick = { onOpenSurah(lastSurah, lastAyah) }
                         )
