@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
@@ -219,6 +222,23 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 // Keep the compact dock physically attached to the rising sheet.
                 .offset { IntOffset(0, (sheetOffsetPx - collapsedTopPx).roundToInt()) }
                 .alpha(1f - reveal)
+                // Alpha only changes drawing; it does not disable hit testing.
+                // Once the dock starts moving behind the expanded sheet, consume
+                // pointer events so its invisible controls cannot be activated.
+                .then(
+                    if (!dragging && reveal > 0.001f) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .zIndex(8f)
         ) {
             PlayerPanel(
