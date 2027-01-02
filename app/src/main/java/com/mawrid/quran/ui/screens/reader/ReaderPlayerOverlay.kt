@@ -212,9 +212,11 @@ internal fun BoxScope.ReaderPlayerOverlay(
             )
         }
 
-        // The compact controls sit above the moving sheet only while docked.
-        // No clipping on this dock container: its own drag no longer gets cut off.
-        Box(
+        // Compose the compact dock only while the sheet is moving or docked.
+        // At the fully expanded position it is removed from the UI hierarchy;
+        // when minimizing begins, it is composed again for the return transition.
+        if (reveal < 0.999f) {
+            Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -270,6 +272,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 showGrabHandle = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            }
         }
     }
 }
