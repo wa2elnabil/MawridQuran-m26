@@ -40,7 +40,7 @@ internal fun SettingsAudioSection(
     val playbackSpeed by prefsStore.playbackSpeed.collectAsState(initial = 1f)
     val repeatScope by prefsStore.repeatScope.collectAsState(initial = RepeatScope.AYAH)
     val repeatMode by prefsStore.repeatMode.collectAsState(initial = RepeatMode.OFF)
-    val repeatCount by prefsStore.repeatCount.collectAsState(initial = 3)
+    val repeatCount by prefsStore.repeatCount.collectAsState(initial = 1)
     val repeatPauseMs by prefsStore.repeatPauseMs.collectAsState(initial = 0)
     var reciterMenuExpanded by remember { mutableStateOf(false) }
     val selectedReciter = Reciter.byId(reciterId)
