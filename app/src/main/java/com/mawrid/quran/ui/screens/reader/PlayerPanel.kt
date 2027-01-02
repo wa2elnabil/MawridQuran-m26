@@ -125,30 +125,31 @@ fun PlayerPanel(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
-                var headerDragDistance = 0f
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pointerInput(expanded, onToggleExpand) {
-                            detectVerticalDragGestures(
-                                onDragStart = { headerDragDistance = 0f },
-                                onVerticalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    headerDragDistance += dragAmount
-                                    val shouldToggle = if (expanded) {
-                                        headerDragDistance >= 48f
-                                    } else {
-                                        headerDragDistance <= -48f
-                                    }
-                                    if (shouldToggle) {
-                                        onToggleExpand()
-                                        headerDragDistance = 0f
-                                    }
-                                },
-                                onDragEnd = { headerDragDistance = 0f },
-                                onDragCancel = { headerDragDistance = 0f }
-                            )
-                        },
+                        .then(
+                            if (!expanded) {
+                                Modifier.pointerInput(onToggleExpand) {
+                                    var dragDistance = 0f
+                                    detectVerticalDragGestures(
+                                        onDragStart = { dragDistance = 0f },
+                                        onVerticalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragDistance += dragAmount
+                                            if (dragDistance <= -48f) {
+                                                onToggleExpand()
+                                                dragDistance = 0f
+                                            }
+                                        },
+                                        onDragEnd = { dragDistance = 0f },
+                                        onDragCancel = { dragDistance = 0f }
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            }
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     MawridTopRule()

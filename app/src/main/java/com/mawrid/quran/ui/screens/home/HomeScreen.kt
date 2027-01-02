@@ -365,8 +365,7 @@ fun HomeScreen(
                         )
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
-                            title = tr("Listen", "استمع"),
-                            subtitle = tr("Quran audio", "تلاوة القرآن"),
+                            title = tr("Audio", "الصوتيات"),
                             artwork = homeListenArtwork(LocalAppTheme.current),
                             onClick = onOpenDownloads
                         )
@@ -378,14 +377,12 @@ fun HomeScreen(
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
                             title = tr("Bookmarks", "العلامات"),
-                            subtitle = tr("Your saved pages", "مواضعك المحفوظة"),
                             artwork = homeBookmarksArtwork(LocalAppTheme.current),
                             onClick = onOpenBookmarks
                         )
                         HomeActionCard(
                             modifier = Modifier.weight(1f),
-                            title = tr("Study", "تدبّر"),
-                            subtitle = tr("Search and explore", "ابحث واستكشف"),
+                            title = tr("Search", "بحث"),
                             artwork = homeSearchArtwork(LocalAppTheme.current),
                             onClick = onOpenSearch
                         )
@@ -508,32 +505,50 @@ private fun SectionHeading(title: String, subtitle: String) {
 private fun HomeActionCard(
     modifier: Modifier = Modifier,
     title: String,
-    subtitle: String,
     artwork: Int? = null,
     icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(132.dp).clickable(onClick = onClick),
+        modifier = modifier.height(126.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(19.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.82f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (artwork != null) {
+        if (artwork != null) {
+            Box(
+                Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 7.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
                 Image(
                     painter = painterResource(artwork),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().height(68.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
-            } else {
+                Surface(
+                    shape = RoundedCornerShape(9.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    Text(
+                        title,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Box(
-                    Modifier.fillMaxWidth().height(68.dp),
+                    Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -543,19 +558,11 @@ private fun HomeActionCard(
                         modifier = Modifier.size(34.dp)
                     )
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
             }

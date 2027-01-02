@@ -769,13 +769,13 @@ private fun NavRow(
     style: SurahListRowTokens? = null,
     onClick: () -> Unit
 ) {
-    val container = style?.container
-        ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
-    val outline = style?.border
-        ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-    val numberColor = style?.number ?: MaterialTheme.colorScheme.primary
-    val titleColor = style?.title ?: MaterialTheme.colorScheme.onSurface
-    val subtitleColor = style?.subtitle ?: MaterialTheme.colorScheme.onSurfaceVariant
+    // Keep the same row treatment across Surah, Juz, Hizb, Rub' and bookmarks.
+    val rowStyle = style ?: surahListRowTokens(com.mawrid.quran.ui.LocalAppTheme.current)
+    val container = rowStyle.container
+    val outline = rowStyle.border
+    val numberColor = rowStyle.number
+    val titleColor = rowStyle.title
+    val subtitleColor = rowStyle.subtitle
 
     Row(
         Modifier

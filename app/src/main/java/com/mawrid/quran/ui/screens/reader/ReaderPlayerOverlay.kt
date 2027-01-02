@@ -64,6 +64,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             sheetState = sheetState,
             modifier = Modifier.fillMaxHeight(),
             containerColor = Color.Transparent,
+            dragHandle = null
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 Column(
