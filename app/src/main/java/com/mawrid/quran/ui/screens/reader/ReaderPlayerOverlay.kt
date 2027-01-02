@@ -1,37 +1,45 @@
 package com.mawrid.quran.ui.screens.reader
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.zIndex
 import com.mawrid.quran.data.entity.SurahEntity
 import com.mawrid.quran.domain.model.PlaybackState
 import com.mawrid.quran.domain.model.RepeatScope
 import com.mawrid.quran.domain.model.RepeatSettings
+import kotlin.math.roundToInt
 
 /**
- * Docked mini-player stays composed while [visible] so collapsing the expanded
- * sheet does not flash empty space.
- *
- * Expanded mode is a modal sheet (~85% height). Dismissal docks the player
- * (keeps it visible, collapsed) via [onToggleExpand] — not hide.
- *
- * Back: handled only by the sheet ([shouldDismissOnBackPress]). No second BackHandler.
- * Outside-tap dismiss is left to ModalBottomSheet defaults (not disabled here).
+ * One continuous player sheet: the expanded panel starts just below the screen,
+ * then follows the dock handle's drag all the way to its expanded position.
+ * The dock fades out as the same sheet moves up; there is no second modal sheet
+ * to appear after the compact player snaps back.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BoxScope.ReaderPlayerOverlay(
     visible: Boolean,
@@ -67,71 +75,84 @@ internal fun BoxScope.ReaderPlayerOverlay(
 ) {
     if (!visible) return
 
-    // Dock always in composition (invisible while expanded) so sheet dismiss
-    // lands on a stable contracted player without remount flash.
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .align(Alignment.BottomCenter)
             .zIndex(8f)
             .clipToBounds()
-            .alpha(if (expanded) 0f else 1f)
     ) {
-        PlayerPanel(
-            state = state,
-            surahTitle = surahTitle,
-            surahList = surahList,
-            selectedSurahId = selectedSurahId,
-            selectedSurahTitle = selectedSurahTitle,
-            hasPendingSelection = hasPendingSelection,
-            ayahCount = ayahCount,
-            currentAyah = currentAyah,
-            reciterId = reciterId,
-            expanded = false,
-            repeat = repeat,
-            followAlong = followAlong,
-            onOpenPlayingLocation = onOpenPlayingLocation,
-            onPlayPause = onPlayPause,
-            onPrev = onPrevious,
-            onNext = onNext,
-            onPreviousSurah = onPreviousSurah,
-            onNextSurah = onNextSurah,
-            onSelectSurah = onSelectSurah,
-            onReplay = onReplay,
-            onStop = onStop,
-            onToggleExpand = onToggleExpand,
-            onDragStart = { onPlayerInteraction(true) },
-            onDrag = { onPlayerInteraction(true) },
-            onDragEnd = { onPlayerInteraction(false) },
-            onHide = onHide,
-            onReciter = onReciter,
-            onSpeed = onSpeed,
-            onPlaybackScope = onPlaybackScope,
-            onRepeat = onRepeat,
-            onFollow = onFollow,
-            expandAsSoonAsThreshold = false,
-            showGrabHandle = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
+        val density = LocalDensity.current
+        val screenHeightPx = with(density) { maxHeight.toPx() }
+        val sheetHeight = maxHeight * 0.85f
+        val expandedTopPx = with(density) { (maxHeight - sheetHeight).toPx() }
+        val collapsedTopPx = screenHeightPx
+        val travelPx = (collapsedTopPx - expandedTopPx).coerceAtLeast(1f)
+        val midpointPx = expandedTopPx + travelPx * 0.5f
 
-    if (expanded) {
-        val sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true
-        )
+        var sheetExpanded by remember { mutableStateOf(expanded) }
+        var dragging by remember { mutableStateOf(false) }
+        var dragStartedExpanded by remember { mutableStateOf(false) }
+        var dragOffsetPx by remember { mutableFloatStateOf(collapsedTopPx) }
 
-        ModalBottomSheet(
-            // Dock (collapse), never hide the player entirely.
-            onDismissRequest = onToggleExpand,
-            sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(0.85f),
-            containerColor = MaterialTheme.colorScheme.background,
-            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            dragHandle = null,
-            properties = ModalBottomSheetProperties(
-                // Single back path (no extra BackHandler in this overlay).
-                shouldDismissOnBackPress = true
+        LaunchedEffect(expanded) {
+            sheetExpanded = expanded
+        }
+
+        val animatedOffsetPx by animateFloatAsState(
+            targetValue = if (sheetExpanded) expandedTopPx else collapsedTopPx,
+            label = "player-sheet-position"
+        )
+        val sheetOffsetPx = if (dragging) dragOffsetPx else animatedOffsetPx
+        val reveal = ((collapsedTopPx - sheetOffsetPx) / travelPx).coerceIn(0f, 1f)
+
+        fun finishDrag(velocity: Float) {
+            val targetExpanded = if (dragStartedExpanded) {
+                // From expanded: a deliberate downward pull docks the player.
+                !(dragOffsetPx > expandedTopPx + travelPx * 0.25f || velocity > 900f)
+            } else {
+                // From docked: upward movement follows the finger; release or
+                // a decisive fling completes the expansion.
+                dragOffsetPx < collapsedTopPx - travelPx * 0.25f || velocity < -900f
+            }
+            dragging = false
+            if (targetExpanded != sheetExpanded) {
+                sheetExpanded = targetExpanded
+                if (targetExpanded != expanded) onToggleExpand()
+            }
+            onPlayerInteraction(false)
+        }
+
+        BackHandler(enabled = sheetExpanded) {
+            sheetExpanded = false
+            if (expanded) onToggleExpand()
+        }
+
+        // The scrim is intentionally dismissible, matching the previous behavior.
+        if (reveal > 0.001f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.32f * reveal))
+                    .clickable(enabled = sheetExpanded) {
+                        sheetExpanded = false
+                        if (expanded) onToggleExpand()
+                    }
+                    .zIndex(7f)
             )
+        }
+
+        // The full-height panel remains the same surface throughout the gesture.
+        // At rest it is completely below the viewport; dragging the dock moves
+        // this panel upward in lockstep with the user's finger.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(sheetHeight)
+                .offset { IntOffset(0, sheetOffsetPx.roundToInt()) }
+                .zIndex(9f)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
         ) {
             PlayerPanel(
                 state = state,
@@ -156,9 +177,18 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 onReplay = onReplay,
                 onStop = onStop,
                 onToggleExpand = onToggleExpand,
-                onDragStart = {},
-                onDrag = {},
-                onDragEnd = {},
+                onDragStart = {
+                    dragging = true
+                    dragStartedExpanded = sheetExpanded
+                    dragOffsetPx = animatedOffsetPx
+                    onPlayerInteraction(true)
+                },
+                onDrag = { delta ->
+                    dragOffsetPx = (dragOffsetPx + delta)
+                        .coerceIn(expandedTopPx, collapsedTopPx)
+                    onPlayerInteraction(true)
+                },
+                onDragEnd = ::finishDrag,
                 onHide = onHide,
                 onReciter = onReciter,
                 onSpeed = onSpeed,
@@ -168,6 +198,62 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 showGrabHandle = true,
                 expandAsSoonAsThreshold = false,
                 modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // The compact controls sit above the moving sheet only while docked.
+        // No clipping on this dock container: its own drag no longer gets cut off.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .alpha(1f - reveal)
+                .zIndex(8f)
+        ) {
+            PlayerPanel(
+                state = state,
+                surahTitle = surahTitle,
+                surahList = surahList,
+                selectedSurahId = selectedSurahId,
+                selectedSurahTitle = selectedSurahTitle,
+                hasPendingSelection = hasPendingSelection,
+                ayahCount = ayahCount,
+                currentAyah = currentAyah,
+                reciterId = reciterId,
+                expanded = false,
+                repeat = repeat,
+                followAlong = followAlong,
+                onOpenPlayingLocation = onOpenPlayingLocation,
+                onPlayPause = onPlayPause,
+                onPrev = onPrevious,
+                onNext = onNext,
+                onPreviousSurah = onPreviousSurah,
+                onNextSurah = onNextSurah,
+                onSelectSurah = onSelectSurah,
+                onReplay = onReplay,
+                onStop = onStop,
+                onToggleExpand = onToggleExpand,
+                onDragStart = {
+                    dragging = true
+                    dragStartedExpanded = false
+                    dragOffsetPx = animatedOffsetPx
+                    onPlayerInteraction(true)
+                },
+                onDrag = { delta ->
+                    dragOffsetPx = (dragOffsetPx + delta)
+                        .coerceIn(expandedTopPx, collapsedTopPx)
+                    onPlayerInteraction(true)
+                },
+                onDragEnd = ::finishDrag,
+                onHide = onHide,
+                onReciter = onReciter,
+                onSpeed = onSpeed,
+                onPlaybackScope = onPlaybackScope,
+                onRepeat = onRepeat,
+                onFollow = onFollow,
+                expandAsSoonAsThreshold = false,
+                showGrabHandle = true,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
