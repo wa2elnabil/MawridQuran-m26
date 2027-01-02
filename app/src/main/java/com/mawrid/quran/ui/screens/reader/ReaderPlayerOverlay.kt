@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -108,7 +107,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
             onPlaybackScope = onPlaybackScope,
             onRepeat = onRepeat,
             onFollow = onFollow,
-            expandAsSoonAsThreshold = true,
+            expandAsSoonAsThreshold = false,
             showGrabHandle = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -122,10 +121,11 @@ internal fun BoxScope.ReaderPlayerOverlay(
         ModalBottomSheet(
             onDismissRequest = onToggleExpand,
             sheetState = sheetState,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight(0.85f),
             containerColor = MaterialTheme.colorScheme.background,
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            dragHandle = { BottomSheetDefaults.DragHandle() },
+            // No Material drag handle — panel draws MawridTopRule + pill (single ornament).
+            dragHandle = null,
             properties = ModalBottomSheetProperties(
                 shouldDismissOnBackPress = true
             )
@@ -162,7 +162,9 @@ internal fun BoxScope.ReaderPlayerOverlay(
                 onPlaybackScope = onPlaybackScope,
                 onRepeat = onRepeat,
                 onFollow = onFollow,
-                showGrabHandle = false,
+                // Restore top ornament (MawridTopRule + handle) when expanded.
+                showGrabHandle = true,
+                expandAsSoonAsThreshold = false,
                 modifier = Modifier.fillMaxSize()
             )
         }

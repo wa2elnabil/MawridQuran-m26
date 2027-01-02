@@ -124,7 +124,6 @@ fun PlayerPanel(
     val reciter = Reciter.byId(reciterId)
     val density = LocalDensity.current
     var handleDragDistance by remember { mutableFloatStateOf(0f) }
-    var expandTriggered by remember { mutableStateOf(false) }
 
     var menu by remember { mutableStateOf(false) }
     var showSurahPicker by remember { mutableStateOf(false) }
@@ -173,35 +172,22 @@ fun PlayerPanel(
                                 Modifier.draggable(
                                     orientation = Orientation.Vertical,
                                     state = rememberDraggableState { delta ->
+                                        // Follow the finger only. Expand/hide runs on release.
                                         handleDragDistance = (handleDragDistance + delta)
                                             .coerceIn(-maxPullUpPx, maxPushDownPx)
                                         onDrag(delta)
-                                        if (
-                                            expandAsSoonAsThreshold &&
-                                            !expandTriggered &&
-                                            handleDragDistance <= -expandPullPx
-                                        ) {
-                                            expandTriggered = true
-                                            handleDragDistance = 0f
-                                            onToggleExpand()
-                                        }
                                     },
                                     onDragStarted = {
                                         handleDragDistance = 0f
-                                        expandTriggered = false
                                         onDragStart()
                                     },
                                     onDragStopped = { velocity ->
                                         val pulledUp =
-                                            !expandTriggered && (
-                                                handleDragDistance <= -expandPullPx ||
-                                                    velocity <= -900f
-                                            )
+                                            handleDragDistance <= -expandPullPx ||
+                                                velocity <= -900f
                                         val pushedDown =
-                                            !expandTriggered && (
-                                                handleDragDistance >= hidePushPx ||
-                                                    velocity >= 900f
-                                            )
+                                            handleDragDistance >= hidePushPx ||
+                                                velocity >= 900f
                                         when {
                                             pulledUp -> onToggleExpand()
                                             pushedDown -> onHide()
@@ -209,7 +195,6 @@ fun PlayerPanel(
                                         }
                                         onDragEnd(velocity)
                                         handleDragDistance = 0f
-                                        expandTriggered = false
                                     }
                                 )
                             } else {
