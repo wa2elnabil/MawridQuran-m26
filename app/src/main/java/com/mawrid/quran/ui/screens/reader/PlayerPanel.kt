@@ -70,6 +70,7 @@ import com.mawrid.quran.ui.LocalAppLanguage
 import com.mawrid.quran.ui.components.digits
 import com.mawrid.quran.ui.components.MawridTopRule
 import com.mawrid.quran.ui.components.tr
+import kotlin.math.roundToInt
 
 /**
  * Player docked on the Quran page.
