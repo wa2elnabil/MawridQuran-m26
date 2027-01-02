@@ -88,7 +88,7 @@ internal fun BoxScope.ReaderPlayerOverlay(
         val expandedTopPx = with(density) { (maxHeight - sheetHeight).toPx() }
         val collapsedTopPx = screenHeightPx
         val travelPx = (collapsedTopPx - expandedTopPx).coerceAtLeast(1f)
-        val midpointPx = expandedTopPx + travelPx * 0.5f
+        val dragThresholdPx = with(density) { 56.dp.toPx() }
 
         var sheetExpanded by remember { mutableStateOf(expanded) }
         var dragging by remember { mutableStateOf(false) }
@@ -109,11 +109,11 @@ internal fun BoxScope.ReaderPlayerOverlay(
         fun finishDrag(velocity: Float) {
             val targetExpanded = if (dragStartedExpanded) {
                 // From expanded: a deliberate downward pull docks the player.
-                !(dragOffsetPx > expandedTopPx + travelPx * 0.25f || velocity > 900f)
+                !(dragOffsetPx > expandedTopPx + dragThresholdPx || velocity > 900f)
             } else {
                 // From docked: upward movement follows the finger; release or
                 // a decisive fling completes the expansion.
-                dragOffsetPx < collapsedTopPx - travelPx * 0.25f || velocity < -900f
+                dragOffsetPx < collapsedTopPx - dragThresholdPx || velocity < -900f
             }
             dragging = false
             if (targetExpanded != sheetExpanded) {
